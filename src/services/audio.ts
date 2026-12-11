@@ -27,6 +27,22 @@ const PENTA = [72, 74, 76, 79, 81, 84];
 const BPM = 74;
 const EIGHTH = 60 / BPM / 2;
 
+/** 0.25 s of silence as a tiny WAV data URI (used for the iOS silent-switch fix). */
+const SILENT_WAV = (() => {
+  const rate = 8000, n = 2000;
+  const buf = new Uint8Array(44 + n);
+  const dv = new DataView(buf.buffer);
+  const w = (o: number, t: string) => [...t].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+  w(36, 'data'); dv.setUint32(40, n, true);
+  buf.fill(128, 44);
+  let bin = '';
+  buf.forEach((b) => (bin += String.fromCharCode(b)));
+  return 'data:audio/wav;base64,' + btoa(bin);
+})();
+
 function seeded(seed: number) {
   let s = seed;
   return () => {
@@ -55,19 +71,19 @@ class AudioEngine {
   init(music: boolean, sfx: boolean) {
     this.musicOn = music;
     this.sfxOn = sfx;
-    const unlock = () => {
-      this.unlock();
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      window.removeEventListener('touchend', unlock);
-    };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    window.addEventListener('touchend', unlock);
+    // Browsers only allow audio to start inside a real user gesture. On phones,
+    // `pointerdown` from a finger does NOT count (Chrome & Safari need
+    // touchend / pointerup / click), so we listen to all of them and keep
+    // listening: every tap re-wakes the audio if the OS suspended it
+    // (iOS "interrupted" state after a call, lock screen, etc.).
+    const gesture = () => this.wake();
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) {
+      window.addEventListener(ev, gesture, { capture: true, passive: true });
+    }
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
-      if (document.hidden) void this.ctx.suspend();
-      else if (this.unlocked) void this.ctx.resume();
+      if (document.hidden) void this.ctx.suspend().catch(() => undefined);
+      else if (this.unlocked) void this.ctx.resume().catch(() => undefined);
     });
     const rand = seeded(20240611);
     // 32 half-beat slots of melody, with gentle rests
@@ -83,15 +99,78 @@ class AudioEngine {
     return () => this.listeners.delete(fn);
   }
 
-  private unlock() {
+  /** Called on every user gesture: create the context once, then make sure it is running. */
+  private wake() {
+    if (!this.ctx) this.create();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.iosPlaybackMode();
+    if (ctx.state === 'running') {
+      this.onRunning();
+      return;
+    }
+    // Some WebKit versions only unlock when a sound is started inside the gesture.
+    try {
+      const b = ctx.createBufferSource();
+      b.buffer = ctx.createBuffer(1, 1, 22050);
+      b.connect(ctx.destination);
+      b.start(0);
+    } catch {
+      /* ignore */
+    }
+    void ctx.resume().then(() => this.onRunning()).catch(() => undefined);
+  }
+
+  private onRunning() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.unlocked) return;
+    this.unlocked = true;
+    if (this.musicOn) this.startMusic();
+    this.listeners.forEach((f) => f());
+  }
+
+  /**
+   * iPhone/iPad silence Web Audio when the ring/silent switch is on.
+   * Ask for the "playback" audio session (Safari 16.4+), and on older iOS
+   * play a looping silent <audio> element, which has the same effect.
+   */
+  private iosSessionDone = false;
+  private iosPlaybackMode() {
+    if (this.iosSessionDone) return;
+    this.iosSessionDone = true;
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) {
+      try {
+        nav.audioSession.type = 'playback';
+        return;
+      } catch {
+        /* fall through */
+      }
+    }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) return;
+    try {
+      const el = new Audio(SILENT_WAV);
+      el.loop = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('x-webkit-airplay', 'deny');
+      void el.play().catch(() => {
+        this.iosSessionDone = false; // try again on the next tap
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private create() {
     try {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
-      this.ctx = new Ctx();
+      this.ctx = new Ctx({ latencyHint: 'interactive' });
       const ctx = this.ctx;
+      ctx.onstatechange = () => this.onRunning();
       this.master = ctx.createGain();
-      this.master.gain.value = 0.9;
+      this.master.gain.value = 1;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
       this.master.connect(comp).connect(ctx.destination);
@@ -99,7 +178,7 @@ class AudioEngine {
       this.musicBus = ctx.createGain();
       this.musicBus.gain.value = 0;
       this.sfxBus = ctx.createGain();
-      this.sfxBus.gain.value = 0.55;
+      this.sfxBus.gain.value = 0.9;
 
       // soft dreamy echo shared by music & bells
       this.echo = ctx.createDelay(1);
@@ -122,10 +201,6 @@ class AudioEngine {
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-      void ctx.resume();
-      this.unlocked = true;
-      if (this.musicOn) this.startMusic();
-      this.listeners.forEach((f) => f());
     } catch {
       /* audio unsupported: stay silent */
     }
@@ -133,7 +208,7 @@ class AudioEngine {
 
   setMusic(on: boolean) {
     this.musicOn = on;
-    if (!this.ctx) return;
+    if (!this.ctx || !this.unlocked) return;
     if (on) this.startMusic();
     else this.stopMusic();
   }
@@ -249,7 +324,11 @@ class AudioEngine {
 
   // ---------------- sound effects ----------------
   play(name: SfxName) {
-    if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
+    if (!this.sfxOn || !this.ctx) return;
+    if (this.ctx.state !== 'running') {
+      void this.ctx.resume().catch(() => undefined);
+      return;
+    }
     const t = this.ctx.currentTime + 0.01;
     const out = this.sfxBus;
     const v = this.voice.bind(this);
