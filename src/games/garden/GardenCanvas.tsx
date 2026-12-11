@@ -1,0 +1,82 @@
+import { forwardRef, memo, type PointerEvent as RPE } from 'react';
+import { Art } from '../../assets/art/art';
+import type { GardenItem, SkyId } from '../../services/progress';
+import { FLOATS, GH, GW, SWAYS } from './items';
+
+const SKY: Record<SkyId, { top: string; bottom: string; hill1: string; hill2: string; hill3: string }> = {
+  day: { top: '#cfe8ff', bottom: '#fff6e6', hill1: '#d8f5e7', hill2: '#bfefd8', hill3: '#a9e6c3' },
+  sunset: { top: '#ffc2d6', bottom: '#ffe8c2', hill1: '#e6efc8', hill2: '#c9e8c0', hill3: '#b3ddb5' },
+  night: { top: '#4f4390', bottom: '#b8a6e8', hill1: '#8a9ad0', hill2: '#7fb3c8', hill3: '#8fcab8' },
+};
+
+interface Props {
+  items: GardenItem[];
+  sky: SkyId;
+  selected?: string | null;
+  animated?: boolean;
+  className?: string;
+  idPrefix?: string;
+  onItemDown?: (e: RPE<SVGGElement>, item: GardenItem) => void;
+  onBgDown?: (e: RPE<SVGSVGElement>) => void;
+  onMove?: (e: RPE<SVGSVGElement>) => void;
+  onUp?: (e: RPE<SVGSVGElement>) => void;
+}
+
+const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
+  { items, sky, selected, animated, className = '', idPrefix = 'g', onItemDown, onBgDown, onMove, onUp },
+  ref,
+) {
+  const c = SKY[sky];
+  const gid = `${idPrefix}-sky`;
+  return (
+    <svg
+      ref={ref}
+      viewBox={`0 0 ${GW} ${GH}`}
+      xmlns="http://www.w3.org/2000/svg"
+      className={`garden-svg ${animated ? 'animated' : ''} ${className}`}
+      onPointerDown={onBgDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={c.top} />
+          <stop offset="1" stopColor={c.bottom} />
+        </linearGradient>
+      </defs>
+      <rect width={GW} height={GH} fill={`url(#${gid})`} />
+      {sky === 'night' ? (
+        Array.from({ length: 24 }, (_, i) => <circle key={i} cx={(i * 67) % GW} cy={(i * 41) % 210} r={i % 4 === 0 ? 1.8 : 1} fill="#fff" opacity={0.7} />)
+      ) : (
+        <circle cx={sky === 'day' ? 300 : 80} cy={sky === 'day' ? 64 : 200} r={sky === 'day' ? 30 : 40} fill={sky === 'day' ? '#fff0a8' : '#ffb98a'} opacity={0.75} />
+      )}
+      <path d="M0 250 C 80 205 160 225 220 240 C 280 255 320 215 360 225 L360 480 L0 480Z" fill={c.hill1} />
+      <path d="M0 300 C 90 272 170 310 250 292 C 300 282 330 292 360 284 L360 480 L0 480Z" fill={c.hill2} />
+      <path d="M0 380 C 100 360 200 392 360 370 L360 480 L0 480Z" fill={c.hill3} />
+      {items.map((it) => {
+        const sel = selected === it.uid;
+        const anim = animated ? (SWAYS.has(it.type) ? 'sway' : FLOATS.has(it.type) ? 'float' : '') : '';
+        return (
+          <g
+            key={it.uid}
+            transform={`translate(${it.x} ${it.y})`}
+            onPointerDown={onItemDown ? (e) => onItemDown(e, it) : undefined}
+            className={`g-item ${sel ? 'selected' : ''}`}
+            style={{ cursor: onItemDown ? 'grab' : undefined }}
+          >
+            {sel && <circle r={54 * it.s} className="sel-ring" />}
+            <g transform={`scale(${it.flip ? -it.s : it.s} ${it.s})`}>
+              <g className={anim} style={anim ? { animationDelay: `${(it.x % 7) * 0.3}s` } : undefined}>
+                <Art id={it.type} />
+              </g>
+            </g>
+            {onItemDown && <circle r={Math.max(26, 42 * it.s)} fill="transparent" />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
+export default memo(GardenCanvas);

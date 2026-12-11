@@ -1,0 +1,40 @@
+import { motion } from 'framer-motion';
+import { useApp } from '../context/AppContext';
+import { navigate } from '../hooks/useHashRoute';
+import { NavAbout, NavCollection, NavExplore, NavHome, NavMessages } from './Icons';
+
+const TABS = [
+  { path: '/', key: 'home', Icon: NavHome },
+  { path: '/explore', key: 'explore', Icon: NavExplore },
+  { path: '/collection', key: 'collection', Icon: NavCollection },
+  { path: '/messages', key: 'messages', Icon: NavMessages },
+  { path: '/about', key: 'about', Icon: NavAbout },
+] as const;
+
+export default function BottomNav({ route }: { route: string }) {
+  const { t, sfx } = useApp();
+  return (
+    <nav className="bottom-nav" aria-label="Main">
+      {TABS.map(({ path, key, Icon }) => {
+        const active = route === path;
+        return (
+          <button
+            key={path}
+            className={`nav-item ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => {
+              if (!active) sfx('tap');
+              navigate(path);
+            }}
+          >
+            {active && <motion.span layoutId="nav-bubble" className="nav-bubble" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+            <motion.span className="nav-icon" animate={active ? { y: -3, scale: 1.12 } : { y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}>
+              <Icon active={active} />
+            </motion.span>
+            <span className="nav-label">{t.nav[key]}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
