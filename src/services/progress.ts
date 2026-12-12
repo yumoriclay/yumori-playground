@@ -3,6 +3,7 @@ import type { Lang } from '../translations';
 
 export type MemoryLevel = 'easy' | 'normal' | 'hard';
 export type SkyId = 'day' | 'sunset' | 'night';
+export type WeatherId = 'clear' | 'petals' | 'snow' | 'fireflies';
 
 export interface GardenItem {
   uid: string;
@@ -17,6 +18,7 @@ export interface SavedGarden {
   id: string;
   name: string;
   sky: SkyId;
+  weather?: WeatherId;
   items: GardenItem[];
   createdAt: number;
   updatedAt: number;
@@ -27,6 +29,7 @@ export interface GardenDraft {
   editingId: string | null;
   name: string;
   sky: SkyId;
+  weather?: WeatherId;
   items: GardenItem[];
   dirty: boolean;
 }
@@ -92,7 +95,7 @@ export interface Progress {
     wishDay: string;
     wishToday: number;
   };
-  garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null };
+  garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null; wishes?: number; watered?: number };
   messages: { seen: number[]; favorites: number[] };
   daily: {
     lastGift: string | null;
@@ -104,7 +107,9 @@ export interface Progress {
     visitDays: number;
     lastVisit: string | null;
   };
-  puzzle: { done: string[]; best: Record<string, number>; hardDone: number; completions: number };
+  puzzle: { done: string[]; best: Record<string, number>; hardDone: number; completions: number;
+    /** finished with spinning pieces / without the preview picture */
+    spinDone: number; blindDone: number };
   catcher: { best: number; plays: number; totalCaught: number; special: Record<string, number>; basket: string };
   dress: { owned: string[]; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[] };
   cafe: { served: number; perfect: number; cafeStars: number; customers: string[]; recipes: string[]; bestShift: number; shifts: number; happy: number };
@@ -154,10 +159,10 @@ export const defaultProgress = (): Progress => ({
   memory: { wins: 0, best: {}, deck: 'sweet', bestCombo: 0, golden: 0, dailyDone: 0 },
   stars: { scenes: {}, bestTime: {}, twilight: {}, shooting: 0 },
   feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0, combos: [], wishes: 0, wishDay: '', wishToday: 0 },
-  garden: { saves: 0, maxItems: 0, gardens: [], draft: null },
+  garden: { saves: 0, maxItems: 0, gardens: [], draft: null, wishes: 0, watered: 0 },
   messages: { seen: [], favorites: [] },
   daily: { lastGift: null, missionDate: null, missionProgress: {}, missionClaimed: [], bonusClaimed: false, gamesToday: [], visitDays: 0, lastVisit: null },
-  puzzle: { done: [], best: {}, hardDone: 0, completions: 0 },
+  puzzle: { done: [], best: {}, hardDone: 0, completions: 0, spinDone: 0, blindDone: 0 },
   catcher: { best: 0, plays: 0, totalCaught: 0, special: {}, basket: 'classic' },
   dress: { owned: [], current: {}, saved: [], favorite: null, tried: [] },
   cafe: { served: 0, perfect: 0, cafeStars: 0, customers: [], recipes: [], bestShift: 0, shifts: 0, happy: 0 },

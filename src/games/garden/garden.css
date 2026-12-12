@@ -67,3 +67,39 @@
 .field { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; font-weight: 700; color: var(--ink-soft); margin: 8px 0; }
 .field input { font: inherit; font-size: 1.05rem; padding: 12px 14px; border-radius: 16px; border: 3px solid #e7dcff; outline: none; color: var(--ink); background: #fffdf9; }
 .field input:focus { border-color: var(--lavender); }
+
+/* ---- weather ---- */
+.g-weather .wx-p { transform-box: fill-box; transform-origin: center; }
+.g-weather.moving.wx-snow .wx-p { animation: wx-fall 8s linear infinite; }
+.g-weather.moving.wx-petals .wx-p { animation: wx-petal 7s linear infinite; }
+.g-weather.moving.wx-fireflies .wx-p { animation: wx-glow 4s ease-in-out infinite; }
+@keyframes wx-fall { 0% { transform: translate(0, -40px); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(14px, 120px); opacity: 0; } }
+@keyframes wx-petal { 0% { transform: translate(0, -40px) rotate(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(-46px, 120px) rotate(320deg); opacity: 0; } }
+@keyframes wx-glow { 0%, 100% { transform: translate(0, 0); opacity: 0.25; } 50% { transform: translate(8px, -12px); opacity: 1; } }
+
+/* ---- tap to bloom ---- */
+.g-poke { transform-box: fill-box; transform-origin: 50% 100%; }
+.g-item.poked .g-poke { animation: g-bloom 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes g-bloom { 0% { transform: scale(1); } 35% { transform: scale(1.28, 0.86); } 65% { transform: scale(0.92, 1.12) translateY(-4px); } 100% { transform: scale(1); } }
+
+/* ---- garden wish ---- */
+.garden-wish {
+  display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 6px 12px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-sm); font-size: 0.82rem; font-weight: 800; color: var(--ink-soft);
+}
+.garden-wish.met { background: linear-gradient(90deg, #fff4c2, #ffe0ec); color: #a0527a; }
+.garden-wish.done { opacity: 0.75; }
+.garden-wish .gw-label { flex: none; }
+.garden-wish .gw-needs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.garden-wish .gw-need { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 3px; border-radius: 999px; background: #f6f0ff; }
+.garden-wish .gw-need.ok { background: #d8f5e7; color: #3f8a64; }
+.garden-wish .gw-reward { flex: none; color: #c08a00; }
+
+/* ---- watering ---- */
+.garden-frame.big { position: relative; }
+.water-rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.water-rain i { position: absolute; top: -12%; width: 5px; height: 12px; border-radius: 50% 50% 60% 60%; background: #9fd3ff; opacity: 0.85; animation: drop 0.9s linear infinite; }
+@keyframes drop { to { transform: translateY(125cqh); } }
+.water-rain { container-type: size; }
+.visitor { position: absolute; pointer-events: none; }
+.garden-tip { text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); margin: 2px 0 0; }

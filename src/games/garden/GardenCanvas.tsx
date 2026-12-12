@@ -1,6 +1,6 @@
 import { forwardRef, memo, type PointerEvent as RPE } from 'react';
 import { Art } from '../../assets/art/art';
-import type { GardenItem, SkyId } from '../../services/progress';
+import type { GardenItem, SkyId, WeatherId } from '../../services/progress';
 import { FLOATS, GH, GW, SWAYS } from './items';
 
 const SKY: Record<SkyId, { top: string; bottom: string; hill1: string; hill2: string; hill3: string }> = {
@@ -9,9 +9,43 @@ const SKY: Record<SkyId, { top: string; bottom: string; hill1: string; hill2: st
   night: { top: '#4f4390', bottom: '#b8a6e8', hill1: '#8a9ad0', hill2: '#7fb3c8', hill3: '#8fcab8' },
 };
 
+/** soft weather drifting over the garden; positions are fixed so pictures stay the same */
+function Weather({ kind, moving }: { kind: WeatherId; moving: boolean }) {
+  if (kind === 'clear') return null;
+  const count = kind === 'fireflies' ? 14 : 22;
+  return (
+    <g className={`g-weather wx-${kind} ${moving ? 'moving' : ''}`} pointerEvents="none">
+      {Array.from({ length: count }, (_, i) => {
+        const x = (i * 83 + 17) % GW;
+        const y = kind === 'fireflies' ? 200 + ((i * 59) % 260) : (i * 131) % GH;
+        const delay = `${-((i * 0.73) % 6).toFixed(2)}s`;
+        const style = { animationDelay: delay, animationDuration: `${(kind === 'snow' ? 7 : kind === 'petals' ? 6 : 3.5) + (i % 4)}s` };
+        return (
+          <g key={i} transform={`translate(${x} ${y})`}>
+            <g className="wx-p" style={style}>
+              {kind === 'petals' && <ellipse rx={4.2} ry={2.6} fill={i % 3 ? '#ffc7da' : '#ffe0ec'} stroke="#f59ab9" strokeWidth={0.6} transform={`rotate(${(i * 47) % 180})`} />}
+              {kind === 'snow' && <circle r={i % 3 === 0 ? 3 : 2} fill="#fff" opacity={0.92} />}
+              {kind === 'fireflies' && (
+                <>
+                  <circle r={6} fill="#fff6a8" opacity={0.35} />
+                  <circle r={2.2} fill="#fff9c4" />
+                </>
+              )}
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 interface Props {
   items: GardenItem[];
   sky: SkyId;
+  weather?: WeatherId;
+  /** uids that are doing a little bloom / hop right now */
+  poked?: Set<string>;
+  onItemTap?: (item: GardenItem) => void;
   selected?: string | null;
   animated?: boolean;
   className?: string;
@@ -23,7 +57,7 @@ interface Props {
 }
 
 const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
-  { items, sky, selected, animated, className = '', idPrefix = 'g', onItemDown, onBgDown, onMove, onUp },
+  { items, sky, weather = 'clear', poked, onItemTap, selected, animated, className = '', idPrefix = 'g', onItemDown, onBgDown, onMove, onUp },
   ref,
 ) {
   const c = SKY[sky];
@@ -61,20 +95,23 @@ const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
           <g
             key={it.uid}
             transform={`translate(${it.x} ${it.y})`}
-            onPointerDown={onItemDown ? (e) => onItemDown(e, it) : undefined}
-            className={`g-item ${sel ? 'selected' : ''}`}
-            style={{ cursor: onItemDown ? 'grab' : undefined }}
+            onPointerDown={onItemDown ? (e) => onItemDown(e, it) : onItemTap ? () => onItemTap(it) : undefined}
+            className={`g-item ${sel ? 'selected' : ''} ${poked?.has(it.uid) ? 'poked' : ''}`}
+            style={{ cursor: onItemDown ? 'grab' : onItemTap ? 'pointer' : undefined }}
           >
             {sel && <circle r={54 * it.s} className="sel-ring" />}
             <g transform={`scale(${it.flip ? -it.s : it.s} ${it.s})`}>
+              <g className="g-poke">
               <g className={anim} style={anim ? { animationDelay: `${(it.x % 7) * 0.3}s` } : undefined}>
                 <Art id={it.type} />
               </g>
+              </g>
             </g>
-            {onItemDown && <circle r={Math.max(26, 42 * it.s)} fill="transparent" />}
+            {(onItemDown || onItemTap) && <circle r={Math.max(26, 42 * it.s)} fill="transparent" />}
           </g>
         );
       })}
+      <Weather kind={weather} moving={!!animated || !!onItemDown} />
     </svg>
   );
 });

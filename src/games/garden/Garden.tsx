@@ -10,14 +10,15 @@ import { ArtIcon } from '../../assets/art/art';
 import {
   IconCheck, IconDownload, IconEdit, IconFlip, IconLayers, IconMinus, IconPlus, IconTrash,
 } from '../../components/Icons';
-import { uid, type GardenDraft, type GardenItem, type SavedGarden, type SkyId } from '../../services/progress';
+import { todayKey, uid, type GardenDraft, type GardenItem, type SavedGarden, type SkyId } from '../../services/progress';
+import { FLOWER_TYPES, WEATHERS, WEATHER_ICON, countFor, needIcon, wishForDay, wishMet } from './wishes';
 import GardenCanvas from './GardenCanvas';
 import { CATEGORIES, GH, GW, MAX_ITEMS, SKIES, baseScale, clampPos, spawnPoint } from './items';
 import './garden.css';
 
 type Mode = 'list' | 'edit' | 'view';
 
-const emptyDraft = (name: string): GardenDraft => ({ editingId: null, name, sky: 'day', items: [], dirty: false });
+const emptyDraft = (name: string): GardenDraft => ({ editingId: null, name, sky: 'day', weather: 'clear', items: [], dirty: false });
 
 /* ------------------------------------------------------------------ */
 /* Saved gardens list                                                  */
@@ -58,7 +59,7 @@ function GardenList({ onNew, onEdit, onView }: { onNew: () => void; onEdit: (g: 
                 transition={{ delay: i * 0.04 }}
               >
                 <button className="garden-thumb" onClick={() => { sfx('pop'); onView(g); }} aria-label={`${t.garden.view}: ${g.name}`}>
-                  <GardenCanvas items={g.items} sky={g.sky} idPrefix={`th-${g.id}`} />
+                  <GardenCanvas items={g.items} sky={g.sky} weather={g.weather} idPrefix={`th-${g.id}`} />
                 </button>
                 <div className="garden-card-info">
                   <strong>{g.name}</strong>
@@ -148,18 +149,82 @@ async function exportPng(svg: SVGSVGElement, name: string) {
   }
 }
 
+const FRIEND_TYPES = new Set(CATEGORIES.find((c) => c.id === 'friends')!.items);
+
 function GardenView({ garden, celebrate, onEdit, onDone }: { garden: SavedGarden; celebrate: boolean; onEdit: () => void; onDone: () => void }) {
-  const { t, sfx } = useApp();
+  const { t, sfx, claimReward, update, pushToast } = useApp();
   const ref = useRef<SVGSVGElement>(null);
+  const [poked, setPoked] = useState<Set<string>>(() => new Set());
+  const [watering, setWatering] = useState(false);
+  const [visitors, setVisitors] = useState<{ k: number; art: string; y: number; dir: 1 | -1 }[]>([]);
+  const timers = useRef<number[]>([]);
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+  useEffect(() => () => timers.current.forEach((x) => window.clearTimeout(x)), []);
   useEffect(() => {
     if (celebrate) sfx('win');
   }, [celebrate, sfx]);
+
+  const poke = (ids: string[]) => {
+    setPoked((p) => new Set([...p, ...ids]));
+    later(() => setPoked((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n; }), 720);
+  };
+  const onItemTap = (it: GardenItem) => {
+    if (poked.has(it.uid)) return;
+    poke([it.uid]);
+    if (FLOWER_TYPES.has(it.type)) sfx('grow');
+    else if (FRIEND_TYPES.has(it.type)) sfx('bubble');
+    else if (it.type === 'pond') sfx('water');
+    else if (it.type === 'windChime' || it.type === 'star' || it.type === 'sparkle') sfx('twinkle');
+    else sfx('pop');
+  };
+
+  const water = () => {
+    if (watering) return;
+    setWatering(true);
+    sfx('water');
+    const flowers = garden.items.filter((i) => FLOWER_TYPES.has(i.type));
+    // flowers perk up one after another
+    flowers.forEach((f, idx) => later(() => poke([f.uid]), 700 + idx * 90));
+    later(() => sfx('grow'), 800);
+    // a few little friends come to visit a watered garden
+    const guests = Math.min(3, 1 + Math.floor(flowers.length / 3));
+    later(() => {
+      setVisitors(Array.from({ length: guests }, (_, i) => ({ k: Date.now() + i, art: i % 2 ? 'bee' : 'butterfly', y: 18 + i * 17 + Math.random() * 8, dir: i % 2 ? -1 : 1 })));
+      sfx('sparkle');
+    }, 1000);
+    later(() => {
+      setWatering(false);
+      if (claimReward(`gardenWater:${todayKey()}`, 1)) {
+        update((p) => ({ ...p, garden: { ...p.garden, watered: (p.garden.watered ?? 0) + 1 } }));
+        pushToast({ kind: 'stars', text: t.garden.wateredToast, sub: t.common.starsEarned(1), art: 'tulip' });
+      }
+    }, 1600);
+    later(() => setVisitors([]), 6200);
+  };
   return (
     <div className="garden-view">
       {celebrate && <Celebration count={34} />}
       <motion.div className="garden-frame big" initial={{ scale: 0.85, opacity: 0, rotate: -2 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 16 }}>
-        <GardenCanvas ref={ref} items={garden.items} sky={garden.sky} animated idPrefix="view" />
+        <GardenCanvas ref={ref} items={garden.items} sky={garden.sky} weather={garden.weather} poked={poked} onItemTap={onItemTap} animated idPrefix="view" />
+        {watering && (
+          <div className="water-rain" aria-hidden="true">
+            {Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.12}s` }} />)}
+          </div>
+        )}
+        {visitors.map((v) => (
+          <motion.div
+            key={v.k}
+            className="visitor"
+            style={{ top: `${v.y}%` }}
+            initial={{ left: v.dir === 1 ? '-15%' : '105%', y: 0 }}
+            animate={{ left: v.dir === 1 ? '105%' : '-15%', y: [0, -18, 8, -12, 0] }}
+            transition={{ duration: 5, ease: 'easeInOut' }}
+          >
+            <div style={{ transform: v.dir === -1 ? 'scaleX(-1)' : undefined }}><ArtIcon id={v.art} size={40} /></div>
+          </motion.div>
+        ))}
       </motion.div>
+      <p className="garden-tip">{t.garden.tapTip}</p>
       <motion.div className="garden-view-text" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }}>
         <Yumori expression="sparkle" size={74} wave />
         <div>
@@ -171,6 +236,7 @@ function GardenView({ garden, celebrate, onEdit, onDone }: { garden: SavedGarden
         <button className="btn btn-soft" onClick={() => { sfx('tap'); if (ref.current) void exportPng(ref.current, garden.name); }}>
           <IconDownload size={18} /> {t.garden.downloadImage}
         </button>
+        <button className="btn btn-soft" disabled={watering} onClick={water}>💧 {t.garden.water}</button>
         <button className="btn btn-soft" onClick={onEdit}><IconEdit size={18} /> {t.garden.keepEditing}</button>
         <button className="btn btn-primary" onClick={onDone}>{t.common.done}</button>
       </div>
@@ -189,7 +255,10 @@ function Editor({
   onSaved: (g: SavedGarden, finish: boolean) => void;
   onExit: (discard?: boolean) => void;
 }) {
-  const { t, sfx, pushToast } = useApp();
+  const { t, sfx, pushToast, progress } = useApp();
+  const today = todayKey();
+  const wish = wishForDay(today);
+  const wishClaimed = !!progress.claimed?.[`gardenWish:${today}`];
   // Local working copy for smooth dragging; auto-saved as a draft shortly after each change.
   const [draft, setDraft] = useState<GardenDraft>(initial);
   const latest = useRef(draft);
@@ -300,13 +369,17 @@ function Editor({
       id: draft.editingId ?? uid(),
       name: name.trim() || t.garden.untitled,
       sky: draft.sky,
+      weather: draft.weather ?? 'clear',
       items: draft.items,
       createdAt: now,
       updatedAt: now,
     };
     setSaveOpen(null);
     setSelected(null);
-    setDraft((d) => ({ ...d, editingId: g.id, name: g.name, dirty: false }));
+    const clean: GardenDraft = { ...draft, editingId: g.id, name: g.name, dirty: false };
+    // the editor may unmount right away (Finish); make sure its exit auto-save keeps the clean copy
+    latest.current = clean;
+    setDraft(clean);
     onSaved(g, finish);
   };
 
@@ -326,12 +399,30 @@ function Editor({
         <span className="stat"><b>{draft.items.length}</b><small>/{MAX_ITEMS}</small></span>
       </GameHeader>
 
+      <div className={`garden-wish ${wishClaimed ? 'done' : wishMet(wish, draft.items) ? 'met' : ''}`} aria-live="polite">
+        <span className="gw-label">{wishClaimed ? t.garden.wishDone : wishMet(wish, draft.items) ? t.garden.wishReady : t.garden.wishTitle}</span>
+        <span className="gw-needs">
+          {wish.map((w) => {
+            const have = Math.min(w.n, countFor(w, draft.items));
+            return (
+              <span key={w.key} className={`gw-need ${have >= w.n ? 'ok' : ''}`} title={w.kind === 'cat' ? t.garden.categories[w.key] : undefined}>
+                <ArtIcon id={needIcon(w)} size={20} />
+                {w.kind === 'cat' && <small>{t.garden.categories[w.key]}</small>}
+                {have}/{w.n}
+              </span>
+            );
+          })}
+        </span>
+        {!wishClaimed && <span className="gw-reward">+3 ★</span>}
+      </div>
+
       <div className="garden-stage">
         <div className="garden-frame">
           <GardenCanvas
             ref={svgRef}
             items={draft.items}
             sky={draft.sky}
+            weather={draft.weather}
             selected={selected}
             idPrefix="edit"
             onItemDown={onItemDown}
@@ -367,7 +458,19 @@ function Editor({
               </motion.div>
             ) : (
               <motion.div key="main" className="tool-row" initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }}>
-                <button className="btn btn-small btn-soft" disabled={!draft.items.length} onClick={() => setClearOpen(true)}><IconTrash size={16} /> {t.garden.clear}</button>
+                <button className="btn btn-small btn-soft" disabled={!draft.items.length} onClick={() => setClearOpen(true)} aria-label={t.garden.clear}><IconTrash size={16} /></button>
+                <button
+                  className="btn btn-small btn-soft"
+                  aria-label={`${t.garden.weatherLabel}: ${t.garden.weathers[draft.weather ?? 'clear']}`}
+                  onClick={() => {
+                    const w = draft.weather ?? 'clear';
+                    const next = WEATHERS[(WEATHERS.indexOf(w) + 1) % WEATHERS.length];
+                    sfx(next === 'clear' ? 'switch' : 'twinkle');
+                    setDraft((d) => ({ ...d, weather: next, dirty: true }));
+                  }}
+                >
+                  {WEATHER_ICON[draft.weather ?? 'clear']} {t.garden.weathers[draft.weather ?? 'clear']}
+                </button>
                 <button className="btn btn-small btn-soft" onClick={() => { setName(draft.name); setSaveOpen('save'); }}><IconCheck size={16} /> {t.common.save}</button>
                 <button className="btn btn-small btn-primary" disabled={!draft.items.length} onClick={() => { setName(draft.name); setSaveOpen('finish'); }}>✿ {t.garden.finish}</button>
               </motion.div>
@@ -432,7 +535,7 @@ function Editor({
 
 /* ------------------------------------------------------------------ */
 export default function Garden() {
-  const { t, progress, update, markPlayed, awardStars, pushToast, sfx, track } = useApp();
+  const { t, progress, update, markPlayed, awardStars, pushToast, sfx, track, claimReward } = useApp();
   const existingDraft = progress.garden.draft;
   const [mode, setMode] = useState<Mode>(existingDraft?.dirty ? 'edit' : 'list');
   const [viewing, setViewing] = useState<{ g: SavedGarden; celebrate: boolean } | null>(null);
@@ -461,7 +564,7 @@ export default function Garden() {
     setMode('edit');
   };
   const startEdit = (g: SavedGarden) => {
-    update((p) => ({ ...p, garden: { ...p.garden, draft: { editingId: g.id, name: g.name, sky: g.sky, items: g.items.map((i) => ({ ...i })), dirty: false } } }));
+    update((p) => ({ ...p, garden: { ...p.garden, draft: { editingId: g.id, name: g.name, sky: g.sky, weather: g.weather ?? 'clear', items: g.items.map((i) => ({ ...i })), dirty: false } } }));
     setMode('edit');
   };
 
@@ -478,7 +581,7 @@ export default function Garden() {
           gardens,
           saves: p.garden.saves + 1,
           maxItems: Math.max(p.garden.maxItems, g.items.length),
-          draft: { editingId: g.id, name: g.name, sky: g.sky, items: g.items, dirty: false },
+          draft: { editingId: g.id, name: g.name, sky: g.sky, weather: g.weather, items: g.items, dirty: false },
         },
       };
     });
@@ -486,6 +589,15 @@ export default function Garden() {
     pushToast({ kind: 'info', text: t.garden.saved, sub: isNew && g.items.length ? t.common.starsEarned(2) : g.name, art: 'tulip' });
     sfx('harvest');
     if (isNew && g.items.length > 0) track('create');
+    // Yumori's wish for today: granted once a saved garden has everything on the list
+    const day = todayKey();
+    if (wishMet(wishForDay(day), g.items) && claimReward(`gardenWish:${day}`, 3)) {
+      update((p) => ({ ...p, garden: { ...p.garden, wishes: (p.garden.wishes ?? 0) + 1 } }));
+      window.setTimeout(() => {
+        sfx('tada');
+        pushToast({ kind: 'stars', text: t.garden.wishGranted, sub: t.common.starsEarned(3), art: 'treeSakura' });
+      }, 500);
+    }
     if (finish) {
       setViewing({ g, celebrate: true });
       setMode('view');

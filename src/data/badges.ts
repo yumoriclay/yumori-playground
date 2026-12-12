@@ -63,9 +63,12 @@ export const BADGES: BadgeDef[] = [
   { id: 'cardCollector', art: 'parfait', color: '#ffe8d2', check: (p) => p.memory.wins >= 10, progress: (p) => pr(p.memory.wins, 10) },
   { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
+  { id: 'puzzleTwister', art: 'puzzlePiece', color: '#e7dcff', check: (p) => (p.puzzle.spinDone ?? 0) >= 3, progress: (p) => pr(p.puzzle.spinDone ?? 0, 3) },
   { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
   { id: 'paradeLeader', art: 'drum', color: '#fff0a8', check: (p) => (p.rhythm.parades ?? 0) >= 1 },
   { id: 'secretChef', art: 'drinkStrawberry', color: '#ffe0ec', check: (p) => FOOD_COMBOS.every((c) => (p.feed.combos ?? []).includes(c.id)), progress: (p) => pr((p.feed.combos ?? []).length, FOOD_COMBOS.length) },
+  { id: 'gardenWisher', art: 'treeSakura', color: '#ffe0ec', check: (p) => (p.garden.wishes ?? 0) >= 3, progress: (p) => pr(p.garden.wishes ?? 0, 3) },
+  { id: 'greenThumb', art: 'pond', color: '#d8f5e7', check: (p) => (p.garden.watered ?? 0) >= 5, progress: (p) => pr(p.garden.watered ?? 0, 5) },
   { id: 'wishGranter', art: 'starHeart', color: '#fff0a8', check: (p) => (p.feed.wishes ?? 0) >= 10, progress: (p) => pr(p.feed.wishes ?? 0, 10) },
   { id: 'wishMaker', art: 'starRainbow', color: '#ffe0ec', check: (p) => (p.stars.shooting ?? 0) >= 3, progress: (p) => pr(p.stars.shooting ?? 0, 3) },
 ];

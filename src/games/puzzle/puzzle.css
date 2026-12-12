@@ -38,3 +38,23 @@
 @keyframes pz-wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .pz-piece-svg { display: block; overflow: visible; }
 .pz-drag { position: fixed; z-index: 60; transform: translate(-50%, -50%) scale(1.06); pointer-events: none; filter: drop-shadow(0 10px 14px rgba(107, 74, 90, 0.3)); }
+
+/* challenges, tools, streaks */
+.pz-challenge-row { display: flex; flex-direction: column; gap: 8px; }
+.pz-challenge-row em { font-style: normal; color: #c08a00; font-size: 0.8rem; margin-left: 4px; }
+.pz-challenges { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.pz-challenges span { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #7a5cc8; background: #f3eeff; }
+.pz-board.blind .pz-ghost { opacity: 0; }
+.pz-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 6px 12px 0; }
+.pz-tools .pz-hint { flex-basis: 100%; margin: 4px 0 2px; }
+.pz-tools .btn.on { background: #ffe0ec; }
+.pz-turn { background: #fff4c8; color: #8a5a00; }
+.pz-tray-piece .pz-piece-svg { transition: transform 0.25s cubic-bezier(.34,1.56,.64,1); }
+.pz-streak {
+  position: absolute; top: -14px; left: 50%; translate: -50% 0; z-index: 3; white-space: nowrap; pointer-events: none;
+  padding: 4px 12px; border-radius: 999px; font-family: var(--display); color: #8a5a00; background: linear-gradient(90deg, #fff6c8, #ffe38f); box-shadow: var(--shadow);
+}
+.pz-challenge-row .rp-practice { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.85); box-shadow: var(--shadow-sm); cursor: pointer; }
+.pz-challenge-row .rp-practice input { width: 22px; height: 22px; flex: none; accent-color: #a68bff; }
+.pz-challenge-row .rp-practice span { display: flex; flex-direction: column; }
+.pz-challenge-row .rp-practice small { color: var(--ink-soft); font-weight: 700; }

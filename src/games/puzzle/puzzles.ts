@@ -1,6 +1,6 @@
 /** Puzzle pictures (meta only — the drawings live in PuzzleArt.tsx). */
 export interface PuzzleDef {
-  id: 'portrait' | 'forest' | 'meadow' | 'sky' | 'night' | 'kitchen';
+  id: 'portrait' | 'forest' | 'meadow' | 'sky' | 'night' | 'kitchen' | 'cafe' | 'room' | 'friends';
   thumb: string;
 }
 
@@ -11,6 +11,9 @@ export const PUZZLES: PuzzleDef[] = [
   { id: 'kitchen', thumb: 'cupcake' },
   { id: 'sky', thumb: 'cloud' },
   { id: 'night', thumb: 'moon' },
+  { id: 'cafe', thumb: 'parfait' },
+  { id: 'room', thumb: 'sofa' },
+  { id: 'friends', thumb: 'bunny' },
 ];
 
 export type PuzzleLevel = 'easy' | 'normal' | 'hard';

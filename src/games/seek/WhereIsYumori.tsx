@@ -30,37 +30,78 @@ function rng(seed: number) {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 
-/** scatter things so that nothing important is fully covered */
+interface Cover { id: number; art: string; x: number; y: number; s: number; flip: boolean }
+
+/**
+ * Build a busy little scene. Big "cover" objects stand in front; most of the
+ * wanted things (and always Yumori) peek out from behind one of them, so you
+ * have to really look. Every wanted thing stays partly visible, and its tap
+ * area sits on top of everything, so a fair tap always counts.
+ */
 function makeScene(loc: SeekLocation, cleared: number, seed: number) {
   const r = rng(seed);
   const cfg = seekConfig(cleared);
-  const pool = [...loc.pool];
+  const coverArts = new Set(loc.covers);
+  const pool = loc.pool.filter((a) => !coverArts.has(a));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const targets = pool.slice(0, cfg.targets);
-  const others = pool.slice(cfg.targets);
+  const others = [...pool.slice(cfg.targets), ...loc.pool.filter((a) => coverArts.has(a))];
   const things: Thing[] = [];
+  const covers: Cover[] = [];
   let id = 1;
-  const place = (art: string, s: number, target: boolean, minD: number) => {
+
+  // 1. covers, spread over the scene
+  for (let i = 0; i < cfg.covers; i++) {
+    for (let k = 0; k < 60; k++) {
+      const x = 50 + r() * (W - 100);
+      const y = 110 + r() * (H - 160);
+      if (covers.every((c) => Math.hypot(c.x - x, c.y - y) > 86)) {
+        covers.push({ id: id++, art: loc.covers[i % loc.covers.length], x, y, s: 0.95 + r() * 0.35, flip: r() < 0.5 });
+        break;
+      }
+    }
+  }
+
+  // 2. wanted things: the first few hide behind covers, peeking out
+  const free = [...covers];
+  const hideBehind = (art: string, s: number) => {
+    if (!free.length) return false;
+    const c = free.splice(Math.floor(r() * free.length), 1)[0];
+    const half = 50 * c.s;
+    // peek out of the top or one side, about half hidden
+    const side = art === 'yumoriMini' ? (r() < 0.6 ? 0 : r() < 0.5 ? -1 : 1) : Math.floor(r() * 3) - 1;
+    const x = c.x + side * half * (0.62 + r() * 0.12);
+    const y = c.y - (side === 0 ? half * (0.62 + r() * 0.1) : half * (0.05 + r() * 0.3));
+    things.push({ id: id++, art, x, y, s, rot: (r() - 0.5) * 16, flip: r() < 0.5, target: true });
+    return true;
+  };
+  const placeFree = (art: string, s: number, target: boolean, minD: number) => {
     for (let k = 0; k < 80; k++) {
-      const x = 34 + r() * (W - 68);
-      const y = 60 + r() * (H - 100);
-      if (things.every((t) => Math.hypot(t.x - x, t.y - y) > minD * (target || t.target ? 1 : 0.62))) {
+      const x = 28 + r() * (W - 56);
+      const y = 56 + r() * (H - 90);
+      if (things.every((t) => Math.hypot(t.x - x, t.y - y) > minD * (target || t.target ? 1 : 0.55))) {
         things.push({ id: id++, art, x, y, s, rot: (r() - 0.5) * 24, flip: r() < 0.5, target });
         return true;
       }
     }
     return false;
   };
-  targets.forEach((a) => place(a, 0.46 + r() * 0.1, true, 52));
-  // Yumori: small but always findable (larger tap area), peeking among the others
-  place('yumoriMini', 0.4, true, 46);
-  for (let i = 0; i < cfg.distractors; i++) place(others[i % others.length], 0.36 + r() * 0.2, false, 40);
-  // draw back-to-front by y so it looks like a real little world
+  hideBehind('yumoriMini', 0.34) || placeFree('yumoriMini', 0.34, true, 44);
+  targets.forEach((a, i) => {
+    const s = cfg.targetScale + r() * 0.06;
+    if (!(i < cfg.hidden && hideBehind(a, s))) placeFree(a, s, true, 46);
+  });
+
+  // 3. lots of clutter, allowed to overlap a little
+  for (let i = 0; i < cfg.distractors; i++) placeFree(others[i % others.length], 0.3 + r() * 0.22, false, 30);
+
+  // draw back-to-front by y; covers are drawn on top of the small things
   things.sort((a, b) => a.y - b.y);
-  return { things, targets: [...targets, 'yumoriMini'], level: cfg.level };
+  covers.sort((a, b) => a.y - b.y);
+  return { things, covers, targets: [...targets, 'yumoriMini'], level: cfg.level, silhouettes: cfg.silhouettes };
 }
 
 function Backdrop({ loc }: { loc: SeekLocation }) {
@@ -94,7 +135,7 @@ function Backdrop({ loc }: { loc: SeekLocation }) {
 function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void; onNext: () => void }) {
   const { t, sfx, voice, update, awardStars, track, progress } = useApp();
   const cleared = progress.seek.cleared[loc.id] ?? 0;
-  const [{ things, targets, level }] = useState(() => makeScene(loc, cleared, Date.now()));
+  const [{ things, covers, targets, level, silhouettes }] = useState(() => makeScene(loc, cleared, Date.now()));
   const [found, setFound] = useState<Set<string>>(() => new Set());
   const [misses, setMisses] = useState(0);
   const [hints, setHints] = useState(0);
@@ -175,7 +216,7 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
 
       <div className="seek-targets" role="list" aria-label={t.seek.findThese}>
         {targets.map((a) => (
-          <motion.span key={a} data-art={a} role="listitem" className={`seek-target ${found.has(a) ? 'got' : ''} ${a === 'yumoriMini' ? 'yumori' : ''}`} animate={found.has(a) ? { scale: [1, 1.3, 1] } : {}} aria-label={`${a === 'yumoriMini' ? 'Yumori' : t.seek.thing}${found.has(a) ? ' ✓' : ''}`}>
+          <motion.span key={a} data-art={a} role="listitem" className={`seek-target ${found.has(a) ? 'got' : ''} ${a === 'yumoriMini' ? 'yumori' : ''} ${silhouettes && a !== 'yumoriMini' && !found.has(a) ? 'shape' : ''}`} animate={found.has(a) ? { scale: [1, 1.3, 1] } : {}} aria-label={`${a === 'yumoriMini' ? 'Yumori' : t.seek.thing}${found.has(a) ? ' ✓' : ''}`}>
             <ArtIcon id={a} size={34} />
             {found.has(a) && <span className="tick">✓</span>}
           </motion.span>
@@ -190,8 +231,6 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
             return (
               <g
                 key={th.id}
-                data-art={th.art}
-                data-target={th.target ? '1' : undefined}
                 transform={`translate(${th.x} ${th.y})`}
                 className={`seek-thing ${isFound ? 'found' : ''} ${shake === th.id ? 'shake' : ''} ${th.art === 'yumoriMini' ? 'peek' : ''}`}
                 onPointerDown={(e) => { e.stopPropagation(); tapThing(th); }}
@@ -199,15 +238,30 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
                 <g transform={`rotate(${th.rot}) scale(${th.flip ? -th.s : th.s} ${th.s})`}>
                   <Art id={th.art} />
                 </g>
-                <circle r={th.target ? 34 : 26} fill="transparent" />
-                {isFound && <circle r={32} className="found-ring" />}
-                {hintOn === th.art && th.target && <circle r={40} className="hint-ring" />}
+                {!th.target && <circle r={18} fill="transparent" />}
+              </g>
+            );
+          })}
+          {/* the big things in front: purely scenery, taps go through them */}
+          {covers.map((c) => (
+            <g key={c.id} transform={`translate(${c.x} ${c.y}) scale(${c.flip ? -c.s : c.s} ${c.s})`} pointerEvents="none" className="seek-cover">
+              <Art id={c.art} />
+            </g>
+          ))}
+          {/* found rings, hints and the wanted things' tap areas sit above everything */}
+          {things.filter((th) => th.target).map((th) => {
+            const isFound = found.has(th.art);
+            return (
+              <g key={`t${th.id}`} transform={`translate(${th.x} ${th.y})`} data-art={th.art} data-target="1" className="seek-hit">
+                {isFound && <circle r={30} className="found-ring" pointerEvents="none" />}
+                {hintOn === th.art && <circle r={40} className="hint-ring" pointerEvents="none" />}
+                {!isFound && <circle r={26} fill="transparent" onPointerDown={(e) => { e.stopPropagation(); tapThing(th); }} />}
               </g>
             );
           })}
         </svg>
       </div>
-      <p className="muted-text center">{t.seek.help}</p>
+      <p className="muted-text center">{silhouettes ? t.seek.shapesHelp : t.seek.help}</p>
 
       <WinScreen
         open={!!won}

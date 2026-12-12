@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { getQuery, navigate } from '../../hooks/useHashRoute';
 import { formatTime, useTimer } from '../../hooks/useTimer';
@@ -65,12 +65,12 @@ function makePuzzle(n: number, seed: number) {
 
 /* ---------------- piece view ---------------- */
 
-function PieceView({ p, n, px }: { p: Piece; n: number; px: number }) {
+function PieceView({ p, n, px, rot = 0 }: { p: Piece; n: number; px: number; rot?: number }) {
   const s = PSIZE / n;
   const vb = `${p.c * s - PAD * s} ${p.r * s - PAD * s} ${s * (1 + 2 * PAD)} ${s * (1 + 2 * PAD)}`;
   const full = px * (1 + 2 * PAD);
   return (
-    <svg viewBox={vb} width={full} height={full} className="pz-piece-svg" aria-hidden="true">
+    <svg viewBox={vb} width={full} height={full} className="pz-piece-svg" aria-hidden="true" style={rot ? { transform: `rotate(${rot * 90}deg)` } : undefined}>
       <g clipPath={`url(#pz-clip-${p.i})`}>
         <use href="#pz-picture" />
       </g>
@@ -85,15 +85,24 @@ function PieceView({ p, n, px }: { p: Piece; n: number; px: number }) {
 interface BoardProps {
   pic: PuzzleDef;
   level: PuzzleLevel;
+  /** challenges: pieces start turned / no faint picture on the board */
+  spin: boolean;
+  blind: boolean;
   onExit: () => void;
   onAgain: () => void;
   onNext: (() => void) | null;
 }
 
-function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
+function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps) {
   const { t, sfx, update, awardStars, track, progress } = useApp();
   const n = GRID[level];
   const [{ pieces, order }] = useState(() => makePuzzle(n, Date.now()));
+  // spinning pieces: every piece starts turned (never upright), tap ⟳ to turn it
+  const [rot, setRot] = useState<number[]>(() => pieces.map(() => (spin ? 1 + Math.floor(Math.random() * 3) : 0)));
+  const [edgesFirst, setEdgesFirst] = useState(false);
+  const [streakPop, setStreakPop] = useState<{ k: number; n: number } | null>(null);
+  const streak = useRef({ n: 0, at: 0 });
+  const [turnHint, setTurnHint] = useState(false);
   const [placed, setPlaced] = useState<Set<number>>(() => new Set());
   const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -134,7 +143,23 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
       const cx = (p.c + 0.5) * s, cy = (p.r + 0.5) * s;
       const inside = bx >= -s * 0.3 && by >= -s * 0.3 && bx <= PSIZE + s * 0.3 && by <= PSIZE + s * 0.3;
       if (Math.hypot(bx - cx, by - cy) < s * 0.55) {
+        if (rot[i] % 4 !== 0) {
+          // right spot, but the piece is still turned
+          sfx('wrong');
+          setWiggle(i);
+          setSelected(i);
+          setTurnHint(true);
+          window.setTimeout(() => setWiggle(null), 450);
+          return false;
+        }
         sfx('snap');
+        // quick placements in a row make a little streak
+        const now = performance.now();
+        streak.current = { n: now - streak.current.at < 4000 ? streak.current.n + 1 : 1, at: now };
+        if (streak.current.n >= 3) {
+          setStreakPop({ k: now, n: streak.current.n });
+          window.setTimeout(() => sfx('combo'), 120);
+        }
         setPlaced((set) => new Set(set).add(i));
         setSelected(null);
         return true;
@@ -146,8 +171,20 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
       }
       return false;
     },
-    [n, pieces, sfx],
+    [n, pieces, sfx, rot],
   );
+
+  const turn = (i: number) => {
+    sfx('slide');
+    setTurnHint(false);
+    setRot((r) => r.map((v, k) => (k === i ? (v + 1) % 4 : v)));
+  };
+
+  useEffect(() => {
+    if (!streakPop) return;
+    const id = window.setTimeout(() => setStreakPop(null), 1100);
+    return () => window.clearTimeout(id);
+  }, [streakPop]);
 
   // pointer dragging
   const onPieceDown = (e: RPE<HTMLButtonElement>, i: number) => {
@@ -206,10 +243,14 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
     const prev = progress.puzzle.best[key];
     const isBest = !prev || seconds < prev;
     const first = !progress.puzzle.done.includes(pic.id);
-    const earned = stars + (first ? 1 : 0);
+    const bonus = (spin ? 1 : 0) + (blind ? 1 : 0);
+    const earned = stars + (first ? 1 : 0) + bonus;
     update((p) => ({
       ...p,
       puzzle: {
+        ...p.puzzle,
+        spinDone: (p.puzzle.spinDone ?? 0) + (spin ? 1 : 0),
+        blindDone: (p.puzzle.blindDone ?? 0) + (blind ? 1 : 0),
         done: p.puzzle.done.includes(pic.id) ? p.puzzle.done : [...p.puzzle.done, pic.id],
         best: { ...p.puzzle.best, [key]: Math.min(p.puzzle.best[key] ?? Infinity, seconds) },
         hardDone: p.puzzle.hardDone + (level === 'hard' ? 1 : 0),
@@ -219,10 +260,11 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
     awardStars(earned);
     track('puzzle');
     setResult({ stars, earned, best: isBest && !!prev });
-  }, [placed, pieces.length, level, seconds, pic.id, progress.puzzle, update, awardStars, track, sfx]);
+  }, [placed, pieces.length, level, seconds, pic.id, progress.puzzle, update, awardStars, track, sfx, spin, blind]);
 
   const left = pieces.length - placed.size;
-  const trayPieces = order.filter((i) => !placed.has(i));
+  const isEdge = (i: number) => pieces[i].r === 0 || pieces[i].c === 0 || pieces[i].r === n - 1 || pieces[i].c === n - 1;
+  const trayPieces = order.filter((i) => !placed.has(i)).sort((a, b) => (edgesFirst ? Number(isEdge(b)) - Number(isEdge(a)) : 0));
 
   return (
     <div className="game-screen puzzle-game">
@@ -242,7 +284,20 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
         </defs>
       </svg>
 
-      <div className={`pz-board ${complete ? 'complete' : ''} lvl-${level}`} ref={boardRef}>
+      {(spin || blind) && (
+        <div className="pz-challenges">
+          {spin && <span>⟳ {t.puzzle.spin}</span>}
+          {blind && <span>◌ {t.puzzle.blind}</span>}
+        </div>
+      )}
+      <div className={`pz-board ${complete ? 'complete' : ''} lvl-${level} ${blind ? 'blind' : ''}`} ref={boardRef}>
+        <AnimatePresence>
+          {streakPop && (
+            <motion.div key={streakPop.k} className="pz-streak" initial={{ opacity: 0, y: 8, scale: 0.7 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }}>
+              ✦ {t.puzzle.streak(streakPop.n)}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <svg viewBox={`0 0 ${PSIZE} ${PSIZE}`} className="pz-board-svg" aria-hidden="true">
           <rect width={PSIZE} height={PSIZE} fill="#fff8ef" />
           <g className="pz-ghost"><use href="#pz-picture" /></g>
@@ -274,7 +329,15 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
         )}
       </div>
 
-      <p className="pz-hint">{selected !== null ? t.puzzle.tapSpot : t.puzzle.dragHint}</p>
+      <div className="pz-tools">
+        <p className="pz-hint">{turnHint ? t.puzzle.turnFirst : selected !== null ? t.puzzle.tapSpot : spin ? t.puzzle.spinHint : t.puzzle.dragHint}</p>
+        {spin && selected !== null && !placed.has(selected) && (
+          <button className="btn btn-small btn-soft pz-turn" onClick={() => turn(selected)}>⟳ {t.puzzle.turn}</button>
+        )}
+        <button className={`btn btn-small btn-soft ${edgesFirst ? 'on' : ''}`} aria-pressed={edgesFirst} onClick={() => { sfx('switch'); setEdgesFirst((v) => !v); }}>
+          ▦ {t.puzzle.edgesFirst}
+        </button>
+      </div>
 
       <div className="pz-tray" role="list">
         {trayPieces.map((i) => (
@@ -285,6 +348,11 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
             className={`pz-tray-piece ${selected === i ? 'selected' : ''} ${drag?.i === i ? 'lifted' : ''} ${wiggle === i ? 'wiggle' : ''}`}
             onPointerDown={(e) => onPieceDown(e, i)}
             onKeyDown={(e) => {
+              if (spin && (e.key === 'r' || e.key === 'R')) {
+                e.preventDefault();
+                turn(i);
+                return;
+              }
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 setStarted(true);
@@ -298,7 +366,7 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 400, damping: 24 }}
           >
-            <PieceView p={pieces[i]} n={n} px={trayPx} />
+            <PieceView p={pieces[i]} n={n} px={trayPx} rot={rot[i]} />
           </motion.button>
         ))}
         {!trayPieces.length && !complete && <span className="muted-text">…</span>}
@@ -306,7 +374,7 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
 
       {drag && (
         <div className="pz-drag" style={{ left: drag.x, top: drag.y - 12, width: cellPx * (1 + 2 * PAD), height: cellPx * (1 + 2 * PAD) }}>
-          <PieceView p={pieces[drag.i]} n={n} px={cellPx} />
+          <PieceView p={pieces[drag.i]} n={n} px={cellPx} rot={rot[drag.i]} />
         </div>
       )}
 
@@ -317,7 +385,15 @@ function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
         stars={won?.stars}
         earned={won?.earned}
         expression="sparkle"
-        extra={won?.best ? <p className="new-best">{t.memory.newBest}</p> : undefined}
+        extra={
+          won && (won.best || spin || blind) ? (
+            <ul className="memory-extras">
+              {won.best && <li className="new-best">{t.memory.newBest}</li>}
+              {spin && <li className="gold-line">⟳ {t.puzzle.spinBonus}</li>}
+              {blind && <li className="gold-line">◌ {t.puzzle.blindBonus}</li>}
+            </ul>
+          ) : undefined
+        }
         primary={onNext ? { label: t.puzzle.nextPicture, onClick: onNext } : { label: t.common.playAgain, onClick: onAgain }}
         secondary={{ label: t.puzzle.gallery, onClick: onExit }}
       />
@@ -342,6 +418,8 @@ export default function PuzzleHouse() {
   const [level, setLevel] = useState<PuzzleLevel>(q && q in GRID ? q : 'easy');
   const [pic, setPic] = useState<PuzzleDef | null>(null);
   const [round, setRound] = useState(0);
+  const [spin, setSpin] = useState(false);
+  const [blind, setBlind] = useState(false);
   const open = unlockedCount(progress.puzzle.done);
 
   const start = (p: PuzzleDef) => {
@@ -364,6 +442,8 @@ export default function PuzzleHouse() {
         key={`${pic.id}-${level}-${round}`}
         pic={pic}
         level={level}
+        spin={spin}
+        blind={blind}
         onExit={() => setPic(null)}
         onAgain={() => setRound((r) => r + 1)}
         onNext={nextPic ? () => start(nextPic) : null}
@@ -388,6 +468,16 @@ export default function PuzzleHouse() {
               {t.hub.levels[l]} <small>{GRID[l] * GRID[l]}</small>
             </button>
           ))}
+        </div>
+        <div className="pz-challenge-row">
+          <label className="rp-practice">
+            <input type="checkbox" checked={spin} onChange={(e) => { sfx('switch'); setSpin(e.target.checked); }} />
+            <span><strong>⟳ {t.puzzle.spin} <em>+1 ★</em></strong><small>{t.puzzle.spinDesc}</small></span>
+          </label>
+          <label className="rp-practice">
+            <input type="checkbox" checked={blind} onChange={(e) => { sfx('switch'); setBlind(e.target.checked); }} />
+            <span><strong>◌ {t.puzzle.blind} <em>+1 ★</em></strong><small>{t.puzzle.blindDesc}</small></span>
+          </label>
         </div>
         <div className="pz-gallery">
           {PUZZLES.map((p, i) => {
