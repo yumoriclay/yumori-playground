@@ -13,11 +13,22 @@ import Explore from './pages/Explore';
 import Collection from './pages/Collection';
 import Messages from './pages/Messages';
 import About from './pages/About';
+import GameDetail from './pages/GameDetail';
+import { audio } from './services/audio';
+import { gameById } from './data/games';
 
 const MemoryGame = lazy(() => import('./games/memory/MemoryGame'));
 const FindStars = lazy(() => import('./games/stars/FindStars'));
 const FeedYumori = lazy(() => import('./games/feed/FeedYumori'));
 const Garden = lazy(() => import('./games/garden/Garden'));
+const PuzzleHouse = lazy(() => import('./games/puzzle/PuzzleHouse'));
+const StarryCatcher = lazy(() => import('./games/catcher/StarryCatcher'));
+const DressUp = lazy(() => import('./games/dress/DressUp'));
+const Cafe = lazy(() => import('./games/cafe/Cafe'));
+const MyRoom = lazy(() => import('./games/room/MyRoom'));
+const SweetStack = lazy(() => import('./games/stack/SweetStack'));
+const WhereIsYumori = lazy(() => import('./games/seek/WhereIsYumori'));
+const RhythmParade = lazy(() => import('./games/rhythm/RhythmParade'));
 
 function Loading() {
   const { t } = useApp();
@@ -39,17 +50,39 @@ const PAGES: Record<string, ComponentType> = {
   '/play/stars': FindStars,
   '/play/feed': FeedYumori,
   '/play/garden': Garden,
+  '/play/puzzle': PuzzleHouse,
+  '/play/catcher': StarryCatcher,
+  '/play/dress': DressUp,
+  '/play/cafe': Cafe,
+  '/play/room': MyRoom,
+  '/play/stack': SweetStack,
+  '/play/seek': WhereIsYumori,
+  '/play/rhythm': RhythmParade,
 };
+
+/** which soundscape belongs to a route */
+function ambientFor(route: string) {
+  const id = route.startsWith('/play/') ? route.slice(6) : route.startsWith('/game/') ? route.slice(6) : null;
+  const g = id ? gameById(id) : null;
+  if (g) return g.location;
+  if (route === '/messages') return 'sky';
+  if (route === '/about') return 'cozy';
+  if (route === '/collection') return 'garden';
+  return 'village';
+}
 
 export default function App() {
   const route = useHashRoute();
   const online = useOnline();
   const { t } = useApp();
   const inGame = route.startsWith('/play/');
-  const Page = PAGES[route] ?? Home;
+  const detail = route.startsWith('/game/') && gameById(route.slice(6)) ? route.slice(6) : null;
+  const Page = detail ? GameDetail : PAGES[route] ?? Home;
+  const navRoute = detail ? '/explore' : PAGES[route] ? route : '/';
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    audio.setAmbient(ambientFor(route));
   }, [route]);
 
   return (
@@ -73,7 +106,7 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        {!inGame && <BottomNav route={PAGES[route] ? route : '/'} />}
+        {!inGame && <BottomNav route={navRoute} />}
         <AnimatePresence>
           {!online && !inGame && (
             <motion.div className="offline-pill" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>

@@ -1,0 +1,53 @@
+.cafe-scene { position: relative; margin: 6px 14px 0; height: 230px; border-radius: 26px; overflow: hidden; background: linear-gradient(180deg, #fff3e0 0%, #ffe8d6 64%, #f3c98b 64%); box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.cafe-wall { position: absolute; inset: 0 0 36% 0; background-image: repeating-linear-gradient(90deg, rgba(255, 194, 214, 0.25) 0 22px, transparent 22px 44px); }
+.cafe-sign { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 14px; border-radius: 999px; background: #fff; font-family: var(--display); color: #e58a6f; box-shadow: var(--shadow-sm); white-space: nowrap; }
+.cafe-decor { position: absolute; animation: bob 3.6s ease-in-out infinite; }
+.cafe-decor.d-vase { left: 12px; bottom: 4px; }
+.cafe-decor.d-lanterns { right: 12px; top: 6px; }
+.cafe-decor.d-plant { right: 10px; bottom: 2px; }
+.cafe-decor.d-clock { left: 14px; top: 10px; }
+.cafe-decor.d-lights { left: 50%; top: 30px; transform: translateX(-50%); animation: none; opacity: 0.9; }
+.cafe-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 36%; background: linear-gradient(180deg, #f6d39c, #e9b26b); border-top: 4px solid #fff4e3; }
+.cafe-customer { position: absolute; left: 22px; bottom: 26%; z-index: 2; }
+.cafe-react { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); color: #ff6f9b; font-size: 1.3rem; font-weight: 900; white-space: nowrap; }
+.cafe-bubble { position: absolute; right: 14px; top: 40px; z-index: 3; width: min(200px, 56%); padding: 10px 12px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.cafe-bubble::before { content: ''; position: absolute; left: -10px; top: 46px; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
+.cafe-bubble.small { top: 60px; text-align: center; }
+.cb-dish { display: flex; align-items: center; gap: 6px; }
+.cb-dish strong { font-family: var(--display); font-size: 0.98rem; line-height: 1.1; }
+.cb-steps { display: flex; gap: 4px; margin: 6px 0; }
+.cb-step { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #f6f1fb; border: 2px dashed #d8cdee; }
+.cb-step.ok { background: #d8f5e7; border: 2px solid #8fdcb8; }
+.cb-step.bad { background: #ffe3e9; border: 2px solid #ff9fbd; }
+.cb-step.next { border-color: #ff8fb1; animation: pulse 1s ease-in-out infinite; }
+.cb-step b { color: var(--ink-soft); }
+@keyframes pulse { 50% { transform: scale(1.1); } }
+.patience { height: 9px; border-radius: 999px; background: #f1eaf8; overflow: hidden; }
+.patience span { display: block; height: 100%; background: linear-gradient(90deg, #8fdcb8, #ffe27a); border-radius: inherit; }
+.patience.low span { background: linear-gradient(90deg, #ff9fbd, #ffc2d6); }
+.cafe-tray { display: flex; align-items: center; gap: 10px; padding: 10px 14px 4px; }
+.cafe-made { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 64px; padding: 4px 8px; border-radius: 22px; background: #fff; box-shadow: var(--shadow-sm); }
+.made-list { flex: 1; display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
+.cafe-serve { flex-shrink: 0; }
+.ingredients { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 14px 24px; }
+.ing { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 18px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow-sm); font-weight: 800; }
+.ing small { font-size: 0.72rem; }
+.ing:disabled { opacity: 0.6; }
+.pink { color: #ff6f9b; }
+.cafe-host { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); z-index: 2; }
+.cafe-menu { padding: 10px 16px 28px; display: flex; flex-direction: column; gap: 10px; }
+.cafe-stats { display: flex; justify-content: space-around; text-align: center; }
+.cafe-stats span { display: flex; flex-direction: column; }
+.cafe-stats b { font-family: var(--display); font-size: 1.3rem; }
+.cafe-stats small { color: var(--ink-soft); font-weight: 700; }
+.recipe-book { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.recipe { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 18px; background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-sm); }
+.recipe strong { display: block; font-size: 0.86rem; line-height: 1.1; }
+.recipe small { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-soft); font-weight: 700; font-size: 0.74rem; }
+.recipe.locked > svg { filter: grayscale(1) brightness(1.1); opacity: 0.5; }
+.recipe-steps { display: flex; }
+.recipe-made { position: absolute; right: 8px; top: 6px; color: #5fc49a; font-weight: 900; }
+.guest-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.guest { display: flex; flex-direction: column; align-items: center; width: 70px; font-weight: 700; font-size: 0.72rem; text-align: center; }
+.guest.unmet svg { filter: grayscale(1) brightness(1.15); opacity: 0.55; }
+.cafe-news { list-style: none; padding: 0; margin: 6px 0; font-weight: 800; color: #a274d8; }

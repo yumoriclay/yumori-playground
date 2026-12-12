@@ -1,0 +1,29 @@
+.seek-game { padding-bottom: 20px; }
+.seek-targets { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px; }
+.seek-target { position: relative; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #fff; box-shadow: var(--shadow-sm); }
+.seek-target.yumori { background: #ffe0ec; }
+.seek-target.got { opacity: 0.5; }
+.seek-target .tick { position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: #5fc49a; color: #fff; display: grid; place-items: center; font-size: 0.7rem; font-weight: 900; }
+.seek-scene { margin: 6px 12px 0; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+.seek-scene svg { display: block; width: 100%; height: auto; max-height: calc(100dvh - 210px); touch-action: manipulation; user-select: none; }
+.seek-thing { cursor: pointer; }
+.seek-thing.found > g { opacity: 0.55; }
+.seek-thing.shake { animation: seek-shake 0.4s; }
+@keyframes seek-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.seek-thing .found-ring { fill: none; stroke: #ff8fb1; stroke-width: 4; animation: ring-pop 0.5s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes ring-pop { from { transform: scale(0.3); opacity: 0; } }
+.seek-thing .hint-ring { fill: rgba(255, 246, 176, 0.4); stroke: #ffd34d; stroke-width: 4; stroke-dasharray: 8 6; animation: hint-pulse 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hint-pulse { 50% { transform: scale(1.15); } }
+.seek-thing.peek > g { animation: peek 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes peek { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3px) rotate(-6deg); } 90% { transform: rotate(5deg); } }
+.hint-btn { gap: 4px; }
+.seek-places { display: flex; flex-direction: column; gap: 10px; }
+.seek-place { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 22px; box-shadow: var(--shadow-sm); text-align: left; border: 3px solid #fff; }
+.seek-place.locked { filter: grayscale(0.7); opacity: 0.6; }
+.sp-art { display: flex; }
+.sp-art svg + svg { margin-left: -10px; }
+.sp-text { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.85); padding: 4px 10px; border-radius: 12px; }
+.sp-text small { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .seek-thing.peek > g, .seek-thing .hint-ring { animation: none; }
+}

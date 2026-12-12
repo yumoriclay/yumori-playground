@@ -1,0 +1,425 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
+import { motion } from 'framer-motion';
+import { useApp } from '../../context/AppContext';
+import { getQuery, navigate } from '../../hooks/useHashRoute';
+import { formatTime, useTimer } from '../../hooks/useTimer';
+import GameHeader from '../../components/GameHeader';
+import WinScreen from '../../components/WinScreen';
+import { ConfirmModal } from '../../components/Modal';
+import Yumori from '../../components/Yumori';
+import { IconLock, IconRefresh } from '../../components/Icons';
+import { GRID, PUZZLES, puzzleRating, unlockedCount, type PuzzleDef, type PuzzleLevel } from './puzzles';
+import { PSIZE, PuzzlePicture } from './PuzzleArt';
+import './puzzle.css';
+
+const PAD = 0.26;
+
+/* ---------------- jigsaw geometry ---------------- */
+
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+
+/** one edge from (x0,y0) to (x1,y1); sign 1 = knob outwards, -1 = inwards, 0 = flat */
+function edge(x0: number, y0: number, x1: number, y1: number, sign: number) {
+  if (!sign) return `L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  const dx = x1 - x0, dy = y1 - y0;
+  const L = Math.hypot(dx, dy);
+  const ux = dx / L, uy = dy / L;
+  const nx = uy * sign, ny = -ux * sign; // outward normal for a clockwise path
+  const p = (a: number, b: number) => `${(x0 + ux * L * a + nx * L * b).toFixed(1)} ${(y0 + uy * L * a + ny * L * b).toFixed(1)}`;
+  return `L${p(0.37, 0)} C${p(0.41, 0.1)} ${p(0.28, 0.25)} ${p(0.5, 0.25)} C${p(0.72, 0.25)} ${p(0.59, 0.1)} ${p(0.63, 0)} L${p(1, 0)}`;
+}
+
+function piecePath(r: number, c: number, n: number, H: number[][], V: number[][]) {
+  const s = PSIZE / n;
+  const x = c * s, y = r * s;
+  const top = r === 0 ? 0 : -H[r - 1][c];
+  const right = c === n - 1 ? 0 : V[r][c];
+  const bottom = r === n - 1 ? 0 : H[r][c];
+  const left = c === 0 ? 0 : -V[r][c - 1];
+  return `M${x} ${y} ${edge(x, y, x + s, y, top)} ${edge(x + s, y, x + s, y + s, right)} ${edge(x + s, y + s, x, y + s, bottom)} ${edge(x, y + s, x, y, left)}Z`;
+}
+
+interface Piece {
+  i: number;
+  r: number;
+  c: number;
+  path: string;
+}
+
+function makePuzzle(n: number, seed: number) {
+  const rand = rng(seed);
+  const H = Array.from({ length: n - 1 }, () => Array.from({ length: n }, () => (rand() < 0.5 ? 1 : -1)));
+  const V = Array.from({ length: n }, () => Array.from({ length: n - 1 }, () => (rand() < 0.5 ? 1 : -1)));
+  const pieces: Piece[] = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) pieces.push({ i: r * n + c, r, c, path: piecePath(r, c, n, H, V) });
+  const order = pieces.map((p) => p.i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { pieces, order };
+}
+
+/* ---------------- piece view ---------------- */
+
+function PieceView({ p, n, px }: { p: Piece; n: number; px: number }) {
+  const s = PSIZE / n;
+  const vb = `${p.c * s - PAD * s} ${p.r * s - PAD * s} ${s * (1 + 2 * PAD)} ${s * (1 + 2 * PAD)}`;
+  const full = px * (1 + 2 * PAD);
+  return (
+    <svg viewBox={vb} width={full} height={full} className="pz-piece-svg" aria-hidden="true">
+      <g clipPath={`url(#pz-clip-${p.i})`}>
+        <use href="#pz-picture" />
+      </g>
+      <path d={p.path} fill="none" stroke="#fff" strokeWidth={s * 0.05} opacity={0.9} />
+      <path d={p.path} fill="none" stroke="#6b4a5a" strokeOpacity={0.35} strokeWidth={s * 0.018} />
+    </svg>
+  );
+}
+
+/* ---------------- board ---------------- */
+
+interface BoardProps {
+  pic: PuzzleDef;
+  level: PuzzleLevel;
+  onExit: () => void;
+  onAgain: () => void;
+  onNext: (() => void) | null;
+}
+
+function Board({ pic, level, onExit, onAgain, onNext }: BoardProps) {
+  const { t, sfx, update, awardStars, track, progress } = useApp();
+  const n = GRID[level];
+  const [{ pieces, order }] = useState(() => makePuzzle(n, Date.now()));
+  const [placed, setPlaced] = useState<Set<number>>(() => new Set());
+  const [selected, setSelected] = useState<number | null>(null);
+  const [drag, setDrag] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [wiggle, setWiggle] = useState<number | null>(null);
+  const [started, setStarted] = useState(false);
+  const [won, setWon] = useState<null | { stars: number; earned: number; best: boolean }>(null);
+  const [complete, setComplete] = useState(false);
+  const [result, setResult] = useState<null | { stars: number; earned: number; best: boolean }>(null);
+  useEffect(() => {
+    if (!result) return;
+    const id = window.setTimeout(() => setWon(result), 1300);
+    return () => window.clearTimeout(id);
+  }, [result]);
+  const [leave, setLeave] = useState(false);
+  const [seconds] = useTimer(started && !complete);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [boardPx, setBoardPx] = useState(320);
+  const lastSlide = useRef(0);
+  const finished = useRef(false);
+
+  useLayoutEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoardPx(el.clientWidth));
+    ro.observe(el);
+    setBoardPx(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  const cellPx = boardPx / n;
+  const trayPx = Math.min(cellPx * 0.78, n === 5 ? 50 : 70);
+
+  const tryPlace = useCallback(
+    (i: number, bx: number, by: number) => {
+      // bx/by: picture coordinates of the piece centre
+      const p = pieces[i];
+      const s = PSIZE / n;
+      const cx = (p.c + 0.5) * s, cy = (p.r + 0.5) * s;
+      const inside = bx >= -s * 0.3 && by >= -s * 0.3 && bx <= PSIZE + s * 0.3 && by <= PSIZE + s * 0.3;
+      if (Math.hypot(bx - cx, by - cy) < s * 0.55) {
+        sfx('snap');
+        setPlaced((set) => new Set(set).add(i));
+        setSelected(null);
+        return true;
+      }
+      if (inside) {
+        sfx('wrong');
+        setWiggle(i);
+        window.setTimeout(() => setWiggle(null), 450);
+      }
+      return false;
+    },
+    [n, pieces, sfx],
+  );
+
+  // pointer dragging
+  const onPieceDown = (e: RPE<HTMLButtonElement>, i: number) => {
+    if (placed.has(i) || complete) return;
+    e.preventDefault();
+    setStarted(true);
+    sfx('pickup');
+    setDrag({ i, x: e.clientX, y: e.clientY });
+    const startX = e.clientX, startY = e.clientY;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) moved = true;
+      setDrag({ i, x: ev.clientX, y: ev.clientY });
+      const now = performance.now();
+      if (moved && now - lastSlide.current > 160) {
+        lastSlide.current = now;
+        sfx('slide');
+      }
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      setDrag(null);
+      if (!moved) {
+        // a tap selects the piece (tap a spot on the board to put it there)
+        setSelected((s) => (s === i ? null : i));
+        sfx('select');
+        return;
+      }
+      const rect = boardRef.current?.getBoundingClientRect();
+      if (!rect || ev.type === 'pointercancel') return;
+      const bx = ((ev.clientX - rect.left) / rect.width) * PSIZE;
+      const by = ((ev.clientY - 12 - rect.top) / rect.height) * PSIZE;
+      tryPlace(i, bx, by);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  const onCell = (r: number, c: number) => {
+    if (selected === null) return;
+    const s = PSIZE / n;
+    tryPlace(selected, (c + 0.5) * s, (r + 0.5) * s);
+  };
+
+  // completion
+  useEffect(() => {
+    if (placed.size !== pieces.length || finished.current) return;
+    finished.current = true;
+    setComplete(true);
+    sfx('sparkle');
+    const stars = puzzleRating(level, seconds);
+    const key = `${pic.id}:${level}`;
+    const prev = progress.puzzle.best[key];
+    const isBest = !prev || seconds < prev;
+    const first = !progress.puzzle.done.includes(pic.id);
+    const earned = stars + (first ? 1 : 0);
+    update((p) => ({
+      ...p,
+      puzzle: {
+        done: p.puzzle.done.includes(pic.id) ? p.puzzle.done : [...p.puzzle.done, pic.id],
+        best: { ...p.puzzle.best, [key]: Math.min(p.puzzle.best[key] ?? Infinity, seconds) },
+        hardDone: p.puzzle.hardDone + (level === 'hard' ? 1 : 0),
+        completions: p.puzzle.completions + 1,
+      },
+    }));
+    awardStars(earned);
+    track('puzzle');
+    setResult({ stars, earned, best: isBest && !!prev });
+  }, [placed, pieces.length, level, seconds, pic.id, progress.puzzle, update, awardStars, track, sfx]);
+
+  const left = pieces.length - placed.size;
+  const trayPieces = order.filter((i) => !placed.has(i));
+
+  return (
+    <div className="game-screen puzzle-game">
+      <GameHeader title={t.games.puzzle.name} onBack={() => (started && !complete ? setLeave(true) : onExit())}>
+        <span className="stat"><small>{t.common.time}</small><b>{formatTime(seconds)}</b></span>
+        <span className="stat"><small>{t.puzzle.left}</small><b>{left}</b></span>
+        <button className="icon-btn sm" onClick={() => { sfx('whoosh'); onAgain(); }} aria-label={t.memory.restart}><IconRefresh size={18} /></button>
+      </GameHeader>
+
+      {/* the picture and every piece outline, defined once */}
+      <svg width={0} height={0} style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>
+          <g id="pz-picture"><PuzzlePicture id={pic.id} /></g>
+          {pieces.map((p) => (
+            <clipPath key={p.i} id={`pz-clip-${p.i}`}><path d={p.path} /></clipPath>
+          ))}
+        </defs>
+      </svg>
+
+      <div className={`pz-board ${complete ? 'complete' : ''} lvl-${level}`} ref={boardRef}>
+        <svg viewBox={`0 0 ${PSIZE} ${PSIZE}`} className="pz-board-svg" aria-hidden="true">
+          <rect width={PSIZE} height={PSIZE} fill="#fff8ef" />
+          <g className="pz-ghost"><use href="#pz-picture" /></g>
+          {pieces.map((p) => (
+            <path key={p.i} d={p.path} className="pz-slot" />
+          ))}
+          {pieces.filter((p) => placed.has(p.i)).map((p) => (
+            <g key={p.i} className="pz-placed">
+              <g clipPath={`url(#pz-clip-${p.i})`}><use href="#pz-picture" /></g>
+              <path d={p.path} className="pz-seam" />
+            </g>
+          ))}
+          {complete && <rect className="pz-shine" x={-PSIZE} y={0} width={PSIZE * 0.6} height={PSIZE} fill="url(#pz-shine-grad)" />}
+          <defs>
+            <linearGradient id="pz-shine-grad" x1="0" x2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity={0} />
+              <stop offset="0.5" stopColor="#fff" stopOpacity={0.7} />
+              <stop offset="1" stopColor="#fff" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+        </svg>
+        {/* tap targets for tap-to-place (also keyboard friendly) */}
+        {selected !== null && (
+          <div className="pz-cells" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+            {Array.from({ length: n * n }, (_, k) => (
+              <button key={k} className="pz-cell" onClick={() => onCell(Math.floor(k / n), k % n)} aria-label={`${t.puzzle.spot} ${Math.floor(k / n) + 1}-${(k % n) + 1}`} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="pz-hint">{selected !== null ? t.puzzle.tapSpot : t.puzzle.dragHint}</p>
+
+      <div className="pz-tray" role="list">
+        {trayPieces.map((i) => (
+          <motion.button
+            key={i}
+            layout
+            role="listitem"
+            className={`pz-tray-piece ${selected === i ? 'selected' : ''} ${drag?.i === i ? 'lifted' : ''} ${wiggle === i ? 'wiggle' : ''}`}
+            onPointerDown={(e) => onPieceDown(e, i)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setStarted(true);
+                setSelected((s) => (s === i ? null : i));
+                sfx('select');
+              }
+            }}
+            aria-label={t.puzzle.piece(i + 1)}
+            aria-pressed={selected === i}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+          >
+            <PieceView p={pieces[i]} n={n} px={trayPx} />
+          </motion.button>
+        ))}
+        {!trayPieces.length && !complete && <span className="muted-text">…</span>}
+      </div>
+
+      {drag && (
+        <div className="pz-drag" style={{ left: drag.x, top: drag.y - 12, width: cellPx * (1 + 2 * PAD), height: cellPx * (1 + 2 * PAD) }}>
+          <PieceView p={pieces[drag.i]} n={n} px={cellPx} />
+        </div>
+      )}
+
+      <WinScreen
+        open={!!won}
+        title={t.puzzle.winTitle}
+        body={t.puzzle.winBody(formatTime(seconds))}
+        stars={won?.stars}
+        earned={won?.earned}
+        expression="sparkle"
+        extra={won?.best ? <p className="new-best">{t.memory.newBest}</p> : undefined}
+        primary={onNext ? { label: t.puzzle.nextPicture, onClick: onNext } : { label: t.common.playAgain, onClick: onAgain }}
+        secondary={{ label: t.puzzle.gallery, onClick: onExit }}
+      />
+      <ConfirmModal
+        open={leave}
+        title={t.common.leaveTitle}
+        body={t.common.leaveBody}
+        confirmLabel={t.common.leave}
+        cancelLabel={t.common.stay}
+        onCancel={() => setLeave(false)}
+        onConfirm={onExit}
+      />
+    </div>
+  );
+}
+
+/* ---------------- menu & gallery ---------------- */
+
+export default function PuzzleHouse() {
+  const { t, progress, sfx, markPlayed } = useApp();
+  const q = getQuery('d') as PuzzleLevel | null;
+  const [level, setLevel] = useState<PuzzleLevel>(q && q in GRID ? q : 'easy');
+  const [pic, setPic] = useState<PuzzleDef | null>(null);
+  const [round, setRound] = useState(0);
+  const open = unlockedCount(progress.puzzle.done);
+
+  const start = (p: PuzzleDef) => {
+    sfx('start');
+    markPlayed('puzzle');
+    setPic(p);
+    setRound((r) => r + 1);
+  };
+
+  const nextPic = useMemo(() => {
+    if (!pic) return null;
+    const idx = PUZZLES.findIndex((p) => p.id === pic.id);
+    const nxt = PUZZLES[idx + 1];
+    return nxt && idx + 1 < unlockedCount([...progress.puzzle.done, pic.id]) ? nxt : null;
+  }, [pic, progress.puzzle.done]);
+
+  if (pic) {
+    return (
+      <Board
+        key={`${pic.id}-${level}-${round}`}
+        pic={pic}
+        level={level}
+        onExit={() => setPic(null)}
+        onAgain={() => setRound((r) => r + 1)}
+        onNext={nextPic ? () => start(nextPic) : null}
+      />
+    );
+  }
+
+  return (
+    <div className="game-screen">
+      <GameHeader title={t.games.puzzle.name} onBack={() => navigate('/game/puzzle')} />
+      <div className="pz-menu">
+        <div className="pz-menu-head">
+          <Yumori expression="curious" size={84} />
+          <div>
+            <h2>{t.puzzle.choose}</h2>
+            <p className="muted-text">{t.puzzle.galleryCount(progress.puzzle.done.length, PUZZLES.length)}</p>
+          </div>
+        </div>
+        <div className="segmented wide" role="radiogroup" aria-label={t.hub.difficulty}>
+          {(Object.keys(GRID) as PuzzleLevel[]).map((l) => (
+            <button key={l} role="radio" aria-checked={level === l} className={level === l ? 'on' : ''} onClick={() => { sfx('switch'); setLevel(l); }}>
+              {t.hub.levels[l]} <small>{GRID[l] * GRID[l]}</small>
+            </button>
+          ))}
+        </div>
+        <div className="pz-gallery">
+          {PUZZLES.map((p, i) => {
+            const unlocked = i < open;
+            const done = progress.puzzle.done.includes(p.id);
+            const best = progress.puzzle.best[`${p.id}:${level}`];
+            return (
+              <motion.button
+                key={p.id}
+                className={`pz-frame ${unlocked ? '' : 'locked'} ${done ? 'done' : ''}`}
+                onClick={() => (unlocked ? start(p) : sfx('wrong'))}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                whileTap={{ scale: 0.95 }}
+                aria-label={`${t.puzzle.pictures[p.id]}${unlocked ? '' : ` — ${t.collection.locked}`}`}
+              >
+                <svg viewBox={`0 0 ${PSIZE} ${PSIZE}`} aria-hidden="true">
+                  {unlocked ? <PuzzlePicture id={p.id} /> : <rect width={PSIZE} height={PSIZE} fill="#efe8f8" />}
+                </svg>
+                {!unlocked && <span className="pz-lock"><IconLock size={26} /></span>}
+                <span className="pz-frame-name">
+                  {t.puzzle.pictures[p.id]}
+                  {best !== undefined && <small> · {formatTime(best)}</small>}
+                </span>
+                {done && <span className="pz-done">✓</span>}
+              </motion.button>
+            );
+          })}
+        </div>
+        <p className="muted-text center">{t.puzzle.unlockHint}</p>
+      </div>
+    </div>
+  );
+}
