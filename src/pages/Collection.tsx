@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { BADGES, type BadgeDef } from '../data/badges';
@@ -7,10 +7,55 @@ import Yumori, { ALL_EXPRESSIONS } from '../components/Yumori';
 import { IconLock, IconStar } from '../components/Icons';
 import Modal from '../components/Modal';
 import { MESSAGES } from '../data/messages';
+import { getQuery } from '../hooks/useHashRoute';
+import { DRESS_ITEMS, OutfitLayers } from '../games/dress/outfit';
+import { ownsItem } from '../games/dress/shop';
+import { RECIPES } from '../games/cafe/cafeData';
+import { ROOM_ITEMS } from '../games/room/roomData';
+import { PUZZLES } from '../games/puzzle/puzzles';
+import { SEEK_LOCATIONS } from '../games/seek/seekData';
+import { DESIGNS, CakePreview } from '../games/stack/designs';
+import { SONGS } from '../games/rhythm/songs';
+import { LOCATIONS } from '../data/world';
+
+interface Cell { key: string; got: boolean; art: ReactNode; label: string; count?: number }
+
+function Shelf({ id, title, cells }: { id: string; title: string; cells: Cell[] }) {
+  const { t } = useApp();
+  const got = cells.filter((c) => c.got).length;
+  return (
+    <section className="card shelf" id={`shelf-${id}`}>
+      <h2 className="card-title">{title} <small>({t.treasures.progress(got, cells.length)})</small></h2>
+      <div className="mini-progress"><span style={{ width: `${(got / Math.max(1, cells.length)) * 100}%` }} /></div>
+      <div className="treasure-grid">
+        {cells.map((c) => (
+          <div key={c.key} className={`treasure-cell ${c.got ? '' : 'locked'}`} title={c.got ? c.label : '?'}>
+            <span className="tc-art">{c.art}{!c.got && <span className="badge-lock"><IconLock size={14} /></span>}</span>
+            <small>{c.got ? c.label : '?'}</small>
+            {c.got && !!c.count && c.count > 1 && <em className="tc-count">×{c.count}</em>}
+          </div>
+        ))}
+      </div>
+      {got === 0 && <p className="muted-text center">{t.treasures.emptyHint}</p>}
+    </section>
+  );
+}
 
 export default function Collection() {
   const { t, lang, progress, sfx } = useApp();
   const [open, setOpen] = useState<BadgeDef | null>(null);
+  const [tab, setTab] = useState<'badges' | 'treasures'>(() => (getQuery('tab') === 'treasures' ? 'treasures' : 'badges'));
+  useEffect(() => {
+    const sync = () => { if (getQuery('tab') === 'treasures') setTab('treasures'); };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  useEffect(() => {
+    const c = getQuery('c');
+    if (tab !== 'treasures' || !c) return;
+    const id = window.setTimeout(() => document.getElementById(`shelf-${c}`)?.scrollIntoView({ behavior: 'auto', block: 'start' }), 350);
+    return () => window.clearTimeout(id);
+  }, [tab]);
   const unlocked = BADGES.filter((b) => progress.badges[b.id]).length;
   const fmt = (ts: number) => new Date(ts).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -45,6 +90,15 @@ export default function Collection() {
         <p className="muted-text center">{t.collection.badgesUnlocked(unlocked, BADGES.length)}</p>
       </section>
 
+      <div className="segmented wide tabs" role="tablist">
+        {(['badges', 'treasures'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx('switch'); setTab(k); }}>
+            {k === 'badges' ? t.treasures.badgesTab : t.treasures.treasuresTab}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'badges' ? (
       <div className="badge-grid">
         {BADGES.map((b, i) => {
           const got = !!progress.badges[b.id];
@@ -68,25 +122,17 @@ export default function Collection() {
                 {!got && <span className="badge-lock"><IconLock size={18} /></span>}
               </span>
               <span className="badge-name">{t.badges[b.id].name}</span>
+              {!got && b.progress && (() => {
+                const [value, goal] = b.progress(progress); const pr = { value, goal };
+                return pr.goal > 1 ? <span className="mini-progress" aria-hidden="true"><span style={{ width: `${(pr.value / pr.goal) * 100}%` }} /></span> : null;
+              })()}
             </motion.button>
           );
         })}
       </div>
-
-      <section className="card">
-        <h2 className="card-title">{t.collection.expressions} <small>({progress.feed.expressions.length}/{ALL_EXPRESSIONS.length})</small></h2>
-        <div className="expr-strip">
-          {ALL_EXPRESSIONS.map((e) => {
-            const got = progress.feed.expressions.includes(e);
-            return (
-              <div key={e} className={`expr-cell ${got ? '' : 'locked'}`} title={got ? t.feed.expressions[e] : '?'}>
-                <Yumori expression={got ? e : 'idle'} size={48} alive={false} />
-                <small>{got ? t.feed.expressions[e] : '?'}</small>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      ) : (
+        <Treasures />
+      )}
 
       <Modal open={!!open} onClose={() => setOpen(null)} labelledBy="badge-title">
         {open && (
@@ -105,6 +151,15 @@ export default function Collection() {
               {progress.badges[open.id] ? t.collection.unlockedOn(fmt(progress.badges[open.id])) : `${t.collection.howTo}:`}
             </p>
             <p className="badge-desc">{t.badges[open.id].desc}</p>
+            {!progress.badges[open.id] && open.progress && (() => {
+              const [value, goal] = open.progress(progress); const pr = { value, goal };
+              return (
+                <div className="badge-progress">
+                  <span className="mini-progress"><span style={{ width: `${(pr.value / pr.goal) * 100}%` }} /></span>
+                  <small>{pr.value} / {pr.goal}</small>
+                </div>
+              );
+            })()}
             <div className="modal-actions">
               <button className="btn btn-primary" onClick={() => setOpen(null)}>{t.common.close}</button>
             </div>
@@ -112,5 +167,30 @@ export default function Collection() {
         )}
       </Modal>
     </div>
+  );
+}
+
+function Treasures() {
+  const { t, progress } = useApp();
+  const p = progress;
+  const hidden = [...new Set(SEEK_LOCATIONS.flatMap((l) => l.pool))];
+  const shelves: { id: string; cells: Cell[] }[] = [
+    { id: 'expressions', cells: ALL_EXPRESSIONS.map((e) => ({ key: e, got: p.feed.expressions.includes(e), art: <Yumori expression={p.feed.expressions.includes(e) ? e : 'idle'} size={46} alive={false} />, label: t.feed.expressions[e] })) },
+    { id: 'outfits', cells: DRESS_ITEMS.map((it) => ({ key: it.id, got: ownsItem(p, it), art: <Yumori expression="happy" size={50} alive={false} {...OutfitLayers({ [it.slot]: it.id })} />, label: t.dress.items[it.id] })) },
+    { id: 'recipes', cells: RECIPES.map((r) => ({ key: r.id, got: p.cafe.recipes.includes(r.id) || p.cafe.served >= r.need, art: <ArtIcon id={r.art} size={44} />, label: t.cafe.recipes[r.id] })) },
+    { id: 'furniture', cells: ROOM_ITEMS.map((it) => ({ key: it.id, got: it.cost === 0 || p.room.owned.includes(it.id), art: <ArtIcon id={it.id} size={44} />, label: t.room.names[it.id] })) },
+    { id: 'puzzles', cells: PUZZLES.map((z) => ({ key: z.id, got: p.puzzle.done.includes(z.id), art: <ArtIcon id={z.thumb} size={44} />, label: t.puzzle.pictures[z.id] })) },
+    { id: 'hidden', cells: hidden.map((a) => ({ key: a, got: p.seek.found.includes(a), art: <ArtIcon id={a} size={40} />, label: '✓' })) },
+    { id: 'special', cells: ['starRainbow', 'starMoon', 'starHeart'].map((k) => ({ key: k, got: (p.catcher.special[k] ?? 0) > 0, art: <ArtIcon id={k} size={44} />, label: `×${p.catcher.special[k] ?? 0}` })) },
+    { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
+    { id: 'instruments', cells: SONGS.map((s) => ({ key: s.id, got: p.rhythm.cleared.includes(s.id), art: <ArtIcon id={s.instrument} size={44} />, label: t.rhythm.instruments[s.instrument] })) },
+    { id: 'keepsakes', cells: LOCATIONS.map((l) => ({ key: l.id, got: !!p.locations[l.id], art: <ArtIcon id={l.keepsake} size={44} />, label: t.world2.places[l.id].name })) },
+  ];
+  return (
+    <>
+      {shelves.map((sh) => (
+        <Shelf key={sh.id} id={sh.id} title={t.treasures.sections[sh.id]} cells={sh.cells} />
+      ))}
+    </>
   );
 }

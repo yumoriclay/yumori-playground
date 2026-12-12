@@ -1,26 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import SoundMixer from '../components/SoundMixer';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import Yumori from '../components/Yumori';
 import { ArtIcon } from '../assets/art/art';
 import { InstallCard } from '../components/Install';
 import { ConfirmModal } from '../components/Modal';
-import { IconGlobe, IconMusic, IconSound } from '../components/Icons';
+import { IconGlobe } from '../components/Icons';
 import { LANGS, dictionaries } from '../translations';
 
-function Switch({ on, onChange, label, icon }: { on: boolean; onChange: (v: boolean) => void; label: string; icon: ReactNode }) {
-  return (
-    <label className="setting-row">
-      <span className="setting-label">{icon}{label}</span>
-      <button role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
-        <motion.span layout className="knob" transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
-      </button>
-    </label>
-  );
-}
-
 export default function About() {
-  const { t, lang, setLang, settings, setMusic, setSfx, resetProgress, pushToast, sfx } = useApp();
+  const { t, lang, setLang, resetProgress, pushToast, sfx } = useApp();
   const [confirm, setConfirm] = useState(false);
   const [pose, setPose] = useState(0);
   const poses = ['wink', 'happy', 'cozy', 'sparkle'] as const;
@@ -71,10 +61,9 @@ export default function About() {
             ))}
           </div>
         </div>
-        <Switch on={settings.music} onChange={(v) => { setMusic(v); sfx('switch'); }} label={t.settings.music} icon={<IconMusic size={22} />} />
-        <Switch on={settings.sfx} onChange={(v) => { setSfx(v); }} label={t.settings.sfx} icon={<IconSound size={22} />} />
-        <p className="muted-text">{t.settings.musicHint}</p>
       </section>
+
+      <SoundMixer />
 
       <InstallCard />
 

@@ -55,7 +55,7 @@ function SceneSelect({ onPick }: { onPick: (i: number) => void }) {
 interface Burst { id: number; x: number; y: number; miss?: boolean }
 
 function Play({ scene, onExit, onNext }: { scene: Scene; onExit: () => void; onNext: (() => void) | null }) {
-  const { t, sfx, update, awardStars } = useApp();
+  const { t, sfx, update, awardStars, track } = useApp();
   const [found, setFound] = useState<number[]>([]);
   const [hints, setHints] = useState(0);
   const [hinted, setHinted] = useState<number | null>(null);
@@ -84,6 +84,7 @@ function Play({ scene, onExit, onNext }: { scene: Scene; onExit: () => void; onN
     sfx('star');
     window.setTimeout(() => sfx('sparkle'), 90);
     addBurst(s.x, s.y);
+    track('findStar');
     if (hinted === i) setHinted(null);
     const next = [...found, i];
     setFound(next);
@@ -233,7 +234,7 @@ export default function FindStars() {
   if (idx === null) {
     return (
       <div className="game-screen">
-        <GameHeader title={t.games.stars.name} onBack={() => navigate('/explore')} />
+        <GameHeader title={t.games.stars.name} onBack={() => navigate('/game/stars')} />
         <SceneSelect
           onPick={(i) => {
             sfx('pop');

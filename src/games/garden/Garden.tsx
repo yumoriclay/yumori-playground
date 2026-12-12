@@ -242,7 +242,13 @@ function Editor({
     const item: GardenItem = { uid: uid(), type, ...pos, s: baseScale(type), flip: Math.random() < 0.3 };
     change((items) => [...items, item]);
     setSelected(item.uid);
-    sfx('place');
+    const kind = CATEGORIES.find((c) => c.items.includes(type))?.id;
+    if (kind === 'flowers' || kind === 'plants') {
+      sfx('plant');
+      window.setTimeout(() => sfx('grow'), 260);
+    } else if (kind === 'mushrooms') sfx('soil');
+    else if (type === 'pond') sfx('water');
+    else sfx('place');
   };
 
   const onItemDown = (e: RPE<SVGGElement>, it: GardenItem) => {
@@ -426,7 +432,7 @@ function Editor({
 
 /* ------------------------------------------------------------------ */
 export default function Garden() {
-  const { t, progress, update, markPlayed, awardStars, pushToast, sfx } = useApp();
+  const { t, progress, update, markPlayed, awardStars, pushToast, sfx, track } = useApp();
   const existingDraft = progress.garden.draft;
   const [mode, setMode] = useState<Mode>(existingDraft?.dirty ? 'edit' : 'list');
   const [viewing, setViewing] = useState<{ g: SavedGarden; celebrate: boolean } | null>(null);
@@ -478,7 +484,8 @@ export default function Garden() {
     });
     if (isNew && g.items.length > 0) awardStars(2);
     pushToast({ kind: 'info', text: t.garden.saved, sub: isNew && g.items.length ? t.common.starsEarned(2) : g.name, art: 'tulip' });
-    sfx('sparkle');
+    sfx('harvest');
+    if (isNew && g.items.length > 0) track('create');
     if (finish) {
       setViewing({ g, celebrate: true });
       setMode('view');
@@ -498,7 +505,7 @@ export default function Garden() {
 
   return (
     <div className="game-screen garden-home">
-      <GameHeader title={title} onBack={() => (mode === 'view' ? setMode('list') : navigate('/explore'))} />
+      <GameHeader title={title} onBack={() => (mode === 'view' ? setMode('list') : navigate('/game/garden'))} />
       {mode === 'view' && viewing ? (
         <GardenView
           garden={viewing.g}

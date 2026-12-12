@@ -55,3 +55,11 @@ npm run preview    # serve the production build (test PWA/offline here)
 
 ## Using the official Yumori artwork
 The mascot is drawn in **`src/components/Yumori.tsx`** (12 expressions), with a small version as `yumoriMini` in `src/assets/art/art.tsx`. The app icon comes from `scripts/yumori-icon.svg`. If you replace those with the official artwork and then run `npm run icons`, which needs Playwright, the PNG icons are regenerated.
+
+## Living World expansion
+
+- **Living Yumori** (`src/components/living/`): a mood state machine (idle, happy, excited, curious, shy, sleepy, sleeping, dizzy, fainted, waking). Tap for reactions, tap repeatedly to get Yumori excited, press and hold 1.5 s for dizzy and 3 s for a gentle faint; releasing starts the recovery.
+- **12 games**: the original four plus Puzzle House, Starry Catcher, Dress Up, Little Café, My Little Room, Sweet Tower Stack, Where Is Yumori? and Little Rhythm Parade (three original songs).
+- **Progression** (`src/data/world.ts`, `src/data/badges.ts`): stars are a currency (balance = earned − spent, never negative), 28 badges with progress bars, five world places that wake up with lifetime stars, three rotating daily missions with a bonus, and treasure collections.
+- **Save data** stays in LocalStorage under the same keys; old saves are migrated to version 2 without losing stars or badges. Rewards use one-time claim keys so they can't be collected twice.
+- **Living Soundscape** (`src/services/audio.ts`): four channels (music, Yumori's voice, game sounds, world ambience) with their own switch and volume on the About page. Every sound is synthesized in the browser, so there are no audio files and no licensing issues.

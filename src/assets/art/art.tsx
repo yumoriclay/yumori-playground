@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { artWorld } from './artWorld';
 
 /**
  * Original illustration library for Yumori's Little World.
@@ -476,6 +477,8 @@ const art: Record<string, () => ReactElement> = {
     </g>
   ),
 };
+
+Object.assign(art, artWorld);
 
 export type ArtId = keyof typeof art;
 export const ART_IDS = Object.keys(art);

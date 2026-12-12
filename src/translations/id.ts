@@ -1,6 +1,7 @@
-import type { Translation } from './en';
+import type { BaseTranslation, Translation } from './en';
+import worldId from './world.id';
 
-const id: Translation = {
+const base: BaseTranslation = {
   langName: 'Bahasa Indonesia',
   appName: 'Yumori Playground',
   world: 'Dunia Kecil Yumori',
@@ -321,5 +322,7 @@ const id: Translation = {
     dismiss: 'Nanti saja',
   },
 };
+
+const id: Translation = { ...base, ...worldId, badges: { ...base.badges, ...worldId.newBadges } };
 
 export default id;

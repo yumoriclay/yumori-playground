@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import Yumori, { type Expression } from '../components/Yumori';
+import LivingYumori from '../components/living/LivingYumori';
+import DailyMissions from '../components/DailyMissions';
 import { ArtIcon } from '../assets/art/art';
 import { GAMES } from '../data/games';
 import GameCard from '../components/GameCard';
@@ -12,8 +13,6 @@ import { InstallBanner } from '../components/Install';
 import { BADGES } from '../data/badges';
 import { IconStar } from '../components/Icons';
 
-const TAP_EXPR: Expression[] = ['happy', 'giggle', 'wink', 'love', 'surprised', 'blush', 'sparkle'];
-
 function greeting(t: ReturnType<typeof useApp>['t']) {
   const h = new Date().getHours();
   if (h < 11) return t.home.greetMorning;
@@ -23,29 +22,7 @@ function greeting(t: ReturnType<typeof useApp>['t']) {
 }
 
 export default function Home() {
-  const { t, lang, progress, update, awardStars, sfx } = useApp();
-  const [expr, setExpr] = useState<Expression>('idle');
-  const [line, setLine] = useState<string | null>(null);
-  const [hearts, setHearts] = useState<number[]>([]);
-  const timer = useRef<number>(0);
-  const heartId = useRef(0);
-
-  const poke = useCallback(() => {
-    const e = TAP_EXPR[Math.floor(Math.random() * TAP_EXPR.length)];
-    setExpr(e);
-    const lines = t.home.hiLines;
-    setLine(lines[Math.floor(Math.random() * lines.length)]);
-    sfx(e === 'giggle' ? 'giggle' : 'boing');
-    const id = heartId.current++;
-    setHearts((h) => [...h.slice(-5), id]);
-    window.setTimeout(() => setHearts((h) => h.filter((x) => x !== id)), 1400);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setExpr('idle');
-      setLine(null);
-    }, 2200);
-  }, [t, sfx]);
-
+  const { t, lang, progress, update, awardStars, sfx, balance } = useApp();
   const giftReady = progress.daily.lastGift !== todayKey();
   const [giftOpening, setGiftOpening] = useState(false);
   const openGift = () => {
@@ -55,7 +32,7 @@ export default function Home() {
     window.setTimeout(() => {
       sfx('sparkle');
       awardStars(1);
-      update((p) => ({ ...p, daily: { lastGift: todayKey() } }));
+      update((p) => ({ ...p, daily: { ...p.daily, lastGift: todayKey() } }));
       setGiftOpening(false);
     }, 700);
   };
@@ -79,42 +56,15 @@ export default function Home() {
           <span className="hero-deco d2"><ArtIcon id="tulip" size={46} /></span>
           <span className="hero-deco d3"><ArtIcon id="sparkle" size={30} /></span>
           <span className="hero-deco d4"><ArtIcon id="butterfly" size={40} /></span>
-          <AnimatePresence>
-            {line && (
-              <motion.div key={line} className="speech" initial={{ opacity: 0, y: 10, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
-                {line}
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <motion.button
-            className="yumori-btn"
-            onClick={poke}
-            aria-label={t.home.tapYumori}
-            whileTap={{ scale: 0.92, rotate: -3 }}
-            animate={expr !== 'idle' ? { y: [0, -18, 0] } : { y: 0 }}
-            transition={{ duration: 0.45 }}
-          >
-            <Yumori expression={expr} size={176} wave={expr === 'idle'} />
-          </motion.button>
-          {hearts.map((h) => (
-            <motion.span
-              key={h}
-              className="float-heart"
-              initial={{ y: 0, opacity: 1, x: 0, scale: 0.6 }}
-              animate={{ y: -120, opacity: 0, x: (h % 2 ? 1 : -1) * (20 + (h % 3) * 14), scale: 1.2 }}
-              transition={{ duration: 1.3, ease: 'easeOut' }}
-            >
-              ♥
-            </motion.span>
-          ))}
+          <LivingYumori size={176} />
         </div>
-        <p className="hint-text">{t.home.tapYumori}</p>
+        <p className="hint-text">{t.living.holdHint}</p>
       </section>
 
       <div className="stat-row">
         <button className="stat-chip" onClick={() => navigate('/collection')}>
           <IconStar size={26} />
-          <span><b>{progress.totalStarsEarned}</b><small>{t.home.yourStars}</small></span>
+          <span><b>{balance}</b><small>{t.home.yourStars}</small></span>
         </button>
         <button className="stat-chip" onClick={() => navigate('/collection')}>
           <ArtIcon id="heart" size={28} />
@@ -152,6 +102,8 @@ export default function Home() {
           )}
         </div>
       </motion.section>
+
+      <DailyMissions />
 
       <section>
         <div className="section-head">

@@ -4,7 +4,7 @@ import { IconBack, IconMusic, IconSound } from './Icons';
 
 /** Compact header shown inside games: back, title, stats slot, audio toggles. */
 export default function GameHeader({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
-  const { t, settings, setMusic, setSfx, sfx } = useApp();
+  const { t, settings, setMusic, soundsOn, setAllSounds, sfx } = useApp();
   return (
     <header className="game-header">
       <button className="icon-btn" onClick={onBack} aria-label={t.common.back}>
@@ -15,8 +15,8 @@ export default function GameHeader({ title, onBack, children }: { title: string;
         <button className={`icon-btn sm ${settings.music ? '' : 'muted'}`} onClick={() => { setMusic(!settings.music); sfx('switch'); }} aria-pressed={settings.music} aria-label={t.settings.music}>
           <IconMusic size={18} off={!settings.music} />
         </button>
-        <button className={`icon-btn sm ${settings.sfx ? '' : 'muted'}`} onClick={() => setSfx(!settings.sfx)} aria-pressed={settings.sfx} aria-label={t.settings.sfx}>
-          <IconSound size={18} off={!settings.sfx} />
+        <button className={`icon-btn sm ${soundsOn ? '' : 'muted'}`} onClick={() => { setAllSounds(!soundsOn); if (!soundsOn) window.setTimeout(() => sfx('switch'), 0); }} aria-pressed={soundsOn} aria-label={t.mixer.allSounds}>
+          <IconSound size={18} off={!soundsOn} />
         </button>
       </div>
       {children && <div className="game-stats">{children}</div>}

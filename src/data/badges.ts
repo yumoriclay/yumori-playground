@@ -2,26 +2,54 @@ import type { Progress } from '../services/progress';
 import { FOODS } from './foods';
 import { SCENES } from '../games/stars/scenes';
 import { ALL_EXPRESSIONS } from '../components/Yumori';
+import { SONGS } from '../games/rhythm/songs';
+import { SEEK_LOCATIONS } from '../games/seek/seekData';
 
 export interface BadgeDef {
   id: string;
   art: string;
   color: string;
   check: (p: Progress) => boolean;
+  /** optional [current, goal] shown as a progress bar while locked */
+  progress?: (p: Progress) => [number, number];
 }
 
+/** stars granted when any badge unlocks */
+export const BADGE_STARS = 2;
+
+const pr = (cur: number, goal: number): [number, number] => [Math.min(cur, goal), goal];
+const GAME_IDS = ['memory', 'stars', 'feed', 'garden', 'puzzle', 'catcher', 'dress', 'cafe', 'room', 'stack', 'seek', 'rhythm'];
+
 export const BADGES: BadgeDef[] = [
+  // --- original 13 (ids and conditions unchanged) ---
   { id: 'firstStar', art: 'sparkle', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 1 },
-  { id: 'dreamStar', art: 'star', color: '#fff0a8', check: (p) => SCENES.every((s) => p.stars.scenes[s.id]?.done) },
+  { id: 'dreamStar', art: 'star', color: '#fff0a8', check: (p) => SCENES.every((s) => p.stars.scenes[s.id]?.done), progress: (p) => pr(SCENES.filter((s) => p.stars.scenes[s.id]?.done).length, SCENES.length) },
   { id: 'sweetBloom', art: 'flower', color: '#ffd6e4', check: (p) => p.memory.wins >= 1 },
   { id: 'memoryMaster', art: 'cupcake', color: '#e7dcff', check: (p) => !!p.memory.best.hard },
-  { id: 'mushroomFriend', art: 'mushroom', color: '#ffd6e4', check: (p) => p.feed.fed >= 10 },
-  { id: 'treatTaster', art: 'strawberry', color: '#ffe3d6', check: (p) => FOODS.every((f) => p.feed.foodsTried.includes(f.id)) },
+  { id: 'mushroomFriend', art: 'mushroom', color: '#ffd6e4', check: (p) => p.feed.fed >= 10, progress: (p) => pr(p.feed.fed, 10) },
+  { id: 'treatTaster', art: 'strawberry', color: '#ffe3d6', check: (p) => FOODS.every((f) => p.feed.foodsTried.includes(f.id)), progress: (p) => pr(p.feed.foodsTried.length, FOODS.length) },
   { id: 'sleepyYumori', art: 'moon', color: '#e7dcff', check: (p) => p.feed.naps >= 1 },
   { id: 'littleGarden', art: 'tulip', color: '#d8f5e7', check: (p) => p.garden.saves >= 1 },
-  { id: 'bloomArtist', art: 'treeSakura', color: '#ffd6e4', check: (p) => p.garden.maxItems >= 15 },
-  { id: 'kindWords', art: 'heart', color: '#ffd6e4', check: (p) => p.messages.seen.length >= 10 },
-  { id: 'explorer', art: 'signpost', color: '#d6f3f4', check: (p) => ['memory', 'stars', 'feed', 'garden'].every((g) => p.played.includes(g)) },
-  { id: 'starCollector', art: 'rainbow', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 50 },
-  { id: 'faceFriend', art: 'yumoriMini', color: '#ffe3d6', check: (p) => ALL_EXPRESSIONS.every((e) => p.feed.expressions.includes(e)) },
+  { id: 'bloomArtist', art: 'treeSakura', color: '#ffd6e4', check: (p) => p.garden.maxItems >= 15, progress: (p) => pr(p.garden.maxItems, 15) },
+  { id: 'kindWords', art: 'heart', color: '#ffd6e4', check: (p) => p.messages.seen.length >= 10, progress: (p) => pr(p.messages.seen.length, 10) },
+  { id: 'explorer', art: 'signpost', color: '#d6f3f4', check: (p) => ['memory', 'stars', 'feed', 'garden'].every((g) => p.played.includes(g)), progress: (p) => pr(['memory', 'stars', 'feed', 'garden'].filter((g) => p.played.includes(g)).length, 4) },
+  { id: 'starCollector', art: 'rainbow', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 50, progress: (p) => pr(p.totalStarsEarned, 50) },
+  { id: 'faceFriend', art: 'yumoriMini', color: '#ffe3d6', check: (p) => ALL_EXPRESSIONS.every((e) => p.feed.expressions.includes(e)), progress: (p) => pr(p.feed.expressions.length, ALL_EXPRESSIONS.length) },
+
+  // --- Living World expansion ---
+  { id: 'firstPlay', art: 'balloon', color: '#ffd6e4', check: (p) => p.played.length >= 1 },
+  { id: 'grandTour', art: 'mapScroll', color: '#d6f3f4', check: (p) => GAME_IDS.every((g) => p.played.includes(g)), progress: (p) => pr(GAME_IDS.filter((g) => p.played.includes(g)).length, GAME_IDS.length) },
+  { id: 'dailyVisitor', art: 'sun', color: '#fff0a8', check: (p) => p.daily.visitDays >= 3, progress: (p) => pr(p.daily.visitDays, 3) },
+  { id: 'puzzleMaster', art: 'puzzlePiece', color: '#ffe3d6', check: (p) => p.puzzle.hardDone >= 1 },
+  { id: 'starCatcher', art: 'basket', color: '#e7dcff', check: (p) => p.catcher.best >= 100, progress: (p) => pr(p.catcher.best, 100) },
+  { id: 'littleChef', art: 'chefHat', color: '#fff0d6', check: (p) => p.cafe.served >= 20, progress: (p) => pr(p.cafe.served, 20) },
+  { id: 'fashionStar', art: 'ribbon', color: '#ffd6e4', check: (p) => p.dress.saved.some((o) => Object.values(o.items).filter(Boolean).length >= 3) },
+  { id: 'roomDesigner', art: 'sofa', color: '#ffe8dc', check: (p) => p.room.maxItems >= 12, progress: (p) => pr(p.room.maxItems, 12) },
+  { id: 'creativeSoul', art: 'palette', color: '#e7dcff', check: (p) => p.garden.saves + p.room.saves + p.dress.saved.length >= 5, progress: (p) => pr(p.garden.saves + p.room.saves + p.dress.saved.length, 5) },
+  { id: 'perfectTiming', art: 'cake', color: '#ffe0ec', check: (p) => p.stack.bestStreak >= 5, progress: (p) => pr(p.stack.bestStreak, 5) },
+  { id: 'sweetTower', art: 'cupcake', color: '#fff0d6', check: (p) => p.stack.best >= 20, progress: (p) => pr(p.stack.best, 20) },
+  { id: 'sharpEyes', art: 'magnifier', color: '#d8f5e7', check: (p) => p.seek.yumoriFound >= 10, progress: (p) => pr(p.seek.yumoriFound, 10) },
+  { id: 'worldExplorer', art: 'mapScroll', color: '#d6f3f4', check: (p) => SEEK_LOCATIONS.every((l) => (p.seek.cleared[l.id] ?? 0) >= 1), progress: (p) => pr(SEEK_LOCATIONS.filter((l) => (p.seek.cleared[l.id] ?? 0) >= 1).length, SEEK_LOCATIONS.length) },
+  { id: 'rhythmMaster', art: 'musicNote', color: '#e7dcff', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
+  { id: 'fullCombo', art: 'drum', color: '#fff0a8', check: (p) => p.rhythm.fullCombos >= 1 },
 ];

@@ -31,9 +31,40 @@ export interface GardenDraft {
   dirty: boolean;
 }
 
+export interface SavedRoom {
+  id: string;
+  name: string;
+  theme: string;
+  items: GardenItem[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Outfit {
+  id: string;
+  /** slot -> item id */
+  items: Record<string, string | null>;
+  createdAt: number;
+}
+
+export interface RhythmBest {
+  score: number;
+  acc: number;
+  combo: number;
+  rank: string;
+}
+
 export interface Progress {
-  version: 1;
+  version: number;
+  /** lifetime stars ever earned (drives badges & world level) */
   totalStarsEarned: number;
+  /** stars spent in shops; balance = totalStarsEarned - starsSpent */
+  starsSpent: number;
+  /** one-time reward keys -> timestamp, makes rewards idempotent */
+  claimed: Record<string, number>;
+  /** unlocked world locations -> timestamp */
+  locations: Record<string, number>;
+  yumori: { hellos: number; dizzy: number; naps: number };
   badges: Record<string, number>;
   played: string[];
   memory: { wins: number; best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>> };
@@ -41,19 +72,51 @@ export interface Progress {
   feed: { fed: number; foodsTried: string[]; expressions: string[]; pets: number; naps: number; friendship: number };
   garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null };
   messages: { seen: number[]; favorites: number[] };
-  daily: { lastGift: string | null };
+  daily: {
+    lastGift: string | null;
+    missionDate: string | null;
+    missionProgress: Record<string, number>;
+    missionClaimed: string[];
+    bonusClaimed: boolean;
+    gamesToday: string[];
+    visitDays: number;
+    lastVisit: string | null;
+  };
+  puzzle: { done: string[]; best: Record<string, number>; hardDone: number; completions: number };
+  catcher: { best: number; plays: number; totalCaught: number; special: Record<string, number>; basket: string };
+  dress: { owned: string[]; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[] };
+  cafe: { served: number; perfect: number; cafeStars: number; customers: string[]; recipes: string[]; bestShift: number; shifts: number; happy: number };
+  room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
+  stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[] };
+  seek: { cleared: Record<string, number>; found: string[]; yumoriFound: number; bestTime: Record<string, number> };
+  rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number };
 }
+
+export type AudioCategory = 'music' | 'character' | 'sfx' | 'ambient';
 
 export interface Settings {
   lang: Lang;
+  /** background music on/off (original toggle) */
   music: boolean;
+  /** game sound effects on/off (original toggle) */
   sfx: boolean;
+  character: boolean;
+  ambient: boolean;
+  volume: Record<AudioCategory, number>;
   installDismissed: number;
 }
 
+export const DEFAULT_VOLUME: Record<AudioCategory, number> = { music: 0.8, character: 0.8, sfx: 0.8, ambient: 0.6 };
+
+export const PROGRESS_VERSION = 2;
+
 export const defaultProgress = (): Progress => ({
-  version: 1,
+  version: PROGRESS_VERSION,
   totalStarsEarned: 0,
+  starsSpent: 0,
+  claimed: {},
+  locations: {},
+  yumori: { hellos: 0, dizzy: 0, naps: 0 },
   badges: {},
   played: [],
   memory: { wins: 0, best: {} },
@@ -61,12 +124,44 @@ export const defaultProgress = (): Progress => ({
   feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0 },
   garden: { saves: 0, maxItems: 0, gardens: [], draft: null },
   messages: { seen: [], favorites: [] },
-  daily: { lastGift: null },
+  daily: { lastGift: null, missionDate: null, missionProgress: {}, missionClaimed: [], bonusClaimed: false, gamesToday: [], visitDays: 0, lastVisit: null },
+  puzzle: { done: [], best: {}, hardDone: 0, completions: 0 },
+  catcher: { best: 0, plays: 0, totalCaught: 0, special: {}, basket: 'classic' },
+  dress: { owned: [], current: {}, saved: [], favorite: null, tried: [] },
+  cafe: { served: 0, perfect: 0, cafeStars: 0, customers: [], recipes: [], bestShift: 0, shifts: 0, happy: 0 },
+  room: { owned: [], themes: ['peach'], rooms: [], saves: 0, maxItems: 0, draft: null },
+  stack: { best: 0, bestStreak: 0, plays: 0, design: 'strawberry', challenges: [] },
+  seek: { cleared: {}, found: [], yumoriFound: 0, bestTime: {} },
+  rhythm: { best: {}, cleared: [], fullCombos: 0 },
 });
 
-export const defaultSettings = (): Settings => ({ lang: 'en' as Lang, music: true, sfx: true, installDismissed: 0 });
+export const defaultSettings = (): Settings => ({
+  lang: 'en' as Lang,
+  music: true,
+  sfx: true,
+  character: true,
+  ambient: true,
+  volume: { ...DEFAULT_VOLUME },
+  installDismissed: 0,
+});
 
-export const loadProgress = () => mergeDefaults(defaultProgress(), loadJSON<unknown>('progress', null));
+/**
+ * Versioned, backward-compatible load. v1 saves (the first release) are
+ * merged onto the v2 defaults: every old field keeps its value, new fields
+ * appear empty. Nothing is ever deleted.
+ */
+export function migrateProgress(raw: unknown): Progress {
+  const p = mergeDefaults(defaultProgress(), raw);
+  if (!p.version || p.version < PROGRESS_VERSION) p.version = PROGRESS_VERSION;
+  if (!Number.isFinite(p.starsSpent) || p.starsSpent < 0) p.starsSpent = 0;
+  if (!Number.isFinite(p.totalStarsEarned) || p.totalStarsEarned < 0) p.totalStarsEarned = 0;
+  return p;
+}
+
+/** spendable stars, never negative */
+export const starBalance = (p: Progress) => Math.max(0, p.totalStarsEarned - p.starsSpent);
+
+export const loadProgress = () => migrateProgress(loadJSON<unknown>('progress', null));
 export const saveProgress = (p: Progress) => saveJSON('progress', p);
 export const loadSettings = () => mergeDefaults(defaultSettings(), loadJSON<unknown>('settings', null));
 export const saveSettings = (s: Settings) => saveJSON('settings', s);

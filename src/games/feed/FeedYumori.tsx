@@ -17,7 +17,7 @@ type Ghost = { art: string; x: number; y: number; mode: 'drag' | 'fly'; food: Fo
 const reactionFor = (food: Food): Expression => food.expression;
 
 export default function FeedYumori() {
-  const { t, sfx, update, progress, markPlayed, awardStars, pushToast } = useApp();
+  const { t, sfx, update, progress, markPlayed, awardStars, pushToast, track } = useApp();
   const [tab, setTab] = useState<Tab>('treats');
   const [expr, setExpr] = useState<Expression>('idle');
   const [say, setSay] = useState<string | null>(null);
@@ -92,6 +92,7 @@ export default function FeedYumori() {
     emit('crumb', 6, 40);
     window.setTimeout(() => emit(food.expression === 'love' ? 'heart' : 'sparkle', 5), 300);
     react(reactionFor(food), full ? line('full') : line(food.id));
+    track('feed');
     update((p) => ({
       ...p,
       feed: {
@@ -243,7 +244,7 @@ export default function FeedYumori() {
 
   return (
     <div className="game-screen feed-game">
-      <GameHeader title={t.games.feed.name} onBack={() => navigate('/explore')}>
+      <GameHeader title={t.games.feed.name} onBack={() => navigate('/game/feed')}>
         <span className="friend-meter">
           <span className="friend-label">♥ {t.feed.friendship} · {t.feed.level(level)}</span>
           <span className="friend-bar"><motion.span animate={{ width: `${(friendship % 10) * 10}%` }} /></span>

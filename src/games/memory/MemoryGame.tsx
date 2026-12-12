@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
-import { navigate } from '../../hooks/useHashRoute';
+import { getQuery, navigate } from '../../hooks/useHashRoute';
 import { formatTime, useTimer } from '../../hooks/useTimer';
 import GameHeader from '../../components/GameHeader';
 import WinScreen from '../../components/WinScreen';
@@ -55,7 +55,7 @@ function LevelSelect({ onPick }: { onPick: (l: MemoryLevel) => void }) {
 }
 
 function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () => void; onRestart: () => void }) {
-  const { t, sfx, update, awardStars, progress } = useApp();
+  const { t, sfx, update, awardStars, progress, track } = useApp();
   const cfg = LEVELS[level];
   const [deck, setDeck] = useState<Card[]>(() => makeDeck(cfg.pairs));
   const [open, setOpen] = useState<number[]>([]);
@@ -94,9 +94,10 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
         };
       });
       awardStars(stars);
+      track('memory');
       window.setTimeout(() => setWon({ stars, best }), 650);
     },
-    [cfg.pairs, level, update, awardStars, progress.memory.best],
+    [cfg.pairs, level, update, awardStars, progress.memory.best, track],
   );
 
   const flip = (i: number) => {
@@ -225,12 +226,20 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
 
 export default function MemoryGame() {
   const { t, markPlayed, sfx } = useApp();
-  const [level, setLevel] = useState<MemoryLevel | null>(null);
+  const [level, setLevel] = useState<MemoryLevel | null>(() => {
+    const q = getQuery('d');
+    return q === 'easy' || q === 'normal' || q === 'hard' ? q : null;
+  });
+  useEffect(() => {
+    if (level) markPlayed('memory');
+    // only for a level picked from the game page link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [round, setRound] = useState(0);
   if (!level) {
     return (
       <div className="game-screen">
-        <GameHeader title={t.games.memory.name} onBack={() => navigate('/explore')} />
+        <GameHeader title={t.games.memory.name} onBack={() => navigate('/game/memory')} />
         <LevelSelect
           onPick={(l) => {
             sfx('pop');

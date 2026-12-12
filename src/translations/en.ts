@@ -1,4 +1,6 @@
-const en = {
+import worldEn from './world.en';
+
+const base = {
   langName: 'English',
   appName: 'Yumori Playground',
   world: "Yumori's Little World",
@@ -320,5 +322,8 @@ const en = {
   },
 };
 
+const en = { ...base, ...worldEn, badges: { ...base.badges, ...worldEn.newBadges } };
+
+export type BaseTranslation = typeof base;
 export type Translation = typeof en;
 export default en;

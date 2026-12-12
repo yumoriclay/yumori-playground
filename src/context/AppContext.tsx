@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { dictionaries, type Lang, type Translation } from '../translations';
 import {
-  defaultProgress, loadProgress, loadSettings, saveProgress, saveSettings,
-  type Progress, type Settings,
+  DEFAULT_VOLUME, defaultProgress, loadProgress, loadSettings, saveProgress, saveSettings, starBalance,
+  type AudioCategory, type Progress, type Settings,
 } from '../services/progress';
-import { audio, type SfxName } from '../services/audio';
-import { BADGES } from '../data/badges';
+import { audio, type SfxName, type VoiceName } from '../services/audio';
+import { BADGES, BADGE_STARS } from '../data/badges';
+import { applyEvent, ensureDaily, type MissionEvent } from '../data/world';
 
 export interface Toast {
   id: number;
@@ -22,19 +23,39 @@ interface AppCtx {
   settings: Settings;
   setMusic: (on: boolean) => void;
   setSfx: (on: boolean) => void;
+  /** turn one audio channel on/off */
+  setChannel: (cat: AudioCategory, on: boolean) => void;
+  setVolume: (cat: AudioCategory, v: number) => void;
+  resetAudio: () => void;
+  /** the top-bar speaker: all non-music sound on/off */
+  soundsOn: boolean;
+  setAllSounds: (on: boolean) => void;
   dismissInstall: () => void;
   progress: Progress;
+  /** spendable stars (never negative) */
+  balance: number;
   update: (fn: (p: Progress) => Progress) => void;
   awardStars: (n: number) => void;
+  /** spend stars in a shop; returns false (and changes nothing) if there are not enough */
+  spendStars: (n: number) => boolean;
+  /** give a one-time reward; returns false if this key was already claimed */
+  claimReward: (key: string, stars: number) => boolean;
+  /** feed a gameplay event into today's missions */
+  track: (ev: MissionEvent, n?: number) => void;
   markPlayed: (game: string) => void;
   resetProgress: () => void;
-  sfx: (n: SfxName) => void;
+  sfx: (n: SfxName, o?: { pitch?: number }) => void;
+  voice: (n: VoiceName) => void;
   toasts: Toast[];
   pushToast: (t: Omit<Toast, 'id'>) => void;
   dropToast: (id: number) => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
+
+// stable identities so game loops that list them as dependencies never restart
+const playSfx: AppCtx['sfx'] = (n, o) => audio.play(n, o);
+const playVoice: AppCtx['voice'] = (n) => audio.voice(n);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -45,9 +66,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // audio engine boot (waits for first user gesture internally)
   useEffect(() => {
-    audio.init(settings.music, settings.sfx);
+    audio.init(settings);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    audio.apply(settings);
+  }, [settings]);
 
   useEffect(() => {
     saveSettings(settings);
@@ -81,14 +105,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const update = useCallback((fn: (p: Progress) => Progress) => {
     setProgress((prev) => {
       let next = fn(prev);
-      const newly = BADGES.filter((b) => !next.badges[b.id] && b.check(next));
-      if (newly.length) {
+      // achievements can unlock each other (their star gift may complete a star badge), so loop
+      for (let guard = 0; guard < 4; guard++) {
+        const newly = BADGES.filter((b) => !next.badges[b.id] && b.check(next));
+        if (!newly.length) break;
         const now = Date.now();
-        next = { ...next, badges: { ...next.badges, ...Object.fromEntries(newly.map((b) => [b.id, now])) } };
+        next = {
+          ...next,
+          totalStarsEarned: next.totalStarsEarned + newly.length * BADGE_STARS,
+          badges: { ...next.badges, ...Object.fromEntries(newly.map((b) => [b.id, now])) },
+        };
       }
       return next;
     });
   }, []);
+
+  // count today's visit and roll the daily missions over (refresh-safe: same day = no change)
+  useEffect(() => {
+    update((p) => ensureDaily(p));
+    const vis = () => !document.hidden && update((p) => ensureDaily(p));
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [update]);
 
   const t = dictionaries[settings.lang];
   const prevBadges = useRef(new Set(Object.keys(progress.badges)));
@@ -108,14 +146,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const awardStars = useCallback(
     (n: number) => {
-      if (n <= 0) return;
-      update((p) => ({ ...p, totalStarsEarned: p.totalStarsEarned + n }));
+      if (!(n > 0)) return;
+      update((p) => applyEvent({ ...p, totalStarsEarned: p.totalStarsEarned + Math.round(n) }, 'stars', Math.round(n)));
     },
     [update],
   );
 
+  const spendStars = useCallback(
+    (n: number) => {
+      if (!(n >= 0) || starBalance(progressRef.current) < n) return false;
+      // keep the ref in sync immediately so two fast taps cannot overspend
+      progressRef.current = { ...progressRef.current, starsSpent: progressRef.current.starsSpent + n };
+      update((p) => (starBalance(p) < n ? p : { ...p, starsSpent: p.starsSpent + n }));
+      return true;
+    },
+    [update],
+  );
+
+  const claimReward = useCallback(
+    (key: string, stars: number) => {
+      if (progressRef.current.claimed[key]) return false;
+      progressRef.current = { ...progressRef.current, claimed: { ...progressRef.current.claimed, [key]: Date.now() } };
+      update((p) => {
+        if (p.claimed[key]) return p;
+        const next = { ...p, claimed: { ...p.claimed, [key]: Date.now() }, totalStarsEarned: p.totalStarsEarned + Math.max(0, stars) };
+        return next;
+      });
+      return true;
+    },
+    [update],
+  );
+
+  const track = useCallback((ev: MissionEvent, n = 1) => update((p) => applyEvent(p, ev, n)), [update]);
+
   const markPlayed = useCallback(
-    (game: string) => update((p) => (p.played.includes(game) ? p : { ...p, played: [...p.played, game] })),
+    (game: string) =>
+      update((p) => {
+        const q = applyEvent(p, 'play', 1, game);
+        return q.played.includes(game) ? q : { ...q, played: [...q.played, game] };
+      }),
     [update],
   );
 
@@ -132,26 +201,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
       t,
       setLang: (lang) => setSettings((s) => ({ ...s, lang })),
       settings,
-      setMusic: (music) => {
-        audio.setMusic(music);
-        setSettings((s) => ({ ...s, music }));
-      },
-      setSfx: (sfx) => {
-        audio.setSfx(sfx);
-        setSettings((s) => ({ ...s, sfx }));
-      },
+      setMusic: (music) => setSettings((s) => ({ ...s, music })),
+      setSfx: (sfx) => setSettings((s) => ({ ...s, sfx })),
+      setChannel: (cat, on) => setSettings((s) => ({ ...s, [cat]: on })),
+      setVolume: (cat, v) => setSettings((s) => ({ ...s, volume: { ...s.volume, [cat]: Math.max(0, Math.min(1, v)) } })),
+      resetAudio: () => setSettings((s) => ({ ...s, music: true, sfx: true, character: true, ambient: true, volume: { ...DEFAULT_VOLUME } })),
+      soundsOn: settings.sfx || settings.character || settings.ambient,
+      setAllSounds: (on) => setSettings((s) => ({ ...s, sfx: on, character: on, ambient: on })),
       dismissInstall: () => setSettings((s) => ({ ...s, installDismissed: Date.now() })),
       progress,
+      balance: starBalance(progress),
       update,
       awardStars,
+      spendStars,
+      claimReward,
+      track,
       markPlayed,
       resetProgress,
-      sfx: (n) => audio.play(n),
+      sfx: playSfx,
+      voice: playVoice,
       toasts,
       pushToast,
       dropToast,
     }),
-    [settings, t, progress, update, awardStars, markPlayed, resetProgress, toasts, pushToast, dropToast],
+    [settings, t, progress, update, awardStars, spendStars, claimReward, track, markPlayed, resetProgress, toasts, pushToast, dropToast],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

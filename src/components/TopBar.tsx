@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function TopBar({ onBack, title }: Props) {
-  const { t, lang, setLang, settings, setMusic, setSfx, progress, sfx } = useApp();
+  const { t, lang, setLang, settings, setMusic, soundsOn, setAllSounds, balance, sfx } = useApp();
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -20,16 +20,16 @@ export default function TopBar({ onBack, title }: Props) {
         {title ? (
           <span className="topbar-title">{title}</span>
         ) : (
-          <div className="star-pill" aria-label={`${progress.totalStarsEarned} ${t.common.stars}`}>
+          <div className="star-pill" aria-label={`${balance} ${t.common.stars}`}>
             <IconStar size={20} />
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
-                key={progress.totalStarsEarned}
+                key={balance}
                 initial={{ y: -14, opacity: 0, scale: 1.4 }}
                 animate={{ y: 0, opacity: 1, scale: 1 }}
                 exit={{ y: 14, opacity: 0 }}
               >
-                {progress.totalStarsEarned}
+                {balance}
               </motion.span>
             </AnimatePresence>
           </div>
@@ -59,16 +59,16 @@ export default function TopBar({ onBack, title }: Props) {
           <IconMusic size={22} off={!settings.music} />
         </button>
         <button
-          className={`icon-btn ${settings.sfx ? '' : 'muted'}`}
+          className={`icon-btn ${soundsOn ? '' : 'muted'}`}
           onClick={() => {
-            const next = !settings.sfx;
-            setSfx(next);
+            const next = !soundsOn;
+            setAllSounds(next);
             if (next) window.setTimeout(() => sfx('switch'), 0);
           }}
-          aria-pressed={settings.sfx}
-          aria-label={`${t.settings.sfx}: ${settings.sfx ? t.settings.on : t.settings.off}`}
+          aria-pressed={soundsOn}
+          aria-label={`${t.mixer.allSounds}: ${soundsOn ? t.settings.on : t.settings.off}`}
         >
-          <IconSound size={22} off={!settings.sfx} />
+          <IconSound size={22} off={!soundsOn} />
         </button>
       </div>
     </header>
