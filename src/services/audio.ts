@@ -590,7 +590,6 @@ class AudioEngine {
         break;
       case 'dizzy': {
         this.vox(t, [f(760), f(520), f(640), f(460)], 0.75, ['u', 'o'], 0.15, out, 0.07, 9);
-        this.noise(t, 0.7, 500, 0.05, 'bandpass', 2400, out, 2, 0.2);
         break;
       }
       case 'faint':
@@ -600,7 +599,6 @@ class AudioEngine {
       case 'snore':
         // soft tonal "zzz" — a gentle low hum and a tiny whistle, no hiss
         this.osc(f(330), t, 0.9, 'sine', 0.035, out, 0.3, 0.45, f(290));
-        this.osc(f(880), t + 0.9, 0.35, 'sine', 0.025, out, 0.1, 0.2, f(1180));
         break;
       case 'yawn':
         this.vox(t, [f(520), f(720), f(430)], 0.95, ['a', 'o'], 0.14, out, 0.02, 4);

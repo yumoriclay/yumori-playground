@@ -294,7 +294,6 @@ export function useYumoriBehavior(opts: Options = {}) {
         if (phase.current === 'free' && m === 'idle') {
           if (optsRef.current.canSleep && quiet > SLEEPY_AFTER_MS) {
             setMood('sleepy');
-            voice('yawn');
             later('asleep', ASLEEP_AFTER_MS, () => {
               if (moodRef.current === 'sleepy') {
                 setMood('sleeping');
@@ -310,16 +309,12 @@ export function useYumoriBehavior(opts: Options = {}) {
               later('look2', 1800, () => setLook({ x: 0, y: 0 }));
             } else if (r < 0.5) {
               flash('curious', 1400);
-              if (Math.random() < 0.4) voice('hum');
             } else if (r < 0.62) {
               flash('happy', 900);
-              if (Math.random() < 0.3) voice('jump');
             } else if (r < 0.72) {
               flash('wink', 900);
             }
           }
-        } else if (m === 'sleeping' && Math.random() < 0.5) {
-          voice('snore');
         }
         loop();
       });
