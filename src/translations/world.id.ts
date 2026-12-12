@@ -125,11 +125,10 @@ const worldId: WorldTranslation = {
     music: 'Musik latar',
     character: 'Suara Yumori',
     sfx: 'Suara permainan',
-    ambient: 'Suasana dunia',
     volume: (name: string) => `Volume ${name.toLowerCase()}`,
     reset: 'Kembalikan bawaan',
     resetDone: 'Pengaturan suara dikembalikan',
-    hint: 'Suara mulai setelah ketukan pertamamu. Setiap tempat di dunia Yumori punya suasana suaranya sendiri.',
+    hint: 'Suara mulai setelah ketukan pertamamu.',
     allSounds: 'Suara',
   },
 

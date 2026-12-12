@@ -123,11 +123,10 @@ const worldEn = {
     music: 'Background music',
     character: 'Yumori’s voice',
     sfx: 'Game sounds',
-    ambient: 'World ambience',
     volume: (name: string) => `${name} volume`,
     reset: 'Restore defaults',
     resetDone: 'Sound settings restored',
-    hint: 'Sounds start after your first tap. Each place in Yumori’s world has its own little ambience.',
+    hint: 'Sounds start after your first tap.',
     allSounds: 'Sounds',
   },
 

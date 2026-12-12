@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { audio } from '../services/audio';
 import { ArtIcon } from '../assets/art/art';
 import { IconMusic, IconSound } from './Icons';
 import type { AudioCategory } from '../services/progress';
@@ -9,17 +8,15 @@ const ROWS: { cat: AudioCategory; icon: 'music' | 'sound' | string }[] = [
   { cat: 'music', icon: 'music' },
   { cat: 'character', icon: 'mushroom' },
   { cat: 'sfx', icon: 'sound' },
-  { cat: 'ambient', icon: 'cloud' },
 ];
 
-/** Four independent sound channels, each with a switch and a volume slider. */
+/** Three independent sound channels, each with a switch and a volume slider. */
 export default function SoundMixer() {
   const { t, settings, setChannel, setVolume, resetAudio, sfx, voice, pushToast } = useApp();
 
   const preview = (cat: AudioCategory) => {
     if (cat === 'sfx') sfx('pop');
     else if (cat === 'character') voice('happy');
-    else if (cat === 'ambient') audio.setAmbient('cozy');
   };
 
   return (

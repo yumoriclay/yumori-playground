@@ -7,7 +7,6 @@ import GameCard from '../components/GameCard';
 import Yumori from '../components/Yumori';
 import { ArtIcon } from '../assets/art/art';
 import { IconLock, IconStar } from '../components/Icons';
-import { audio } from '../services/audio';
 
 export const LOCATION_GIFT = 3;
 
@@ -36,7 +35,6 @@ export default function Explore() {
     } else sfx('select');
     const next = loc === id ? null : id;
     setLoc(next);
-    audio.setAmbient(next ?? 'village');
   };
 
   return (

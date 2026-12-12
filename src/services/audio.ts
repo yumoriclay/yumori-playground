@@ -1,15 +1,13 @@
 /**
  * Yumori "Living Soundscape" audio engine.
  *
- * Every sound — music, Yumori's little voice, game effects and the ambience
- * of each location — is synthesised live with the Web Audio API. Nothing is
+ * Every sound — music, Yumori's little voice and game effects — is synthesised live with the Web Audio API. Nothing is
  * downloaded, everything is original, and it all works offline.
  *
- * Four independent channels, each with on/off + volume:
+ * Three independent channels, each with on/off + volume:
  *   music      background music box (+ ducking during the rhythm game)
  *   character  Yumori's voice and body sounds
  *   sfx        game & interface sound effects (incl. rhythm-game songs)
- *   ambient    location soundscapes (birds, breeze, rain, clock…)
  *
  * Browsers block audio until the user interacts with the page, so the
  * AudioContext is only created on the first real gesture (pointerup /
@@ -46,9 +44,8 @@ export type SfxName =
 
 export type VoiceName =
   | 'hello' | 'happy' | 'laugh' | 'curious' | 'shy' | 'surprise' | 'excited' | 'dizzy' | 'faint'
-  | 'snore' | 'yawn' | 'stretch' | 'recover' | 'hum' | 'jump' | 'love' | 'yum' | 'breath';
+  | 'snore' | 'yawn' | 'stretch' | 'recover' | 'hum' | 'jump' | 'love' | 'yum';
 
-export type AmbientId = 'village' | 'garden' | 'bakery' | 'sky' | 'cozy';
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // midi -> Hz
 
@@ -71,7 +68,7 @@ const LOW_PRIORITY = new Set<SfxName>(['tap', 'bubble', 'flip', 'twinkle', 'slid
 const TUNED = new Set<SfxName>(['match', 'win', 'badge', 'perfect', 'combo', 'catch', 'record', 'tada', 'happy', 'correct', 'star', 'found', 'special', 'good', 'unlock', 'harvest', 'grow', 'bell', 'order']);
 
 /** channel volume (0..1 slider) -> bus gain */
-const BUS_SCALE: Record<AudioCategory, number> = { music: 0.25, character: 1.15, sfx: 1.12, ambient: 0.6 };
+const BUS_SCALE: Record<AudioCategory, number> = { music: 0.25, character: 1.15, sfx: 1.12 };
 
 /** 0.25 s of silence as a tiny WAV data URI (used for the iOS silent-switch fix). */
 const SILENT_WAV = (() => {
@@ -127,7 +124,6 @@ class AudioEngine {
     music: { on: true, vol: 0.8 },
     character: { on: true, vol: 0.8 },
     sfx: { on: true, vol: 0.8 },
-    ambient: { on: true, vol: 0.6 },
   };
   private unlocked = false;
   private timer: number | null = null;
@@ -141,17 +137,11 @@ class AudioEngine {
   private recent: number[] = [];
   private voiceOut: GainNode | null = null;
 
-  // ambience
-  private ambientWanted: AmbientId | null = null;
-  private ambientCurrent: { id: AmbientId; out: GainNode; stop: () => void } | null = null;
-  private ambientTimer: number | null = null;
-
   /** counters used by the automated tests (and handy when debugging) */
   readonly stats = {
-    played: { music: 0, character: 0, sfx: 0, ambient: 0 } as Record<AudioCategory, number>,
-    muted: { music: 0, character: 0, sfx: 0, ambient: 0 } as Record<AudioCategory, number>,
+    played: { music: 0, character: 0, sfx: 0 } as Record<AudioCategory, number>,
+    muted: { music: 0, character: 0, sfx: 0 } as Record<AudioCategory, number>,
     throttled: 0,
-    ambient: null as AmbientId | null,
   };
 
   init(s: Pick<Settings, AudioCategory | 'volume'>) {
@@ -175,7 +165,7 @@ class AudioEngine {
   }
 
   private read(s: Pick<Settings, AudioCategory | 'volume'>) {
-    (['music', 'character', 'sfx', 'ambient'] as AudioCategory[]).forEach((c) => {
+    (['music', 'character', 'sfx'] as AudioCategory[]).forEach((c) => {
       this.ch[c] = { on: !!s[c], vol: s.volume?.[c] ?? this.ch[c].vol };
     });
   }
@@ -189,7 +179,6 @@ class AudioEngine {
     if (this.unlocked) {
       if (this.ch.music.on && !wasMusic) this.startMusic();
       if (!this.ch.music.on && wasMusic) this.stopMusic();
-      this.syncAmbient();
     }
   }
 
@@ -240,7 +229,6 @@ class AudioEngine {
     if (this.unlocked) return;
     this.unlocked = true;
     if (this.ch.music.on) this.startMusic();
-    this.syncAmbient();
     this.listeners.forEach((f) => f());
   }
 
@@ -287,7 +275,7 @@ class AudioEngine {
       comp.ratio.value = 4;
       this.master.connect(comp).connect(ctx.destination);
 
-      (['music', 'character', 'sfx', 'ambient'] as AudioCategory[]).forEach((c) => {
+      (['music', 'character', 'sfx'] as AudioCategory[]).forEach((c) => {
         const g = ctx.createGain();
         g.gain.value = 0;
         this.bus[c] = g;
@@ -312,7 +300,6 @@ class AudioEngine {
       this.bus.music.connect(this.echo);
       this.bus.sfx.connect(this.master);
       this.bus.character.connect(this.master);
-      this.bus.ambient.connect(this.master);
 
       const len = ctx.sampleRate * 2;
       this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -327,7 +314,7 @@ class AudioEngine {
   private applyGains(instant = false) {
     const ctx = this.ctx;
     if (!ctx) return;
-    (['character', 'sfx', 'ambient'] as AudioCategory[]).forEach((c) => {
+    (['character', 'sfx'] as AudioCategory[]).forEach((c) => {
       const target = this.ch[c].on ? this.ch[c].vol * BUS_SCALE[c] : 0;
       const g = this.bus[c].gain;
       g.cancelScheduledValues(ctx.currentTime);
@@ -352,8 +339,7 @@ class AudioEngine {
       music: this.ch.music.on,
       character: this.ch.character.on,
       sfx: this.ch.sfx.on,
-      ambient: this.ch.ambient.on,
-      volume: { music: this.ch.music.vol, character: this.ch.character.vol, sfx: this.ch.sfx.vol, ambient: this.ch.ambient.vol },
+      volume: { music: this.ch.music.vol, character: this.ch.character.vol, sfx: this.ch.sfx.vol },
     };
   }
 
@@ -553,7 +539,7 @@ class AudioEngine {
 
   // ---------------- Yumori's voice ----------------
   voice(name: VoiceName) {
-    if (!this.gate('character', 'voice:' + name, name === 'breath' ? 2500 : 110)) return;
+    if (!this.gate('character', 'voice:' + name, 110)) return;
     const ctx = this.ctx!;
     // one voice at a time: softly cut the previous phrase
     if (this.voiceOut) {
@@ -612,7 +598,8 @@ class AudioEngine {
         this.vox(t + 0.05, [f(620), f(300)], 0.55, ['o', 'u'], 0.12, out, 0.03);
         break;
       case 'snore':
-        this.noise(t, 1.4, 380, 0.06, 'lowpass', 280, out, 0.6, 0.7);
+        // soft tonal "zzz" — a gentle low hum and a tiny whistle, no hiss
+        this.osc(f(330), t, 0.9, 'sine', 0.035, out, 0.3, 0.45, f(290));
         this.osc(f(880), t + 0.9, 0.35, 'sine', 0.025, out, 0.1, 0.2, f(1180));
         break;
       case 'yawn':
@@ -630,9 +617,6 @@ class AudioEngine {
         break;
       case 'jump':
         this.osc(f(190), t, 0.18, 'sine', 0.28, out, 0.005, 0.1, f(640));
-        break;
-      case 'breath':
-        this.noise(t, 1.1, 500, 0.025, 'lowpass', 350, out, 0.5, 0.5);
         break;
     }
   }
@@ -776,150 +760,6 @@ class AudioEngine {
       case 'hat': this.noise(when, 0.04, 8000, 0.05 * gain, 'highpass', undefined, out); break;
       case 'clap': this.noise(when, 0.1, 1500, 0.1 * gain, 'bandpass', undefined, out, 0.8); break;
     }
-  }
-
-  // ---------------- ambience ----------------
-  /** choose the soundscape for the current place (null = none) */
-  setAmbient(id: AmbientId | null) {
-    this.ambientWanted = id;
-    this.syncAmbient();
-  }
-
-  private syncAmbient() {
-    const want = this.ch.ambient.on && this.ch.ambient.vol > 0 ? this.ambientWanted : null;
-    this.stats.ambient = want;
-    if (!this.ctx || !this.unlocked) return;
-    if (this.ambientCurrent?.id === want) return;
-    // crossfade: fade the old place out, the new one in
-    if (this.ambientCurrent) {
-      const old = this.ambientCurrent;
-      const t = this.ctx.currentTime;
-      old.out.gain.cancelScheduledValues(t);
-      old.out.gain.setValueAtTime(old.out.gain.value, t);
-      old.out.gain.linearRampToValueAtTime(0, t + 1.2);
-      window.setTimeout(() => old.stop(), 1400);
-      this.ambientCurrent = null;
-    }
-    if (this.ambientTimer !== null) {
-      window.clearInterval(this.ambientTimer);
-      this.ambientTimer = null;
-    }
-    if (!want) return;
-    const ctx = this.ctx;
-    const out = ctx.createGain();
-    out.gain.value = 0;
-    out.connect(this.bus.ambient);
-    out.gain.linearRampToValueAtTime(1, ctx.currentTime + 2);
-    const beds = this.buildBed(want, out);
-    this.ambientCurrent = {
-      id: want,
-      out,
-      stop: () => {
-        beds.forEach((n) => {
-          try {
-            n.stop();
-          } catch {
-            /* already stopped */
-          }
-        });
-        out.disconnect();
-      },
-    };
-    // sparse little events (birds, chimes, ticks…) scheduled on the audio clock
-    let tick = 0;
-    this.ambientTimer = window.setInterval(() => {
-      if (!this.ctx || this.ctx.state !== 'running' || !this.ambientCurrent) return;
-      tick++;
-      this.ambientEvents(want, out, tick);
-    }, 250);
-  }
-
-  /** continuous background layers for a place; returns sources to stop later */
-  private buildBed(id: AmbientId, out: GainNode): AudioScheduledSourceNode[] {
-    const ctx = this.ctx!;
-    const nodes: AudioScheduledSourceNode[] = [];
-    const bed = (freq: number, type: BiquadFilterType, gain: number, q = 0.7, lfoRate = 0.07, lfoDepth = 0.5) => {
-      if (!this.noiseBuf) return;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
-      src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      f.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = gain;
-      // slow "breathing" of the wind / water
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = lfoRate;
-      const lg = ctx.createGain();
-      lg.gain.value = gain * lfoDepth;
-      lfo.connect(lg).connect(g.gain);
-      src.connect(f).connect(g).connect(out);
-      src.start(ctx.currentTime, Math.random() * 1.5);
-      lfo.start();
-      nodes.push(src, lfo);
-    };
-    const tone = (freq: number, gain: number) => {
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = freq;
-      const g = ctx.createGain();
-      g.gain.value = gain;
-      o.connect(g).connect(out);
-      o.start();
-      nodes.push(o);
-    };
-    switch (id) {
-      case 'village': bed(650, 'bandpass', 0.05, 0.5, 0.08); bed(3200, 'highpass', 0.008, 0.7, 0.21, 0.9); break;
-      case 'garden': bed(1500, 'bandpass', 0.035, 1.4, 2.3, 0.35); bed(500, 'bandpass', 0.03, 0.6, 0.06); break;
-      case 'bakery': bed(260, 'lowpass', 0.07, 0.5, 0.05, 0.2); tone(110, 0.012); break;
-      case 'sky': bed(380, 'lowpass', 0.05, 0.6, 0.05, 0.7); tone(NOTE(48), 0.008); break;
-      case 'cozy': bed(2600, 'highpass', 0.03, 0.5, 0.11, 0.2); bed(200, 'lowpass', 0.04, 0.5, 0.04, 0.3); break;
-    }
-    return nodes;
-  }
-
-  private ambientEvents(id: AmbientId, out: GainNode, tick: number) {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime + Math.random() * 0.25;
-    const chance = (perSec: number) => Math.random() < perSec / 4;
-    const chirp = (base: number) => {
-      const n = 2 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < n; i++) this.osc(base * rnd(0.95, 1.1), t + i * rnd(0.08, 0.12), 0.06, 'sine', 0.03, out, 0.005, 0.03, base * rnd(1.3, 1.6));
-    };
-    const twinkle = (g = 0.02) => this.bell(NOTE(pick([91, 93, 96, 98, 100, 103])), t, g, out, 1.4);
-    const amb = this.stats;
-    switch (id) {
-      case 'village':
-        if (chance(0.3)) chirp(rnd(2600, 3400));
-        if (chance(0.12)) this.noise(t, 0.5, 4200, 0.02, 'bandpass', 2600, out, 0.8, 0.2); // leaves
-        if (chance(0.1)) twinkle(0.015);
-        break;
-      case 'garden':
-        if (chance(0.35)) chirp(rnd(2900, 3800));
-        if (chance(0.18)) {
-          // cricket
-          for (let i = 0; i < 4; i++) this.osc(4600, t + i * 0.05, 0.025, 'sine', 0.008, out, 0.003, 0.01);
-        }
-        if (chance(0.15)) this.osc(rnd(1300, 2000), t, 0.05, 'sine', 0.02, out, 0.003, 0.04, rnd(2200, 2800)); // water plip
-        break;
-      case 'bakery':
-        if (chance(0.12)) this.bell(rnd(2100, 2900), t, 0.012, out, 0.25); // spoon & cup
-        if (chance(0.05)) this.noise(t, 1.2, 6000, 0.008, 'highpass', undefined, out, 0.7, 0.2); // gentle sizzle
-        if (tick % 80 === 0) { this.bell(NOTE(96), t, 0.02, out, 1.4); this.bell(NOTE(91), t + 0.18, 0.018, out, 1.6); } // oven ding
-        break;
-      case 'sky':
-        if (chance(0.25)) twinkle(0.025);
-        if (chance(0.06)) [84, 88, 91].forEach((n, i) => this.bell(NOTE(n + pick([0, 2, 5])), t + i * 0.22, 0.016, out, 2.2)); // celestial chime
-        break;
-      case 'cozy':
-        if (tick % 4 === 0) this.osc(tick % 8 === 0 ? 2300 : 2000, ctx.currentTime + 0.05, 0.012, 'triangle', 0.012, out, 0.001, 0.01); // clock tick-tock
-        if (chance(0.8)) this.osc(rnd(1800, 3200), t, 0.02, 'sine', 0.006, out, 0.002, 0.02, rnd(900, 1400)); // raindrops
-        if (chance(0.03)) this.noise(t, 0.2, 1200, 0.015, 'bandpass', 600, out, 1); // fire crackle
-        break;
-    }
-    amb.played.ambient++;
   }
 }
 

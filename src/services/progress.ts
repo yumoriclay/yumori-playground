@@ -92,7 +92,7 @@ export interface Progress {
   rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number };
 }
 
-export type AudioCategory = 'music' | 'character' | 'sfx' | 'ambient';
+export type AudioCategory = 'music' | 'character' | 'sfx';
 
 export interface Settings {
   lang: Lang;
@@ -101,12 +101,11 @@ export interface Settings {
   /** game sound effects on/off (original toggle) */
   sfx: boolean;
   character: boolean;
-  ambient: boolean;
   volume: Record<AudioCategory, number>;
   installDismissed: number;
 }
 
-export const DEFAULT_VOLUME: Record<AudioCategory, number> = { music: 0.8, character: 0.8, sfx: 0.8, ambient: 0.6 };
+export const DEFAULT_VOLUME: Record<AudioCategory, number> = { music: 0.8, character: 0.8, sfx: 0.8 };
 
 export const PROGRESS_VERSION = 2;
 
@@ -140,7 +139,6 @@ export const defaultSettings = (): Settings => ({
   music: true,
   sfx: true,
   character: true,
-  ambient: true,
   volume: { ...DEFAULT_VOLUME },
   installDismissed: 0,
 });

@@ -15,7 +15,6 @@ import Collection from './pages/Collection';
 import Messages from './pages/Messages';
 import About from './pages/About';
 import GameDetail from './pages/GameDetail';
-import { audio } from './services/audio';
 import { gameById } from './data/games';
 
 const MemoryGame = lazy(() => import('./games/memory/MemoryGame'));
@@ -61,17 +60,6 @@ const PAGES: Record<string, ComponentType> = {
   '/play/rhythm': RhythmParade,
 };
 
-/** which soundscape belongs to a route */
-function ambientFor(route: string) {
-  const id = route.startsWith('/play/') ? route.slice(6) : route.startsWith('/game/') ? route.slice(6) : null;
-  const g = id ? gameById(id) : null;
-  if (g) return g.location;
-  if (route === '/messages') return 'sky';
-  if (route === '/about') return 'cozy';
-  if (route === '/collection') return 'garden';
-  return 'village';
-}
-
 export default function App() {
   const route = useHashRoute();
   const online = useOnline();
@@ -83,7 +71,6 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    audio.setAmbient(ambientFor(route));
   }, [route]);
 
   return (

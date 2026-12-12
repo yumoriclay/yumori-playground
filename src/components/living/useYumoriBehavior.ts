@@ -316,8 +316,6 @@ export function useYumoriBehavior(opts: Options = {}) {
               if (Math.random() < 0.3) voice('jump');
             } else if (r < 0.72) {
               flash('wink', 900);
-            } else if (r < 0.8) {
-              voice('breath');
             }
           }
         } else if (m === 'sleeping' && Math.random() < 0.5) {
