@@ -83,6 +83,21 @@ export const artSpecial: Record<string, () => ReactElement> = {
       <circle cx={-14} cy={9} r={2.2} fill={O} /><circle cx={-4} cy={9} r={2.2} fill={O} /><circle cx={6} cy={9} r={2.2} fill={O} /><circle cx={16} cy={9} r={2.2} fill={O} />
     </g>
   ),
+  magnet: () => (
+    <g transform="rotate(-20)">
+      <path d="M-26 -30 V4 C -26 22 -14 32 0 32 C 14 32 26 22 26 4 V-30 H10 V4 C 10 12 6 16 0 16 C -6 16 -10 12 -10 4 V-30Z" fill="#ff8fa8" {...S} />
+      <rect x={-26} y={-34} width={16} height={12} rx={3} fill="#e9f8ff" {...S} />
+      <rect x={10} y={-34} width={16} height={12} rx={3} fill="#e9f8ff" {...S} />
+      <path d="M-38 -40 l-6 -6 M38 -40 l6 -6 M0 -44 v-6" stroke="#ffcf4a" strokeWidth={4} strokeLinecap="round" />
+    </g>
+  ),
+  bubble: () => (
+    <g>
+      <circle r={36} fill="#c9e7ff" opacity={0.55} stroke="#8fc6ef" strokeWidth={3} />
+      <ellipse cx={-13} cy={-15} rx={9} ry={14} fill="#fff" opacity={0.8} transform="rotate(35 -13 -15)" />
+      <path d={starD(6, 6, 13)} fill="#ffe27a" {...S} strokeWidth={2} />
+    </g>
+  ),
   key: () => (
     <g transform="rotate(-35)">
       <circle cx={-18} cy={0} r={16} fill="#ffe27a" {...S} />

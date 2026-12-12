@@ -9,7 +9,7 @@ import Yumori from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
 import { IconLock, IconTrash } from '../../components/Icons';
 import {
-  CUSTOMERS, DECOR, INGREDIENTS, INGREDIENT_SOUND, PATIENCE, RECIPES, SHIFT_SIZE, rateOrder,
+  CUSTOMERS, DECOR, INGREDIENTS, INGREDIENT_SOUND, PATIENCE, RECIPES, SHIFT_SIZE, TIP_STREAK, rateOrder, todaysSpecial,
   type CafeLevel, type Ingredient, type Recipe,
 } from './cafeData';
 import './cafe.css';
@@ -19,6 +19,8 @@ interface Order {
   customer: (typeof CUSTOMERS)[number];
   recipe: Recipe;
   patience: number;
+  /** today's special: worth a bonus star when made perfectly */
+  special: boolean;
 }
 
 interface Served {
@@ -27,6 +29,8 @@ interface Served {
   recipe: string;
   customer: string;
   left: boolean;
+  special?: boolean;
+  tip?: boolean;
 }
 
 function CafeScene({ cafeStars, children }: { cafeStars: number; children?: React.ReactNode }) {
@@ -52,13 +56,17 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
   const [orders] = useState<Order[]>(() => {
     const recipes = RECIPES.filter((r) => served0 >= r.need);
     const customers = CUSTOMERS.filter((c) => served0 >= c.need);
+    const special = todaysSpecial(served0);
+    // today's special is ordered once in every shift (on order 2-4)
+    const specialAt = 2 + Math.floor(Math.random() * 3);
     // later orders of a shift are a bit more complex & a bit less patient
     return Array.from({ length: SHIFT_SIZE }, (_, n) => {
       const pool = n < 2 ? recipes.filter((r) => r.steps.length <= 3) : recipes;
-      const recipe = pool[Math.floor(Math.random() * pool.length)];
+      const recipe = n === specialAt ? special : pool[Math.floor(Math.random() * pool.length)];
       return {
         n,
         recipe,
+        special: n === specialAt,
         customer: customers[Math.floor(Math.random() * customers.length)],
         patience: PATIENCE[level] * (1 - n * 0.05) + recipe.steps.length * 2,
       };
@@ -72,6 +80,8 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
   const [showSteps, setShowSteps] = useState(true);
   const [leave, setLeave] = useState(false);
   const results = useRef<Served[]>([]);
+  const streak = useRef(0);
+  const [tipPop, setTipPop] = useState(0);
   const order = orders[idx];
   const startedAt = useRef(0);
   const leftRef = useRef(1);
@@ -139,6 +149,7 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
       }
       if (p <= 0) {
         sfx('leave');
+        streak.current = 0;
         finishOrder({ hearts: 0, exact: false, recipe: order.recipe.id, customer: order.customer.id, left: true });
         return;
       }
@@ -157,10 +168,17 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
   const serve = () => {
     if (phase !== 'order' || !made.length) return;
     const r = rateOrder(made, order.recipe.steps, leftRef.current);
+    // three perfect orders in a row: the customer leaves a tip
+    streak.current = r.hearts === 3 ? streak.current + 1 : 0;
+    const tip = r.hearts === 3 && streak.current % TIP_STREAK === 0;
+    if (tip) {
+      setTipPop((n) => n + 1);
+      window.setTimeout(() => sfx('coin'), 900);
+    }
     sfx('serve');
     window.setTimeout(() => sfx(r.hearts >= 2 ? 'happy' : r.hearts === 1 ? 'coin' : 'wrong'), 250);
     if (r.hearts === 3) window.setTimeout(() => sfx('coin'), 650);
-    finishOrder({ hearts: r.hearts, exact: r.exact, recipe: order.recipe.id, customer: order.customer.id, left: false });
+    finishOrder({ hearts: r.hearts, exact: r.exact, recipe: order.recipe.id, customer: order.customer.id, left: false, special: order.special && r.hearts === 3, tip });
   };
 
   const step = made.length;
@@ -199,6 +217,8 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
 
         {phase === 'order' && (
           <motion.div className="cafe-bubble" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} key={`b${idx}`}>
+            <p className="cb-greet">“{t.cafe.greets[order.customer.id]?.[order.n % 3] ?? t.cafe.greets.bunny[0]}”</p>
+            {order.special && <span className="cb-special">★ {t.cafe.special}</span>}
             <div className="cb-dish">
               <ArtIcon id={order.recipe.art} size={54} />
               <strong>{t.cafe.recipes[order.recipe.id]}</strong>
@@ -218,8 +238,16 @@ function Shift({ level, onDone, onExit }: { level: CafeLevel; onDone: (s: Served
         {phase === 'react' && reaction && (
           <motion.div className="cafe-bubble small" initial={{ scale: 0.6 }} animate={{ scale: 1 }}>
             <strong>{reaction.left ? t.cafe.leftLine : t.cafe.lines[Math.min(3, reaction.hearts)]}</strong>
+            {reaction.special && <small className="cb-bonus">★ {t.cafe.specialDone}</small>}
           </motion.div>
         )}
+        <AnimatePresence>
+          {tipPop > 0 && phase === 'react' && reaction?.tip && (
+            <motion.div key={tipPop} className="cafe-tip" initial={{ y: 0, opacity: 0, scale: 0.6 }} animate={{ y: -50, opacity: 1, scale: 1.1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }}>
+              <ArtIcon id="honey" size={30} /> {t.cafe.tip}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </CafeScene>
 
       <div className="cafe-tray">
@@ -263,7 +291,7 @@ export default function Cafe() {
   const q = getQuery('d') as CafeLevel | null;
   const [level, setLevel] = useState<CafeLevel>(q && q in PATIENCE ? q : 'easy');
   const [shift, setShift] = useState(0);
-  const [summary, setSummary] = useState<null | { served: number; hearts: number; max: number; earned: number; perfect: number; news: string[] }>(null);
+  const [summary, setSummary] = useState<null | { served: number; hearts: number; max: number; earned: number; perfect: number; news: string[]; specials: number; tips: number }>(null);
   const c = progress.cafe;
 
   const onDone = useCallback(
@@ -271,7 +299,9 @@ export default function Cafe() {
       const hearts = res.reduce((a, b) => a + b.hearts, 0);
       const served = res.filter((r) => r.hearts > 0).length;
       const perfect = res.filter((r) => r.hearts === 3).length;
-      const earned = Math.floor(hearts / 4) + (perfect === res.length ? 2 : 0) + (served > 0 ? 1 : 0);
+      const specials = res.filter((r) => r.special).length;
+      const tips = res.filter((r) => r.tip).length;
+      const earned = Math.floor(hearts / 4) + (perfect === res.length ? 2 : 0) + (served > 0 ? 1 : 0) + specials + tips;
       const before = progress.cafe.served;
       const after = before + served;
       const news = [
@@ -295,7 +325,7 @@ export default function Cafe() {
       awardStars(earned);
       if (served) track('cafe', served);
       if (news.length) window.setTimeout(() => { sfx('unlock'); news.forEach((n) => pushToast({ kind: 'info', text: n, art: 'chefHat' })); }, 1600);
-      setSummary({ served, hearts, max: res.length * 3, earned, perfect, news });
+      setSummary({ served, hearts, max: res.length * 3, earned, perfect, news, specials, tips });
     },
     [awardStars, progress.cafe.cafeStars, progress.cafe.served, pushToast, sfx, t, track, update],
   );
@@ -328,6 +358,19 @@ export default function Cafe() {
           ))}
         </div>
         <p className="muted-text center">{t.cafe.levelHint[level]}</p>
+        {(() => {
+          const sp = todaysSpecial(c.served);
+          return (
+            <div className="card cafe-today">
+              <ArtIcon id={sp.art} size={52} />
+              <div>
+                <span className="card-kicker">★ {t.cafe.special}</span>
+                <strong>{t.cafe.recipes[sp.id]}</strong>
+                <small>{t.cafe.specialHint}</small>
+              </div>
+            </div>
+          );
+        })()}
         <button className="btn btn-primary btn-big" onClick={() => { sfx('bell'); markPlayed('cafe'); setSummary(null); setShift((s) => s + 1); }}>
           {t.cafe.open} ▸
         </button>
@@ -369,7 +412,15 @@ export default function Cafe() {
         body={summary ? t.cafe.summary(summary.served, summary.hearts, summary.max) : ''}
         earned={summary?.earned}
         expression="happy"
-        extra={summary?.news.length ? <ul className="cafe-news">{summary.news.map((n) => <li key={n}>{n}</li>)}</ul> : undefined}
+        extra={
+          summary && (summary.news.length || summary.specials || summary.tips) ? (
+            <ul className="cafe-news">
+              {summary.specials > 0 && <li>★ {t.cafe.specialBonus(summary.specials)}</li>}
+              {summary.tips > 0 && <li>🍯 {t.cafe.tipBonus(summary.tips)}</li>}
+              {summary.news.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          ) : undefined
+        }
         primary={{ label: t.cafe.again, onClick: () => { markPlayed('cafe'); setSummary(null); setShift((s) => s + 1); } }}
         secondary={{ label: t.common.close, onClick: () => { setSummary(null); setShift(0); } }}
       />

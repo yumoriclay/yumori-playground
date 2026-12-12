@@ -17,7 +17,15 @@ export { BASKETS, BasketSvg };
 export const GAME_SECONDS = 60;
 const HEARTS = 3;
 
-type Kind = 'star' | 'starRainbow' | 'starMoon' | 'starHeart' | 'stormCloud';
+type Power = 'pMagnet' | 'pShield' | 'pSlow' | 'pBig';
+type Kind = 'star' | 'starRainbow' | 'starMoon' | 'starHeart' | 'stormCloud' | Power;
+export const POWERS: Power[] = ['pMagnet', 'pShield', 'pSlow', 'pBig'];
+/** how long each power-up lasts (seconds) */
+const POWER_SECS: Record<Power, number> = { pMagnet: 6, pShield: 10, pSlow: 5, pBig: 7 };
+export const POWER_ART: Record<Power, string> = { pMagnet: 'magnet', pShield: 'bubble', pSlow: 'clock', pBig: 'basket' };
+/** a "Star Shower" starts every 15 combo: only stars, falling faster, for a few seconds */
+const FEVER_EVERY = 15;
+const FEVER_SECS = 5;
 export const SPECIALS: Kind[] = ['starRainbow', 'starMoon', 'starHeart'];
 
 interface Obj {
@@ -46,7 +54,7 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
   const playerRef = useRef<HTMLDivElement>(null);
   const tplRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(3);
-  const [hud, setHud] = useState({ score: 0, time: GAME_SECONDS, hearts: HEARTS, combo: 0, mult: 1 });
+  const [hud, setHud] = useState({ score: 0, time: GAME_SECONDS, hearts: HEARTS, combo: 0, mult: 1, powers: {} as Partial<Record<Power, number>>, fever: false });
   const [pop, setPop] = useState<{ id: number; x: number; y: number; text: string; kind: string }[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [leave, setLeave] = useState(false);
@@ -54,6 +62,8 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
   const st = useRef({
     running: false, objs: [] as Obj[], px: 0.5, target: 0.5, keys: 0, t: 0, spawn: 0, score: 0, hearts: HEARTS,
     combo: 0, bestCombo: 0, caught: 0, specials: {} as Partial<Record<Kind, number>>, ended: false, last: 0, popId: 0,
+    /** power-up -> game time (s.t) it ends */
+    power: {} as Partial<Record<Power, number>>, fever: 0, powersUsed: 0,
   });
 
   // 3-2-1 countdown
@@ -101,6 +111,10 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
   sfxRef.current = sfx;
   const comboLabel = useRef(t.catcher.combo);
   comboLabel.current = t.catcher.combo;
+  const powerLabel = useRef(t.catcher.powers);
+  powerLabel.current = t.catcher.powers;
+  const feverLabel = useRef(t.catcher.fever);
+  feverLabel.current = t.catcher.fever;
   useEffect(() => {
     if (count > 0) return;
     const field = fieldRef.current!;
@@ -116,7 +130,11 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
       const r = Math.random();
       const cloudP = 0.16 + Math.min(0.16, elapsed / 300);
       let kind: Kind = 'star';
-      if (r < cloudP) kind = 'stormCloud';
+      const fever = s.t < s.fever;
+      const freePowers = POWERS.filter((k) => !((s.power[k] ?? 0) > s.t) && !s.objs.some((o) => o.kind === k));
+      if (fever) kind = r < 0.08 ? 'starRainbow' : 'star';
+      else if (elapsed > 4 && r > 0.965 && freePowers.length) kind = freePowers[Math.floor(Math.random() * freePowers.length)];
+      else if (r < cloudP) kind = 'stormCloud';
       else if (r < cloudP + 0.035) kind = 'starRainbow';
       else if (r < cloudP + 0.06) kind = 'starMoon';
       else if (r < cloudP + 0.075 && s.hearts < HEARTS) kind = 'starHeart';
@@ -124,11 +142,12 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
       const el = document.createElement('div');
       el.className = `sc-obj sc-${kind}`;
       el.innerHTML = tpl?.innerHTML ?? '';
-      const size = kind === 'stormCloud' ? 56 : kind === 'star' ? 40 : 46;
+      const isPower = (POWERS as Kind[]).includes(kind);
+      const size = kind === 'stormCloud' ? 56 : kind === 'star' ? 40 : isPower ? 50 : 46;
       el.style.width = el.style.height = `${size}px`;
       field.appendChild(el);
       const H = field.clientHeight;
-      const speed = (130 + Math.min(200, elapsed * 3.2)) * (H / 560) * (kind === 'starMoon' ? 0.7 : kind === 'starRainbow' ? 1.25 : 1);
+      const speed = (130 + Math.min(200, elapsed * 3.2)) * (H / 560) * (kind === 'starMoon' ? 0.7 : kind === 'starRainbow' ? 1.25 : isPower ? 0.8 : 1) * (fever ? 1.15 : 1);
       s.objs.push({ el, kind, x: 24 + Math.random() * (W - 48), y: -size, vy: speed * (0.85 + Math.random() * 0.3), sway: kind === 'stormCloud' ? 18 : 8, phase: Math.random() * 6, size });
     };
 
@@ -146,24 +165,40 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
       if (s.keys) s.target = Math.max(0.05, Math.min(0.95, s.target + s.keys * dt * 1.25));
       s.px += (s.target - s.px) * Math.min(1, dt * 14);
       const px = s.px * W;
-      const pw = Math.min(96, W * 0.24);
-      if (playerRef.current) playerRef.current.style.transform = `translate3d(${px - pw / 2}px,0,0)`;
+      const big = (s.power.pBig ?? 0) > s.t;
+      const pw = Math.min(96, W * 0.24) * (big ? 1.45 : 1);
+      if (playerRef.current) playerRef.current.style.transform = `translate3d(${px - Math.min(96, W * 0.24) / 2}px,0,0) scale(${big ? 1.45 : 1})`;
+      const slow = (s.power.pSlow ?? 0) > s.t ? 0.5 : 1;
+      const magnet = (s.power.pMagnet ?? 0) > s.t;
       const catchY = H - 70;
 
       s.spawn -= dt;
       if (s.spawn <= 0) {
         spawn(W);
-        s.spawn = Math.max(0.36, 0.78 - s.t * 0.007) * (0.8 + Math.random() * 0.4);
+        s.spawn = Math.max(0.36, 0.78 - s.t * 0.007) * (0.8 + Math.random() * 0.4) * (s.t < s.fever ? 0.45 : 1);
       }
       for (const o of [...s.objs]) {
-        o.y += o.vy * dt;
+        o.y += o.vy * dt * slow;
+        // magnet: good things drift towards the basket
+        if (magnet && o.kind !== 'stormCloud' && o.y > H * 0.3) o.x += (px - o.x) * Math.min(1, dt * 3.2);
         const ox = o.x + Math.sin(s.t * 2 + o.phase) * o.sway;
         o.el.style.transform = `translate3d(${ox - o.size / 2}px,${o.y - o.size / 2}px,0) rotate(${Math.sin(s.t * 3 + o.phase) * 12}deg)`;
         const inBasket = o.y > catchY - 18 && o.y < catchY + 22 && Math.abs(ox - px) < pw * 0.55;
         if (inBasket) {
           o.el.remove();
           s.objs.splice(s.objs.indexOf(o), 1);
-          if (o.kind === 'stormCloud') {
+          if ((POWERS as Kind[]).includes(o.kind)) {
+            const pk = o.kind as Power;
+            s.power = { ...s.power, [pk]: s.t + POWER_SECS[pk] };
+            s.powersUsed += 1;
+            sfxRef.current('special');
+            addPop(ox, catchY - 40, powerLabel.current[pk], 'power');
+          } else if (o.kind === 'stormCloud' && (s.power.pShield ?? 0) > s.t) {
+            // the bubble pops instead of a heart
+            s.power = { ...s.power, pShield: 0 };
+            sfxRef.current('pop');
+            addPop(ox, catchY - 30, '✦', 'power');
+          } else if (o.kind === 'stormCloud') {
             s.hearts -= 1;
             s.combo = 0;
             sfxRef.current('thud');
@@ -182,7 +217,12 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
               sfxRef.current('bonus');
               if (o.kind === 'starHeart') s.hearts = Math.min(HEARTS, s.hearts + 1);
             } else sfxRef.current('catch', { pitch: 1 + Math.min(0.5, (s.combo % 5) * 0.06) });
-            if (s.combo > 0 && s.combo % 5 === 0) {
+            if (s.combo > 0 && s.combo % FEVER_EVERY === 0) {
+              s.fever = s.t + FEVER_SECS;
+              s.objs.filter((x) => x.kind === 'stormCloud').forEach((x) => { x.el.remove(); s.objs.splice(s.objs.indexOf(x), 1); });
+              sfxRef.current('combo');
+              addPop(W / 2, catchY - 90, feverLabel.current, 'fever');
+            } else if (s.combo > 0 && s.combo % 5 === 0) {
               sfxRef.current('combo');
               addPop(px, catchY - 60, `${comboLabel.current} ×${mult}`, 'combo');
             } else addPop(ox, catchY - 30, `+${base * mult}`, o.kind);
@@ -190,7 +230,7 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
         } else if (o.y > H + o.size) {
           o.el.remove();
           s.objs.splice(s.objs.indexOf(o), 1);
-          if (o.kind !== 'stormCloud' && s.combo > 0) {
+          if (o.kind !== 'stormCloud' && !(POWERS as Kind[]).includes(o.kind) && s.combo > 0) {
             s.combo = 0;
             sfxRef.current('missNote');
           }
@@ -201,7 +241,12 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
     };
     raf = requestAnimationFrame(frame);
     hudTimer = window.setInterval(() => {
-      setHud({ score: s.score, time: Math.max(0, Math.ceil(GAME_SECONDS - s.t)), hearts: s.hearts, combo: s.combo, mult: Math.min(4, 1 + Math.floor(s.combo / 5)) });
+      const powers: Partial<Record<Power, number>> = {};
+      POWERS.forEach((k) => {
+        const left = (s.power[k] ?? 0) - s.t;
+        if (left > 0) powers[k] = left / POWER_SECS[k];
+      });
+      setHud({ score: s.score, time: Math.max(0, Math.ceil(GAME_SECONDS - s.t)), hearts: s.hearts, combo: s.combo, mult: Math.min(4, 1 + Math.floor(s.combo / 5)), powers, fever: s.t < s.fever });
     }, 100);
     return () => {
       s.running = false;
@@ -244,7 +289,7 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
         </span>
       </GameHeader>
       <div
-        className="sc-field"
+        className={`sc-field ${hud.fever ? 'fever' : ''} ${hud.powers.pSlow ? 'slowmo' : ''}`}
         ref={fieldRef}
         onPointerDown={(e) => point(e.clientX)}
         onPointerMove={(e) => point(e.clientX)}
@@ -257,7 +302,18 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
           <ArtIcon id="cloud" size={60} className="sc-cloud c2" />
         </div>
         {hud.combo >= 5 && <div className="sc-combo" key={hud.mult}>{t.catcher.combo} ×{hud.mult}</div>}
+        {Object.keys(hud.powers).length > 0 && (
+          <div className="sc-powers" aria-live="polite">
+            {POWERS.filter((k) => hud.powers[k]).map((k) => (
+              <span key={k} className="sc-power" title={t.catcher.powers[k]}>
+                <ArtIcon id={POWER_ART[k]} size={26} />
+                <i style={{ width: `${(hud.powers[k] ?? 0) * 100}%` }} />
+              </span>
+            ))}
+          </div>
+        )}
         <div className={`sc-player ${hurt ? 'hurt' : ''}`} ref={playerRef} key={`p${hurt}`}>
+          {!!hud.powers.pShield && <span className="sc-shield" aria-hidden="true" />}
           <div className="sc-yumori"><Yumori expression={hud.hearts <= 1 ? 'surprised' : hud.combo >= 5 ? 'excited' : 'happy'} size={58} alive={false} /></div>
           <BasketSvg id={basket} size={Math.min(96, 0.24 * (fieldRef.current?.clientWidth ?? 360))} />
         </div>
@@ -276,6 +332,9 @@ function Game({ basket, onExit }: { basket: string; onExit: (again?: boolean) =>
         <div ref={tplRef} hidden>
           {(['star', 'starRainbow', 'starMoon', 'starHeart', 'stormCloud'] as Kind[]).map((k) => (
             <div key={k} data-k={k}><ArtIcon id={k === 'star' ? 'star' : k} size="100%" /></div>
+          ))}
+          {POWERS.map((k) => (
+            <div key={k} data-k={k}><span className="sc-power-orb"><ArtIcon id={POWER_ART[k]} size="70%" /></span></div>
           ))}
         </div>
       </div>
@@ -340,6 +399,13 @@ export default function StarryCatcher() {
           {[['star', '+1'], ['starRainbow', '+5'], ['starMoon', '+3'], ['starHeart', '+♥'], ['stormCloud', '−♥']].map(([k, v]) => (
             <span key={k}><ArtIcon id={k} size={32} /><small>{v}</small></span>
           ))}
+        </div>
+        <div className="sc-legend card powers">
+          <b className="sc-legend-title">{t.catcher.powersTitle}</b>
+          {POWERS.map((k) => (
+            <span key={k}><ArtIcon id={POWER_ART[k]} size={30} /><small>{t.catcher.powers[k]}</small></span>
+          ))}
+          <p className="muted-text small">{t.catcher.powersHint}</p>
         </div>
         <h2 className="section-title">{t.catcher.baskets}</h2>
         <div className="sc-baskets">

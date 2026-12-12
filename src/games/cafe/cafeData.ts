@@ -48,6 +48,16 @@ export const DECOR: { id: string; art: string; need: number }[] = [
   { id: 'lights', art: 'fairyLights', need: 80 },
 ];
 
+/** today's special: one unlocked recipe per day (same all day, changes at midnight) */
+export function todaysSpecial(served: number, d = new Date()): Recipe {
+  const open = RECIPES.filter((r) => served >= r.need);
+  const seed = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+  return open[(seed * 7 + 3) % open.length];
+}
+
+/** perfect orders in a row that earn a tip */
+export const TIP_STREAK = 3;
+
 export type CafeLevel = 'easy' | 'normal' | 'hard';
 export const PATIENCE: Record<CafeLevel, number> = { easy: 32, normal: 23, hard: 16 };
 export const SHIFT_SIZE = 6;
