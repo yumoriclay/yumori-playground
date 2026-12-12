@@ -32,6 +32,9 @@ const base = {
     newBadge: 'New badge!',
     settings: 'Settings',
     menu: 'Back to games',
+    oops: 'Oops! Yumori tripped over a mushroom',
+    oopsBody: 'This page didn’t open properly. Your stars and progress are safe.',
+    retry: 'Try again',
   },
 
   nav: {

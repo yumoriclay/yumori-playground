@@ -4,6 +4,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { useOnline } from './hooks/useOnline';
 import { useApp } from './context/AppContext';
 import TopBar from './components/TopBar';
+import PageBoundary from './components/PageBoundary';
 import BottomNav from './components/BottomNav';
 import Background from './components/Background';
 import Toasts from './components/Toasts';
@@ -91,20 +92,14 @@ export default function App() {
         <Background />
         {!inGame && <TopBar />}
         <main className="app-main">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={route}
-              className="route"
-              initial={{ opacity: 0, y: 14, scale: 0.99 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.99 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-            >
+          {/* the new page appears right away; a CSS fade-in that can never leave it hidden */}
+          <div key={route} className="route route-in">
+            <PageBoundary key={route}>
               <Suspense fallback={<Loading />}>
                 <Page />
               </Suspense>
-            </motion.div>
-          </AnimatePresence>
+            </PageBoundary>
+          </div>
         </main>
         {!inGame && <BottomNav route={navRoute} />}
         <AnimatePresence>

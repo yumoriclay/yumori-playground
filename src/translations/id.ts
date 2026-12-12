@@ -33,6 +33,9 @@ const base: BaseTranslation = {
     newBadge: 'Lencana baru!',
     settings: 'Pengaturan',
     menu: 'Kembali ke permainan',
+    oops: 'Ups! Yumori tersandung jamur',
+    oopsBody: 'Halaman ini tidak terbuka dengan benar. Bintang dan progresmu tetap aman.',
+    retry: 'Coba lagi',
   },
 
   nav: {
