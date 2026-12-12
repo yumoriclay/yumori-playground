@@ -10,15 +10,53 @@ import StarRow from '../../components/StarRow';
 import { ArtIcon } from '../../assets/art/art';
 import { IconRefresh } from '../../components/Icons';
 import Yumori from '../../components/Yumori';
-import type { MemoryLevel } from '../../services/progress';
-import { LEVELS, isBetter, makeDeck, rating, type Card } from './logic';
+import { todayKey, type MemoryLevel } from '../../services/progress';
+import { DECKS, LEVELS, dailyDeckId, dateSeed, deckById, isBetter, makeDeck, rating, seeded, type Card } from './logic';
 import './memory.css';
 
-function LevelSelect({ onPick }: { onPick: (l: MemoryLevel) => void }) {
-  const { t, progress } = useApp();
+function LevelSelect({ onPick, onDaily }: { onPick: (l: MemoryLevel) => void; onDaily: () => void }) {
+  const { t, progress, update, sfx } = useApp();
+  const deck = deckById(progress.memory.deck);
+  const dailyDone = progress.claimed[`memoryDaily:${todayKey()}`] !== undefined;
+  const daily = deckById(dailyDeckId());
   return (
     <div className="level-select">
-      <Yumori expression="happy" size={110} />
+      <Yumori expression="happy" size={96} />
+      <motion.button className={`card memory-daily ${dailyDone ? 'done' : ''}`} onClick={onDaily} whileTap={{ scale: 0.97 }} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+        <span className="md-icon"><ArtIcon id={daily.art} size={44} /></span>
+        <span className="level-text">
+          <span className="card-kicker">★ {t.memory.dailyTitle}</span>
+          <strong>{t.memory.decks[daily.id]}</strong>
+          <small>{dailyDone ? t.memory.dailyDone : t.memory.dailyHint}</small>
+        </span>
+        <span className="md-reward">{dailyDone ? '✓' : '+3 ★'}</span>
+      </motion.button>
+      <div className="deck-picker" role="radiogroup" aria-label={t.memory.deckTitle}>
+        <h3>{t.memory.deckTitle}</h3>
+        <div className="deck-row">
+          {DECKS.map((d) => {
+            const open = progress.memory.wins >= d.need;
+            const on = d.id === deck.id;
+            return (
+              <button
+                key={d.id}
+                role="radio"
+                aria-checked={on}
+                className={`deck-chip ${on ? 'on' : ''} ${open ? '' : 'locked'}`}
+                style={{ ['--b1' as string]: d.back[0], ['--b2' as string]: d.back[1] }}
+                onClick={() => {
+                  if (!open) { sfx('wrong'); return; }
+                  sfx('select');
+                  update((p) => ({ ...p, memory: { ...p.memory, deck: d.id } }));
+                }}
+              >
+                <span className="deck-mini"><ArtIcon id={d.art} size={30} /></span>
+                <small>{open ? t.memory.decks[d.id] : t.memory.deckNeed(d.need - progress.memory.wins)}</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <h2>{t.memory.chooseLevel}</h2>
       {(Object.keys(LEVELS) as MemoryLevel[]).map((l, i) => {
         const best = progress.memory.best[l];
@@ -54,15 +92,19 @@ function LevelSelect({ onPick }: { onPick: (l: MemoryLevel) => void }) {
   );
 }
 
-function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () => void; onRestart: () => void }) {
-  const { t, sfx, update, awardStars, progress, track } = useApp();
+function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily: boolean; onExit: () => void; onRestart: () => void }) {
+  const { t, sfx, update, awardStars, progress, track, claimReward } = useApp();
   const cfg = LEVELS[level];
-  const [deck, setDeck] = useState<Card[]>(() => makeDeck(cfg.pairs));
+  const deckDef = deckById(daily ? dailyDeckId() : progress.memory.deck);
+  const [deck, setDeck] = useState<Card[]>(() => makeDeck(cfg.pairs, deckDef.id, daily ? seeded(dateSeed()) : Math.random));
+  const streak = useRef(0);
+  const maxCombo = useRef(0);
+  const goldenFound = useRef(false);
   const [open, setOpen] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [started, setStarted] = useState(false);
-  const [won, setWon] = useState<null | { stars: number; best: boolean }>(null);
-  const [feedback, setFeedback] = useState<null | { ok: boolean; k: number }>(null);
+  const [won, setWon] = useState<null | { stars: number; best: boolean; bonus: number; combo: number; golden: boolean; daily: boolean }>(null);
+  const [feedback, setFeedback] = useState<null | { ok: boolean; k: number; text?: string; gold?: boolean }>(null);
   const [shake, setShake] = useState<number[]>([]);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [seconds] = useTimer(started && !won);
@@ -82,22 +124,34 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
     (finalMoves: number, time: number) => {
       const stars = rating(cfg.pairs, finalMoves);
       const best = isBetter({ moves: finalMoves, time }, progress.memory.best[level]);
+      const golden = goldenFound.current;
+      const combo = maxCombo.current;
       update((p) => {
         const prev = p.memory.best[level];
         const better = isBetter({ moves: finalMoves, time }, prev);
         return {
           ...p,
           memory: {
+            ...p.memory,
             wins: p.memory.wins + 1,
             best: better ? { ...p.memory.best, [level]: { moves: finalMoves, time, stars: Math.max(stars, prev?.stars ?? 0) } } : p.memory.best,
+            bestCombo: Math.max(p.memory.bestCombo ?? 0, combo),
+            golden: (p.memory.golden ?? 0) + (golden ? 1 : 0),
           },
         };
       });
-      awardStars(stars);
+      const bonus = golden ? 1 : 0;
+      awardStars(stars + bonus);
+      // daily challenge: a one-time bonus per day
+      let dailyFirst = false;
+      if (daily) {
+        dailyFirst = claimReward(`memoryDaily:${todayKey()}`, 3);
+        if (dailyFirst) update((p) => ({ ...p, memory: { ...p.memory, dailyDone: (p.memory.dailyDone ?? 0) + 1 } }));
+      }
       track('memory');
-      window.setTimeout(() => setWon({ stars, best }), 650);
+      window.setTimeout(() => setWon({ stars, best, bonus: bonus + (dailyFirst ? 3 : 0), combo, golden, daily: dailyFirst }), 650);
     },
-    [cfg.pairs, level, update, awardStars, progress.memory.best, track],
+    [cfg.pairs, level, update, awardStars, progress.memory.best, track, daily, claimReward],
   );
 
   const flip = (i: number) => {
@@ -115,15 +169,26 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
     lock.current = true;
     if (deck[a].art === deck[b].art) {
       window.setTimeout(() => {
-        sfx('match');
+        streak.current += 1;
+        maxCombo.current = Math.max(maxCombo.current, streak.current);
+        const gold = !!deck[a].golden;
+        if (gold) goldenFound.current = true;
+        sfx(gold ? 'bonus' : 'match');
+        if (streak.current >= 2) window.setTimeout(() => sfx('combo'), 160);
         const nd = deck.map((card, idx) => (idx === a || idx === b ? { ...card, matched: true } : card));
         setDeck(nd);
         setOpen([]);
-        setFeedback({ ok: true, k: fbKey.current++ });
+        setFeedback({
+          ok: true,
+          k: fbKey.current++,
+          gold,
+          text: gold ? t.memory.golden : streak.current >= 2 ? t.memory.combo(streak.current) : undefined,
+        });
         lock.current = false;
         if (nd.every((x) => x.matched)) finish(m, seconds);
       }, 380);
     } else {
+      streak.current = 0;
       window.setTimeout(() => {
         sfx('miss');
         setShake([a, b]);
@@ -161,13 +226,13 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
       </GameHeader>
 
       <div className="memory-wrap">
-        <div className="memory-grid" style={{ ['--cols' as string]: cfg.cols, ['--rows' as string]: rows }}>
+        <div className="memory-grid" style={{ ['--cols' as string]: cfg.cols, ['--rows' as string]: rows, ['--b1' as string]: deckDef.back[0], ['--b2' as string]: deckDef.back[1] }}>
           {deck.map((c, i) => {
             const faceUp = c.matched || open.includes(i);
             return (
               <motion.button
                 key={c.key}
-                className={`mcard ${faceUp ? 'up' : ''} ${c.matched ? 'matched' : ''} ${shake.includes(i) ? 'shake' : ''} ${peek ? 'peek' : ''}`}
+                className={`mcard ${faceUp ? 'up' : ''} ${c.matched ? 'matched' : ''} ${c.golden && faceUp ? 'golden' : ''} ${shake.includes(i) ? 'shake' : ''} ${peek ? 'peek' : ''}`}
                 style={{ ['--d' as string]: `${i * 30}ms` }}
                 onClick={() => flip(i)}
                 aria-label={faceUp ? c.art : 'card'}
@@ -195,21 +260,30 @@ function Board({ level, onExit, onRestart }: { level: MemoryLevel; onExit: () =>
 
       <AnimatePresence>
         {feedback && (
-          <motion.div key={feedback.k} className={`float-feedback ${feedback.ok ? 'ok' : 'no'}`} initial={{ y: 20, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }}>
-            {feedback.ok ? `✿ ${t.memory.match}` : t.memory.tryAgain}
+          <motion.div key={feedback.k} className={`float-feedback ${feedback.ok ? 'ok' : 'no'} ${feedback.gold ? 'gold' : ''}`} initial={{ y: 20, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }}>
+            {feedback.ok ? `✿ ${feedback.text ?? t.memory.match}` : t.memory.tryAgain}
           </motion.div>
         )}
       </AnimatePresence>
 
       <WinScreen
         open={!!won}
-        title={t.memory.winTitle}
+        title={won?.daily ? t.memory.dailyWin : t.memory.winTitle}
         stars={won?.stars}
-        earned={won?.stars}
+        earned={(won?.stars ?? 0) + (won?.bonus ?? 0)}
         body={t.memory.winBody(moves, formatTime(seconds))}
-        extra={won?.best ? <p className="new-best">★ {t.memory.newBest}</p> : undefined}
-        primary={{ label: t.common.playAgain, onClick: restart }}
-        secondary={{ label: t.memory.chooseLevel, onClick: onExit }}
+        extra={
+          won ? (
+            <ul className="memory-extras">
+              {won.best && <li className="new-best">★ {t.memory.newBest}</li>}
+              {won.combo >= 2 && <li>{t.memory.bestComboLine(won.combo)}</li>}
+              {won.golden && <li className="gold-line">{t.memory.goldenLine}</li>}
+              {won.daily && <li className="gold-line">{t.memory.dailyLine}</li>}
+            </ul>
+          ) : undefined
+        }
+        primary={daily ? { label: t.memory.chooseLevel, onClick: onExit } : { label: t.common.playAgain, onClick: restart }}
+        secondary={daily ? undefined : { label: t.memory.chooseLevel, onClick: onExit }}
       />
       <ConfirmModal
         open={confirmLeave}
@@ -236,6 +310,7 @@ export default function MemoryGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [round, setRound] = useState(0);
+  const [daily, setDaily] = useState(false);
   if (!level) {
     return (
       <div className="game-screen">
@@ -244,11 +319,18 @@ export default function MemoryGame() {
           onPick={(l) => {
             sfx('pop');
             markPlayed('memory');
+            setDaily(false);
             setLevel(l);
+          }}
+          onDaily={() => {
+            sfx('start');
+            markPlayed('memory');
+            setDaily(true);
+            setLevel('normal');
           }}
         />
       </div>
     );
   }
-  return <Board key={`${level}-${round}`} level={level} onExit={() => setLevel(null)} onRestart={() => setRound((r) => r + 1)} />;
+  return <Board key={`${level}-${round}-${daily}`} level={level} daily={daily} onExit={() => { setDaily(false); setLevel(null); }} onRestart={() => setRound((r) => r + 1)} />;
 }

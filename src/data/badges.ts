@@ -58,4 +58,10 @@ export const BADGES: BadgeDef[] = [
   { id: 'clayFriend', art: 'secretCard', color: '#ffe0ec', check: (p) => codePacks().some((k) => !!p.extras.packs[k.id]) },
   { id: 'clayCollector', art: 'key', color: '#fff0a8', check: (p) => codePacks().every((k) => !!p.extras.packs[k.id]), progress: (p) => pr(codePacks().filter((k) => !!p.extras.packs[k.id]).length, codePacks().length) },
   { id: 'seasonFriend', art: 'snowflake', color: '#e2f3ff', check: (p) => PACKS.some((k) => k.kind === 'event' && !!p.extras.packs[k.id]) },
+
+  // --- deeper Memory & Find the Stars ---
+  { id: 'cardCollector', art: 'parfait', color: '#ffe8d2', check: (p) => p.memory.wins >= 10, progress: (p) => pr(p.memory.wins, 10) },
+  { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
+  { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
+  { id: 'wishMaker', art: 'starRainbow', color: '#ffe0ec', check: (p) => (p.stars.shooting ?? 0) >= 3, progress: (p) => pr(p.stars.shooting ?? 0, 3) },
 ];

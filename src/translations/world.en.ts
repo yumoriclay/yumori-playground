@@ -430,6 +430,10 @@ const worldEn = {
     clayFriend: { name: 'YUMORI CLAY Friend', desc: 'Unlock a pack with a secret code from YUMORI CLAY packaging.' },
     clayCollector: { name: 'Secret Collector', desc: 'Collect all four secret-code packs.' },
     seasonFriend: { name: 'Season Friend', desc: 'Finish a seasonal event.' },
+    cardCollector: { name: 'Card Collector', desc: 'Win 10 Memory games to unlock every card deck.' },
+    goldenPair: { name: 'Golden Touch', desc: 'Find the golden pair in 5 Memory games.' },
+    nightOwl: { name: 'Night Owl', desc: 'Clear all five Find the Stars scenes in twilight mode.' },
+    wishMaker: { name: 'Wish Maker', desc: 'Catch 3 shooting stars in Find the Stars.' },
   } as Record<string, { name: string; desc: string }>,
 };
 

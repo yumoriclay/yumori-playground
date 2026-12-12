@@ -37,3 +37,26 @@
 .miss-ripple { fill: none; stroke: #fff; stroke-width: 3; animation: ripple 0.6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
 @keyframes ripple { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(2); opacity: 0; } }
 .win-thumb { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); color: var(--ink-soft); }
+
+/* modes, twilight, shooting stars */
+.stars-mode { margin: 0 0 10px; }
+.stars-mode button { flex: 1; }
+.stars-mode button.locked { opacity: 0.5; }
+.scene-card.twilight { border-color: #e6defd; }
+.scene-rec { display: inline-flex; align-items: center; gap: 6px; }
+.scene-rec small { color: var(--ink-soft); }
+.scene-svg.twilight { touch-action: none; background: #140f33; }
+.shooting { cursor: pointer; }
+.quick-pop {
+  position: absolute; top: 18px; left: 50%; translate: -50% 0; z-index: 4; pointer-events: none;
+  padding: 6px 14px; border-radius: 999px; font-family: var(--display); color: #8a5a00;
+  background: linear-gradient(90deg, #fff6c8, #ffe38f); box-shadow: var(--shadow);
+}
+.wish-count {
+  position: absolute; left: 18px; bottom: 18px; display: inline-flex; align-items: center; gap: 4px; pointer-events: none;
+  padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-weight: 900; color: #b07a00; box-shadow: var(--shadow-sm);
+}
+.stars-extras { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stars-extras ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; font-weight: 800; color: #a274d8; text-align: center; }
+.stars-extras .gold-line { color: #c08a00; }
+@media (prefers-reduced-motion: reduce) { .shooting { opacity: 1; } }

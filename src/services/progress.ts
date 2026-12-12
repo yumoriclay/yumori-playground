@@ -67,8 +67,23 @@ export interface Progress {
   yumori: { hellos: number; dizzy: number; naps: number };
   badges: Record<string, number>;
   played: string[];
-  memory: { wins: number; best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>> };
-  stars: { scenes: Record<string, { done: boolean; best: number }> };
+  memory: {
+    wins: number;
+    best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>>;
+    /** chosen card deck */
+    deck: string;
+    bestCombo: number;
+    golden: number;
+    dailyDone: number;
+  };
+  stars: {
+    scenes: Record<string, { done: boolean; best: number }>;
+    /** best finding time per scene, seconds */
+    bestTime: Record<string, number>;
+    /** twilight (flashlight) mode clears: scene -> best seconds */
+    twilight: Record<string, number>;
+    shooting: number;
+  };
   feed: { fed: number; foodsTried: string[]; expressions: string[]; pets: number; naps: number; friendship: number };
   garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null };
   messages: { seen: number[]; favorites: number[] };
@@ -129,8 +144,8 @@ export const defaultProgress = (): Progress => ({
   yumori: { hellos: 0, dizzy: 0, naps: 0 },
   badges: {},
   played: [],
-  memory: { wins: 0, best: {} },
-  stars: { scenes: {} },
+  memory: { wins: 0, best: {}, deck: 'sweet', bestCombo: 0, golden: 0, dailyDone: 0 },
+  stars: { scenes: {}, bestTime: {}, twilight: {}, shooting: 0 },
   feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0 },
   garden: { saves: 0, maxItems: 0, gardens: [], draft: null },
   messages: { seen: [], favorites: [] },

@@ -15,6 +15,7 @@ export interface Card {
   key: number;
   art: string;
   matched: boolean;
+  golden?: boolean;
 }
 
 export function shuffle<T>(arr: T[]): T[] {
@@ -26,11 +27,49 @@ export function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-export function makeDeck(pairs: number): Card[] {
-  const arts = shuffle(CARD_ART).slice(0, pairs);
+/** card decks: unlocked by winning Memory games */
+export const DECKS: { id: string; art: string; need: number; back: [string, string]; cards: string[] }[] = [
+  { id: 'sweet', art: 'cupcake', need: 0, back: ['#c9b3ff', '#ffb8d2'], cards: CARD_ART },
+  { id: 'garden', art: 'tulip', need: 3, back: ['#9fdcb8', '#d6f3a8'], cards: ['yumoriMini', 'flower', 'tulip', 'sunflower', 'daisy', 'bluebell', 'clover', 'butterfly', 'bee', 'snail', 'mushroomLav', 'treeSakura'] },
+  { id: 'night', art: 'starMoon', need: 6, back: ['#6f78c9', '#b39ce8'], cards: ['yumoriMini', 'moon', 'star', 'cloud', 'starMoon', 'starHeart', 'starRainbow', 'sparkle', 'rainbow', 'paperLantern', 'windChime', 'musicNote'] },
+  { id: 'cafe', art: 'parfait', need: 10, back: ['#f2b98b', '#ffd9a8'], cards: ['yumoriMini', 'cookie', 'dango', 'pudding', 'onigiri', 'honey', 'peach', 'pancakeStack', 'honeyToast', 'parfait', 'drinkStrawberry', 'drinkMatcha'] },
+];
+export const deckById = (id: string) => DECKS.find((d) => d.id === id) ?? DECKS[0];
+
+/** small seeded random, so the daily challenge is the same for everyone all day */
+export function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const dateSeed = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+
+function shuffleWith<T>(arr: T[], rnd: () => number): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** today's challenge: a deck and layout fixed for the whole day */
+export function dailyDeckId(d = new Date()) {
+  return DECKS[dateSeed(d) % DECKS.length].id;
+}
+
+export function makeDeck(pairs: number, deckId = 'sweet', rnd: () => number = Math.random): Card[] {
+  const arts = shuffleWith(deckById(deckId).cards, rnd).slice(0, pairs);
   // Yumori always joins the party
   if (!arts.includes('yumoriMini')) arts[0] = 'yumoriMini';
-  return shuffle([...arts, ...arts]).map((art, key) => ({ key, art, matched: false }));
+  // one golden pair per game: a little surprise worth a bonus star
+  const golden = arts.filter((a) => a !== 'yumoriMini')[Math.floor(rnd() * (pairs - 1))];
+  return shuffleWith([...arts, ...arts], rnd).map((art, key) => ({ key, art, matched: false, golden: art === golden }));
 }
 
 /** 3 stars for a sharp memory, never less than 1 — every finish is celebrated. */

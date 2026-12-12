@@ -430,6 +430,10 @@ const worldId: WorldTranslation = {
     clayFriend: { name: 'Sahabat YUMORI CLAY', desc: 'Buka paket dengan kode rahasia dari kemasan YUMORI CLAY.' },
     clayCollector: { name: 'Kolektor Rahasia', desc: 'Kumpulkan keempat paket kode rahasia.' },
     seasonFriend: { name: 'Sahabat Musim', desc: 'Selesaikan satu event musiman.' },
+    cardCollector: { name: 'Kolektor Kartu', desc: 'Menangkan 10 game Memory untuk membuka semua set kartu.' },
+    goldenPair: { name: 'Sentuhan Emas', desc: 'Temukan pasangan emas di 5 game Memory.' },
+    nightOwl: { name: 'Burung Hantu Malam', desc: 'Selesaikan kelima pemandangan Find the Stars di mode senja.' },
+    wishMaker: { name: 'Pembuat Harapan', desc: 'Tangkap 3 bintang jatuh di Find the Stars.' },
   },
 };
 
