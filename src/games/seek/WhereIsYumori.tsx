@@ -236,7 +236,10 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
                 onPointerDown={(e) => { e.stopPropagation(); tapThing(th); }}
               >
                 <g transform={`rotate(${th.rot}) scale(${th.flip ? -th.s : th.s} ${th.s})`}>
-                  <Art id={th.art} />
+                  {/* animate an inner group so the animation never replaces the size above */}
+                  <g className="seek-anim">
+                    <Art id={th.art} />
+                  </g>
                 </g>
                 {!th.target && <circle r={18} fill="transparent" />}
               </g>
@@ -253,8 +256,8 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
             const isFound = found.has(th.art);
             return (
               <g key={`t${th.id}`} transform={`translate(${th.x} ${th.y})`} data-art={th.art} data-target="1" className="seek-hit">
-                {isFound && <circle r={30} className="found-ring" pointerEvents="none" />}
-                {hintOn === th.art && <circle r={40} className="hint-ring" pointerEvents="none" />}
+                {isFound && <circle r={30} className="found-ring" fill="none" stroke="#ff8fb1" strokeWidth={4} pointerEvents="none" />}
+                {hintOn === th.art && <circle r={40} className="hint-ring" fill="rgba(255, 246, 176, 0.4)" stroke="#ffd34d" strokeWidth={4} strokeDasharray="8 6" pointerEvents="none" />}
                 {!isFound && <circle r={26} fill="transparent" onPointerDown={(e) => { e.stopPropagation(); tapThing(th); }} />}
               </g>
             );

@@ -10,11 +10,11 @@
 .seek-thing.found > g { opacity: 0.55; }
 .seek-thing.shake { animation: seek-shake 0.4s; }
 @keyframes seek-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.seek-thing .found-ring { fill: none; stroke: #ff8fb1; stroke-width: 4; animation: ring-pop 0.5s ease-out; transform-box: fill-box; transform-origin: center; }
+.seek-thing .found-ring, .seek-hit .found-ring { fill: none; stroke: #ff8fb1; stroke-width: 4; animation: ring-pop 0.5s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes ring-pop { from { transform: scale(0.3); opacity: 0; } }
-.seek-thing .hint-ring { fill: rgba(255, 246, 176, 0.4); stroke: #ffd34d; stroke-width: 4; stroke-dasharray: 8 6; animation: hint-pulse 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.seek-thing .hint-ring, .seek-hit .hint-ring { fill: rgba(255, 246, 176, 0.4); stroke: #ffd34d; stroke-width: 4; stroke-dasharray: 8 6; animation: hint-pulse 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes hint-pulse { 50% { transform: scale(1.15); } }
-.seek-thing.peek > g { animation: peek 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.seek-thing.peek .seek-anim { animation: peek 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes peek { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3px) rotate(-6deg); } 90% { transform: rotate(5deg); } }
 .hint-btn { gap: 4px; }
 .seek-places { display: flex; flex-direction: column; gap: 10px; }
@@ -25,7 +25,7 @@
 .sp-text { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.85); padding: 4px 10px; border-radius: 12px; }
 .sp-text small { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
-  .seek-thing.peek > g, .seek-thing .hint-ring { animation: none; }
+  .seek-thing.peek .seek-anim, .seek-thing .hint-ring, .seek-hit .hint-ring { animation: none; }
 }
 .seek-target.shape svg { filter: brightness(0) opacity(0.45); }
 .seek-cover { filter: drop-shadow(0 3px 2px rgba(107, 74, 90, 0.18)); }
