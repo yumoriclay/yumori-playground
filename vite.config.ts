@@ -33,6 +33,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // a new version takes over right away instead of waiting for every tab to close
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

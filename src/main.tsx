@@ -20,5 +20,19 @@ createRoot(document.getElementById('root')!).render(
 );
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+  import('virtual:pwa-register').then(({ registerSW }) =>
+    registerSW({
+      immediate: true,
+      // look for a new version whenever the app is opened again, and every 30 minutes
+      onRegisteredSW(_url, reg) {
+        if (!reg) return;
+        const check = () => {
+          if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+        };
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        window.setInterval(check, 30 * 60 * 1000);
+      },
+    }),
+  );
 }
