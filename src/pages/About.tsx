@@ -80,7 +80,7 @@ export default function About() {
 
       <footer className="about-footer">
         <p>{t.about.credits}</p>
-        <p>© {new Date().getFullYear()} {t.brand} · {t.about.version} 1.0.0</p>
+        <p>© {new Date().getFullYear()} {t.brand} · {t.about.version} 2.2</p>
       </footer>
 
       <ConfirmModal

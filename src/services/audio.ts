@@ -296,7 +296,11 @@ class AudioEngine {
       tone.frequency.value = 2600;
       this.echo.connect(tone).connect(fb).connect(this.echo);
       tone.connect(wet).connect(this.master);
-      this.bus.music.connect(this.master);
+      // trim rumble the speaker would only distort
+      const lowCut = ctx.createBiquadFilter();
+      lowCut.type = 'highpass';
+      lowCut.frequency.value = 160;
+      this.bus.music.connect(lowCut).connect(this.master);
       this.bus.music.connect(this.echo);
       this.bus.sfx.connect(this.master);
       this.bus.character.connect(this.master);
@@ -393,7 +397,9 @@ class AudioEngine {
     const chord = CHORDS[bar];
     const out = this.musicDuck;
     if (pos === 0) {
-      this.osc(NOTE(chord[0]), t, EIGHTH * 8, 'sine', 0.22, out, 0.08, 0.9);
+      // soft bass, one octave up: phone speakers can't play 80–130 Hz cleanly and
+      // a loud low sine there turns into buzzing / static on small speakers
+      this.osc(NOTE(chord[0] + 12), t, EIGHTH * 8, 'sine', 0.06, out, 0.08, 0.9);
       for (const n of chord.slice(1, 4)) this.osc(NOTE(n), t, EIGHTH * 8, 'triangle', 0.035, out, 1.2, 1.4);
     }
     const pattern = [1, 3, 2, 4, 3, 2, 4, 3];
@@ -590,6 +596,7 @@ class AudioEngine {
         break;
       case 'dizzy': {
         this.vox(t, [f(760), f(520), f(640), f(460)], 0.75, ['u', 'o'], 0.15, out, 0.07, 9);
+        this.noise(t, 0.7, 500, 0.05, 'bandpass', 2400, out, 2, 0.2);
         break;
       }
       case 'faint':
@@ -599,6 +606,7 @@ class AudioEngine {
       case 'snore':
         // soft tonal "zzz" — a gentle low hum and a tiny whistle, no hiss
         this.osc(f(330), t, 0.9, 'sine', 0.035, out, 0.3, 0.45, f(290));
+        this.osc(f(880), t + 0.9, 0.35, 'sine', 0.025, out, 0.1, 0.2, f(1180));
         break;
       case 'yawn':
         this.vox(t, [f(520), f(720), f(430)], 0.95, ['a', 'o'], 0.14, out, 0.02, 4);
