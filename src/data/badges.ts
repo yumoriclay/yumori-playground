@@ -1,8 +1,8 @@
 import type { Progress } from '../services/progress';
-import { FOODS } from './foods';
+import { FOODS, FOOD_COMBOS } from './foods';
 import { SCENES } from '../games/stars/scenes';
 import { ALL_EXPRESSIONS } from '../components/Yumori';
-import { SONGS } from '../games/rhythm/songs';
+import { FIRST_SONGS, SONGS } from '../games/rhythm/songs';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
 import { PACKS, codePacks } from './specials';
 
@@ -51,7 +51,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'sweetTower', art: 'cupcake', color: '#fff0d6', check: (p) => p.stack.best >= 20, progress: (p) => pr(p.stack.best, 20) },
   { id: 'sharpEyes', art: 'magnifier', color: '#d8f5e7', check: (p) => p.seek.yumoriFound >= 10, progress: (p) => pr(p.seek.yumoriFound, 10) },
   { id: 'worldExplorer', art: 'mapScroll', color: '#d6f3f4', check: (p) => SEEK_LOCATIONS.every((l) => (p.seek.cleared[l.id] ?? 0) >= 1), progress: (p) => pr(SEEK_LOCATIONS.filter((l) => (p.seek.cleared[l.id] ?? 0) >= 1).length, SEEK_LOCATIONS.length) },
-  { id: 'rhythmMaster', art: 'musicNote', color: '#e7dcff', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
+  { id: 'rhythmMaster', art: 'musicNote', color: '#e7dcff', check: (p) => FIRST_SONGS.every((s) => p.rhythm.cleared.includes(s)), progress: (p) => pr(FIRST_SONGS.filter((s) => p.rhythm.cleared.includes(s)).length, FIRST_SONGS.length) },
   { id: 'fullCombo', art: 'drum', color: '#fff0a8', check: (p) => p.rhythm.fullCombos >= 1 },
 
   // --- secret codes & seasonal events ---
@@ -63,5 +63,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'cardCollector', art: 'parfait', color: '#ffe8d2', check: (p) => p.memory.wins >= 10, progress: (p) => pr(p.memory.wins, 10) },
   { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
+  { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
+  { id: 'paradeLeader', art: 'drum', color: '#fff0a8', check: (p) => (p.rhythm.parades ?? 0) >= 1 },
+  { id: 'secretChef', art: 'drinkStrawberry', color: '#ffe0ec', check: (p) => FOOD_COMBOS.every((c) => (p.feed.combos ?? []).includes(c.id)), progress: (p) => pr((p.feed.combos ?? []).length, FOOD_COMBOS.length) },
+  { id: 'wishGranter', art: 'starHeart', color: '#fff0a8', check: (p) => (p.feed.wishes ?? 0) >= 10, progress: (p) => pr(p.feed.wishes ?? 0, 10) },
   { id: 'wishMaker', art: 'starRainbow', color: '#ffe0ec', check: (p) => (p.stars.shooting ?? 0) >= 3, progress: (p) => pr(p.stars.shooting ?? 0, 3) },
 ];

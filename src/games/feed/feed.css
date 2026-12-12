@@ -68,3 +68,27 @@
 .face-btn { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); color: var(--ink); }
 .face-btn small { font-size: 0.7rem; font-weight: 700; }
 .face-btn.locked { filter: grayscale(1) brightness(0.4) opacity(0.35); }
+
+/* wishes and secret pairs */
+.wish-bubble {
+  position: absolute; top: 20px; right: 16px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 12px 6px; border-radius: 22px; background: #fff; box-shadow: var(--shadow);
+  animation: wish-bob 2.4s ease-in-out infinite;
+}
+.wish-bubble::before, .wish-bubble::after { content: ''; position: absolute; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); }
+.wish-bubble::before { width: 14px; height: 14px; left: -10px; bottom: -6px; }
+.wish-bubble::after { width: 8px; height: 8px; left: -22px; bottom: -14px; }
+.wish-bubble small { font-weight: 800; font-size: 0.72rem; color: var(--ink-soft); }
+@keyframes wish-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .wish-bubble { animation: none; } }
+.feed-panel .tabs button { font-size: 0.78rem; padding: 0 4px; }
+.combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.combo-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-sm); text-align: center;
+}
+.combo-card small { font-weight: 800; font-size: 0.74rem; color: var(--ink); line-height: 1.2; }
+.combo-card.locked small { color: var(--ink-soft); }
+.combo-pair { display: inline-flex; align-items: center; gap: 2px; }
+.combo-pair b { color: #ff8fb1; }
+.combo-q { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #f3eeff; font-weight: 900; color: #a274d8; }

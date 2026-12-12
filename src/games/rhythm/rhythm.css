@@ -46,3 +46,34 @@
 .rp-rank.rank-S { color: #ffb400; text-shadow: 0 0 12px rgba(255, 210, 80, 0.7); }
 .rp-unlock { display: inline-flex; align-items: center; gap: 6px; background: #fff6d6; padding: 4px 12px; border-radius: 99px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .rp-yumori { animation: none; } }
+
+/* new songs */
+.song-snowfall .rp-stage { background: radial-gradient(circle at 50% 0, rgba(255, 255, 255, 0.7), transparent 60%), linear-gradient(180deg, #8fb8e8, #d6ecff 75%, #f4fbff); }
+.song-festival .rp-stage { background: radial-gradient(circle at 50% 0, rgba(255, 230, 160, 0.7), transparent 60%), linear-gradient(180deg, #e07a8f, #ffc6a8 70%, #fff0d6); }
+
+/* parade time */
+.parade-on .rp-stage { box-shadow: inset 0 0 0 4px #ffe27a, inset 0 0 40px rgba(255, 220, 110, 0.65); }
+.rp-parade { position: absolute; inset: 0; pointer-events: none; }
+.rp-parade-banner {
+  position: absolute; top: 104px; left: 50%; translate: -50% 0; white-space: nowrap; padding: 4px 14px; border-radius: 999px;
+  font-family: var(--display); color: #8a5a00; background: linear-gradient(90deg, #fff4b8, #ffd76a); box-shadow: var(--shadow);
+  animation: rp-banner var(--beat) ease-in-out infinite;
+}
+@keyframes rp-banner { 50% { transform: scale(1.08); } }
+.rp-marchers { position: absolute; left: 0; right: 0; bottom: 82px; height: 40px; overflow: hidden; opacity: 0.85; }
+.rp-marchers span { position: absolute; left: -40px; bottom: 0; animation: rp-march 6.6s linear infinite; }
+.rp-marchers span > * { animation: rp-hop var(--beat) ease-in-out infinite; }
+@keyframes rp-march { to { transform: translateX(calc(100vw + 80px)); } }
+@keyframes rp-hop { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-marchers span, .rp-marchers span > *, .rp-parade-banner { animation: none; }
+  .rp-marchers span { position: static; display: inline-block; }
+}
+.rp-practice-tag b { color: #7a5cc8; font-size: 0.85rem; }
+.rp-practice {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow-sm); cursor: pointer;
+}
+.rp-practice input { width: 22px; height: 22px; accent-color: #a68bff; }
+.rp-practice span { display: flex; flex-direction: column; }
+.rp-practice small { color: var(--ink-soft); font-weight: 700; }

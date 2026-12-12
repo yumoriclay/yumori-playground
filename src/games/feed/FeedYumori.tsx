@@ -5,19 +5,20 @@ import { navigate } from '../../hooks/useHashRoute';
 import GameHeader from '../../components/GameHeader';
 import Yumori, { ALL_EXPRESSIONS, type Expression } from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
-import { FOODS, type Food } from '../../data/foods';
+import { FOODS, FOOD_COMBOS, WISHES_PER_DAY, comboOf, type Food } from '../../data/foods';
+import { todayKey } from '../../services/progress';
 import type { SfxName } from '../../services/audio';
 import './feed.css';
 
-type Tab = 'treats' | 'play' | 'faces';
+type Tab = 'treats' | 'play' | 'faces' | 'combos';
 type Particle = { id: number; kind: 'heart' | 'crumb' | 'note' | 'sparkle'; x: number; y: number; c?: string };
 type Bubble = { id: number; x: number; d: number; s: number };
-type Ghost = { art: string; x: number; y: number; mode: 'drag' | 'fly'; food: Food };
+type Ghost = { art: string; x: number; y: number; mode: 'drag' | 'fly'; food: Food; id: number };
 
 const reactionFor = (food: Food): Expression => food.expression;
 
 export default function FeedYumori() {
-  const { t, sfx, update, progress, markPlayed, awardStars, pushToast, track } = useApp();
+  const { t, sfx, update, progress, markPlayed, awardStars, pushToast, track, claimReward } = useApp();
   const [tab, setTab] = useState<Tab>('treats');
   const [expr, setExpr] = useState<Expression>('idle');
   const [say, setSay] = useState<string | null>(null);
@@ -35,12 +36,39 @@ export default function FeedYumori() {
   const recentMeals = useRef<number[]>([]);
   const petAcc = useRef({ dist: 0, last: 0, x: 0, y: 0, down: false });
   const drag = useRef<{ startX: number; startY: number; moved: boolean; food: Food } | null>(null);
+  const lastFood = useRef<{ id: string; at: number } | null>(null);
+  const [wish, setWish] = useState<string | null>(null);
+  const wishesLeft = progress.feed.wishDay === todayKey() ? WISHES_PER_DAY - (progress.feed.wishToday ?? 0) : WISHES_PER_DAY;
 
   useEffect(() => markPlayed('feed'), [markPlayed]);
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
   const friendship = progress.feed.friendship;
   const level = Math.floor(friendship / 10) + 1;
+
+  // every new friendship level, Yumori gives a little present (once per level)
+  useEffect(() => {
+    if (level < 2) return;
+    const id = window.setTimeout(() => {
+      if (claimReward(`feedLevel:${level}`, 2)) {
+        sfx('tada');
+        pushToast({ kind: 'stars', text: t.feed.levelGift(level), sub: t.common.starsEarned(2), art: 'ribbon' });
+      }
+    }, 700);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level]);
+
+  // Yumori sometimes wishes for a treat (a few a day are worth a star)
+  useEffect(() => {
+    if (wish || sleeping || wishesLeft <= 0) return;
+    const id = window.setTimeout(() => {
+      const pick = FOODS[Math.floor(Math.random() * FOODS.length)].id;
+      setWish(pick);
+      sfx('twinkle');
+    }, 5000 + Math.random() * 7000);
+    return () => window.clearTimeout(id);
+  }, [wish, sleeping, wishesLeft, sfx]);
 
   const emit = useCallback((kind: Particle['kind'], n: number, spread = 70) => {
     const add: Particle[] = Array.from({ length: n }, () => ({
@@ -91,7 +119,33 @@ export default function FeedYumori() {
     void controls.start({ scale: [1, 1.1, 0.95, 1.06, 1], transition: { duration: 0.6 } });
     emit('crumb', 6, 40);
     window.setTimeout(() => emit(food.expression === 'love' ? 'heart' : 'sparkle', 5), 300);
-    react(reactionFor(food), full ? line('full') : line(food.id));
+    // secret pair? (two treats in a row, within 20 seconds)
+    const prev = lastFood.current && now - lastFood.current.at < 20000 ? lastFood.current.id : null;
+    const combo = comboOf(prev, food.id);
+    lastFood.current = combo ? null : { id: food.id, at: now };
+    const wished = wish === food.id;
+    if (wished) {
+      setWish(null);
+      window.setTimeout(() => { sfx('tada'); emit('sparkle', 8, 90); }, 250);
+      react('sparkle', t.feed.wishYes, 2600);
+      update((p) => {
+        const today = todayKey();
+        const n = p.feed.wishDay === today ? p.feed.wishToday ?? 0 : 0;
+        return { ...p, feed: { ...p.feed, wishes: (p.feed.wishes ?? 0) + 1, wishDay: today, wishToday: n + 1 } };
+      });
+      awardStars(1);
+      pushToast({ kind: 'stars', text: t.feed.wishDone, sub: t.common.starsEarned(1), art: food.id });
+    } else if (combo) {
+      window.setTimeout(() => { sfx('special'); emit('heart', 6, 80); }, 300);
+      react('love', t.feed.comboLine(t.feed.combos[combo.id]), 2800);
+      if (!(progress.feed.combos ?? []).includes(combo.id)) {
+        update((p) => ({ ...p, feed: { ...p.feed, combos: [...(p.feed.combos ?? []).filter((c) => c !== combo.id), combo.id] } }));
+        awardStars(2);
+        window.setTimeout(() => pushToast({ kind: 'info', text: t.feed.comboFound, sub: `${t.feed.combos[combo.id]} · ${t.common.starsEarned(2)}`, art: combo.art }), 600);
+      }
+    } else {
+      react(reactionFor(food), full ? line('full') : line(food.id));
+    }
     track('feed');
     update((p) => ({
       ...p,
@@ -123,7 +177,7 @@ export default function FeedYumori() {
     if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 8) d.moved = true;
     if (d.moved) {
-      setGhost({ art: d.food.id, x: e.clientX, y: e.clientY, mode: 'drag', food: d.food });
+      setGhost({ art: d.food.id, x: e.clientX, y: e.clientY, mode: 'drag', food: d.food, id: 0 });
       setOverYumori(overTarget(e.clientX, e.clientY));
     }
   };
@@ -135,7 +189,7 @@ export default function FeedYumori() {
     if (!d.moved) {
       // tap: the treat floats over to Yumori
       const r = e.currentTarget.getBoundingClientRect();
-      setGhost({ art: d.food.id, x: r.left + r.width / 2, y: r.top + r.height / 2, mode: 'fly', food: d.food });
+      setGhost({ art: d.food.id, x: r.left + r.width / 2, y: r.top + r.height / 2, mode: 'fly', food: d.food, id: pid.current++ });
       return;
     }
     if (overTarget(e.clientX, e.clientY)) {
@@ -242,6 +296,22 @@ export default function FeedYumori() {
 
   const target = ghost?.mode === 'fly' ? mouthTarget() : null;
 
+  // a tapped treat flies to Yumori and is eaten when it lands (a timer, so it
+  // never depends on an animation callback that may not fire)
+  const feedRef = useRef(feed);
+  feedRef.current = feed;
+  const flyId = ghost?.mode === 'fly' ? ghost.id : null;
+  useEffect(() => {
+    if (flyId === null || !ghost) return;
+    const food = ghost.food;
+    const id = window.setTimeout(() => {
+      setGhost((g) => (g && g.id === flyId ? null : g));
+      feedRef.current(food);
+    }, 560);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flyId]);
+
   return (
     <div className="game-screen feed-game">
       <GameHeader title={t.games.feed.name} onBack={() => navigate('/game/feed')}>
@@ -261,6 +331,15 @@ export default function FeedYumori() {
           {say && (
             <motion.div key={say} className="speech feed-speech" initial={{ opacity: 0, y: 10, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }}>
               {say}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {wish && !say && !sleeping && (
+            <motion.div key={wish} className="wish-bubble" initial={{ opacity: 0, scale: 0.5, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.6 }} aria-live="polite">
+              <ArtIcon id={wish} size={40} />
+              <small>{t.feed.wishAsk}</small>
             </motion.div>
           )}
         </AnimatePresence>
@@ -333,9 +412,15 @@ export default function FeedYumori() {
 
       <div className="feed-panel">
         <div className="tabs" role="tablist">
-          {(['treats', 'play', 'faces'] as Tab[]).map((k) => (
+          {(['treats', 'play', 'faces', 'combos'] as Tab[]).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); sfx('tap'); }}>
-              {k === 'treats' ? t.feed.treats : k === 'play' ? t.feed.play : `${t.feed.collection} ${progress.feed.expressions.length}/${ALL_EXPRESSIONS.length}`}
+              {k === 'treats'
+                ? t.feed.treats
+                : k === 'play'
+                  ? t.feed.play
+                  : k === 'faces'
+                    ? `${t.feed.collection} ${progress.feed.expressions.length}/${ALL_EXPRESSIONS.length}`
+                    : `${t.feed.combosTab} ${(progress.feed.combos ?? []).length}/${FOOD_COMBOS.length}`}
             </button>
           ))}
         </div>
@@ -373,6 +458,28 @@ export default function FeedYumori() {
           </div>
         )}
 
+        {tab === 'combos' && (
+          <>
+            <p className="hint-text small">{t.feed.combosHint}</p>
+            <div className="combo-grid">
+              {FOOD_COMBOS.map((c) => {
+                const got = (progress.feed.combos ?? []).includes(c.id);
+                return (
+                  <div key={c.id} className={`combo-card ${got ? '' : 'locked'}`}>
+                    <span className="combo-pair">
+                      <ArtIcon id={c.a} size={30} />
+                      <b>+</b>
+                      {got ? <ArtIcon id={c.b} size={30} /> : <span className="combo-q">?</span>}
+                    </span>
+                    <small>{got ? t.feed.combos[c.id] : t.feed.comboSecret}</small>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="hint-text small">{t.feed.wishStatus(progress.feed.wishes ?? 0, Math.max(0, wishesLeft))}</p>
+          </>
+        )}
+
         {tab === 'faces' && (
           <div className="face-grid">
             {ALL_EXPRESSIONS.map((e) => {
@@ -397,16 +504,10 @@ export default function FeedYumori() {
       {ghost && (
         <motion.div
           className={`food-ghost ${overYumori ? 'over' : ''}`}
-          initial={false}
+          key={ghost.mode === 'fly' ? `fly${ghost.id}` : 'drag'}
+          initial={{ left: ghost.x, top: ghost.y, scale: 1 }}
           animate={ghost.mode === 'fly' && target ? { left: [ghost.x, target.x], top: [ghost.y, target.y - 60, target.y], scale: [1, 1.2, 0.4] } : { left: ghost.x, top: ghost.y }}
           transition={ghost.mode === 'fly' ? { duration: 0.55, ease: 'easeInOut' } : { duration: 0 }}
-          onAnimationComplete={() => {
-            if (ghost.mode === 'fly') {
-              const f = ghost.food;
-              setGhost(null);
-              feed(f);
-            }
-          }}
           style={{ left: ghost.x, top: ghost.y }}
         >
           <ArtIcon id={ghost.art} size={64} />

@@ -6,7 +6,7 @@
 export type RhythmLevel = 'easy' | 'normal' | 'hard';
 
 export interface Song {
-  id: 'march' | 'lullaby' | 'parade';
+  id: 'march' | 'lullaby' | 'parade' | 'snowfall' | 'festival';
   bpm: number;
   art: string;
   /** collectible instrument earned by clearing it */
@@ -33,6 +33,10 @@ export interface MelodyNote {
 }
 
 const C = [48, 60, 64, 67], Am = [45, 57, 60, 64], F = [41, 57, 60, 65], G = [43, 55, 59, 62], Dm = [50, 57, 62, 65], Em = [40, 55, 59, 64], D = [50, 57, 62, 66];
+const Bb = [46, 58, 62, 65], Gm = [43, 55, 58, 62], E = [40, 56, 59, 64];
+
+/** the first three songs (the Rhythm Master badge) */
+export const FIRST_SONGS = ['march', 'lullaby', 'parade'];
 
 export const SONGS: Song[] = [
   {
@@ -82,6 +86,38 @@ export const SONGS: Song[] = [
     ],
     bass: [43, 50, 43, 43, 40, 50, 43, 43, 43, 50, 43, 40, 48, 50, 50, 43],
     chord: [G, D, G, G, Em, D, G, G, G, D, G, Em, C, D, D, G],
+  },
+  {
+    id: 'snowfall',
+    bpm: 92,
+    art: 'windChime',
+    instrument: 'windChime',
+    color: '#d6f0ff',
+    drums: 'soft',
+    melody: [
+      'F5 . A5 . C6 - A5 .', 'D5 . F5 . A5 - - .', 'A#5 . A5 . G5 . F5 .', 'G5 - - - . . . .',
+      'A5 . C6 . F6 - C6 .', 'D6 . C6 . A5 - - .', 'G5 . A#5 . A5 . G5 .', 'F5 - - - . . . .',
+      'D6 . C6 . A#5 . A5 .', 'C6 - A5 . F5 - - .', 'G5 . A5 . A#5 . D6 .', 'C6 - - - . . . .',
+      'A5 . C6 . F6 . E6 .', 'D6 - C6 . A5 . F5 .', 'G5 . A5 . G5 . E5 .', 'F5 - - - . . . .',
+    ],
+    bass: [41, 50, 46, 48, 41, 50, 43, 41, 46, 41, 43, 48, 41, 50, 48, 41],
+    chord: [F, Dm, Bb, C, F, Dm, Gm, F, Bb, F, Gm, C, F, Dm, C, F],
+  },
+  {
+    id: 'festival',
+    bpm: 132,
+    art: 'balloon',
+    instrument: 'balloon',
+    color: '#ffe3d6',
+    drums: 'bouncy',
+    melody: [
+      'A5 . C6 A5 E5 . A5 .', 'F5 . A5 . C6 . A5 .', 'G5 B5 D6 . B5 . G5 .', 'E5 . G5 . C6 - - .',
+      'A5 C6 E6 . D6 C6 A5 .', 'C6 . A5 . F5 . A5 .', 'B5 . D6 . G5 A5 B5 .', 'A5 - - . E5 . A5 .',
+      'F5 A5 C6 . A5 . C6 .', 'E6 . D6 C6 G5 . C6 .', 'D6 . F6 . E6 D6 A5 .', 'G#5 . B5 . E6 - - .',
+      'A5 C6 E6 . A6 . E6 .', 'F6 . E6 . C6 . A5 .', 'B5 . D6 . G6 . B5 .', 'A5 - - . . . . .',
+    ],
+    bass: [45, 41, 43, 48, 45, 41, 43, 45, 41, 48, 50, 40, 45, 41, 43, 45],
+    chord: [Am, F, G, C, Am, F, G, Am, F, C, Dm, E, Am, F, G, Am],
   },
 ];
 

@@ -84,7 +84,14 @@ export interface Progress {
     twilight: Record<string, number>;
     shooting: number;
   };
-  feed: { fed: number; foodsTried: string[]; expressions: string[]; pets: number; naps: number; friendship: number };
+  feed: {
+    fed: number; foodsTried: string[]; expressions: string[]; pets: number; naps: number; friendship: number;
+    /** secret food pairs discovered */
+    combos: string[];
+    wishes: number;
+    wishDay: string;
+    wishToday: number;
+  };
   garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null };
   messages: { seen: number[]; favorites: number[] };
   daily: {
@@ -104,7 +111,7 @@ export interface Progress {
   room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
   stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[] };
   seek: { cleared: Record<string, number>; found: string[]; yumoriFound: number; bestTime: Record<string, number> };
-  rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number };
+  rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number; parades: number };
   /** exclusive items from packaging codes and seasonal events */
   extras: {
     /** unlocked item keys such as 'dress:bunnyEars', 'cake:mochi', 'basket:royal', 'theme:snowy' */
@@ -146,7 +153,7 @@ export const defaultProgress = (): Progress => ({
   played: [],
   memory: { wins: 0, best: {}, deck: 'sweet', bestCombo: 0, golden: 0, dailyDone: 0 },
   stars: { scenes: {}, bestTime: {}, twilight: {}, shooting: 0 },
-  feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0 },
+  feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0, combos: [], wishes: 0, wishDay: '', wishToday: 0 },
   garden: { saves: 0, maxItems: 0, gardens: [], draft: null },
   messages: { seen: [], favorites: [] },
   daily: { lastGift: null, missionDate: null, missionProgress: {}, missionClaimed: [], bonusClaimed: false, gamesToday: [], visitDays: 0, lastVisit: null },
@@ -157,7 +164,7 @@ export const defaultProgress = (): Progress => ({
   room: { owned: [], themes: ['peach'], rooms: [], saves: 0, maxItems: 0, draft: null },
   stack: { best: 0, bestStreak: 0, plays: 0, design: 'strawberry', challenges: [] },
   seek: { cleared: {}, found: [], yumoriFound: 0, bestTime: {} },
-  rhythm: { best: {}, cleared: [], fullCombos: 0 },
+  rhythm: { best: {}, cleared: [], fullCombos: 0, parades: 0 },
   extras: { items: [], packs: {}, codes: {}, events: {} },
 });
 
