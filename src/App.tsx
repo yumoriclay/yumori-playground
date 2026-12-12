@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { useHashRoute } from './hooks/useHashRoute';
+import { navigate, useHashRoute } from './hooks/useHashRoute';
 import { useOnline } from './hooks/useOnline';
 import { useApp } from './context/AppContext';
 import TopBar from './components/TopBar';
@@ -22,7 +22,6 @@ import { gameById } from './data/games';
 
 const MemoryGame = lazy(() => import('./games/memory/MemoryGame'));
 const FindStars = lazy(() => import('./games/stars/FindStars'));
-const FeedYumori = lazy(() => import('./games/feed/FeedYumori'));
 const Garden = lazy(() => import('./games/garden/Garden'));
 const PuzzleHouse = lazy(() => import('./games/puzzle/PuzzleHouse'));
 const StarryCatcher = lazy(() => import('./games/catcher/StarryCatcher'));
@@ -33,6 +32,7 @@ const SweetStack = lazy(() => import('./games/stack/SweetStack'));
 const WhereIsYumori = lazy(() => import('./games/seek/WhereIsYumori'));
 const RhythmParade = lazy(() => import('./games/rhythm/RhythmParade'));
 const Redeem = lazy(() => import('./pages/Redeem'));
+const PetHome = lazy(() => import('./games/pet/PetHome'));
 
 function Loading() {
   const { t } = useApp();
@@ -53,27 +53,35 @@ const PAGES: Record<string, ComponentType> = {
   '/redeem': Redeem,
   '/play/memory': MemoryGame,
   '/play/stars': FindStars,
-  '/play/feed': FeedYumori,
+  '/pet': PetHome,
+  '/cafe': Cafe,
   '/play/garden': Garden,
   '/play/puzzle': PuzzleHouse,
   '/play/catcher': StarryCatcher,
   '/play/dress': DressUp,
-  '/play/cafe': Cafe,
   '/play/room': MyRoom,
   '/play/stack': SweetStack,
   '/play/seek': WhereIsYumori,
   '/play/rhythm': RhythmParade,
 };
 
+/** old links (QR cards, bookmarks) to the two core games still work */
+const ALIASES: Record<string, string> = { '/play/feed': '/pet', '/play/cafe': '/cafe', '/game/feed': '/pet', '/game/cafe': '/cafe' };
+
 export default function App() {
-  const route = useHashRoute();
+  const rawRoute = useHashRoute();
+  const route = ALIASES[rawRoute] ?? rawRoute;
   const online = useOnline();
   const { t } = useApp();
-  const inGame = route.startsWith('/play/');
+  const inGame = route.startsWith('/play/') || route === '/pet' || route === '/cafe';
   const season = activeEvents()[0];
   const detail = route.startsWith('/game/') && gameById(route.slice(6)) ? route.slice(6) : null;
   const Page = detail ? GameDetail : PAGES[route] ?? Home;
   const navRoute = detail ? '/explore' : route === '/redeem' ? '/' : PAGES[route] ? route : '/';
+
+  useEffect(() => {
+    if (ALIASES[rawRoute]) navigate(ALIASES[rawRoute], true);
+  }, [rawRoute]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });

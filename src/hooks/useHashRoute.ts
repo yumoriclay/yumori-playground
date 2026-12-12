@@ -23,7 +23,13 @@ export function getQuery(name: string): string | null {
   return new URLSearchParams(q).get(name);
 }
 
-export function navigate(path: string) {
+export function navigate(path: string, replace = false) {
   if (parse() === path) return;
+  if (replace) {
+    // swap the address without adding a history step (used for old links)
+    history.replaceState(history.state, '', `#${path}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    return;
+  }
   window.location.hash = path;
 }

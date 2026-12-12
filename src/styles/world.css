@@ -106,3 +106,28 @@
 @media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
 .page-error { text-align: center; padding-top: 60px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .page-error-face { font-size: 2rem; margin: 0; color: var(--ink-soft); }
+
+/* ---------- core experiences: Yumori's Home + Café ---------- */
+.core-cards { display: grid; gap: 12px; margin: 14px 0 6px; }
+.core-card {
+  position: relative; display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 10px; text-align: left;
+  padding: 12px 14px 12px 8px; border-radius: 28px; border: 3px solid #fff; box-shadow: var(--shadow); overflow: hidden;
+}
+.core-pet { background: linear-gradient(135deg, #ffe8f1, #ffd9e8 55%, #fff1d9); }
+.core-cafe { background: linear-gradient(135deg, #fff1dc, #ffe3c9 55%, #ffe0ec); }
+.core-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 14px 14px, rgba(255,255,255,.6) 2px, transparent 2.6px) 0 0 / 28px 28px; pointer-events: none; opacity: 0.6; }
+.core-art { position: relative; height: 104px; display: grid; place-items: end center; z-index: 1; }
+.core-yumori { position: relative; z-index: 2; line-height: 0; }
+.core-deco { position: absolute; line-height: 0; }
+.core-deco.a { left: -4px; bottom: 0; opacity: 0.9; }
+.core-deco.b { right: 0; top: 6px; animation: core-bob 2.6s ease-in-out infinite; }
+@keyframes core-bob { 50% { transform: translateY(-5px) rotate(6deg); } }
+.core-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.core-text small { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; color: var(--ink-soft); }
+.core-text strong { font-family: var(--display); font-weight: 600; font-size: 1.22rem; line-height: 1.15; }
+.core-text > span { font-size: 0.86rem; font-weight: 700; color: var(--ink-soft); line-height: 1.3; }
+.core-chip { align-self: flex-start; margin-top: 4px; font-style: normal; font-weight: 900; font-size: 0.78rem; background: #fff; border-radius: 99px; padding: 4px 10px; box-shadow: var(--shadow-sm); color: var(--ink); }
+.minigame-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+.minigame-head small { color: var(--ink-soft); font-weight: 700; }
+@media (min-width: 640px) { .core-cards { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .core-deco.b { animation: none; } }

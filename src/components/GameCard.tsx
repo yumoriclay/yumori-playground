@@ -59,7 +59,7 @@ export default function GameCard({ game, compact, index = 0 }: { game: GameInfo;
       style={{ background: game.bg }}
       onClick={() => {
         sfx('pop');
-        navigate(compact ? game.path : `/game/${game.id}`);
+        navigate(compact || game.core ? game.path : `/game/${game.id}`);
       }}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}

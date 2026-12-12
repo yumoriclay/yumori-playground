@@ -4,7 +4,8 @@ import { useApp } from '../context/AppContext';
 import LivingYumori from '../components/living/LivingYumori';
 import DailyMissions from '../components/DailyMissions';
 import { ArtIcon } from '../assets/art/art';
-import { GAMES } from '../data/games';
+import { MINIGAMES } from '../data/games';
+import CoreCards from '../components/CoreCards';
 import GameCard from '../components/GameCard';
 import { MESSAGES, messageOfTheDay } from '../data/messages';
 import { navigate } from '../hooks/useHashRoute';
@@ -62,6 +63,8 @@ export default function Home() {
         </div>
         <p className="hint-text">{t.living.holdHint}</p>
       </section>
+
+      <CoreCards />
 
       <div className="stat-row">
         <button className="stat-chip" onClick={() => navigate('/collection')}>
@@ -124,11 +127,11 @@ export default function Home() {
 
       <section>
         <div className="section-head">
-          <h2>{t.home.letsPlay}</h2>
+          <h2>{t.core.minigames}</h2>
           <button className="link-btn" onClick={() => navigate('/explore')}>{t.home.allGames} ▸</button>
         </div>
         <div className="carousel">
-          {GAMES.map((g, i) => (
+          {MINIGAMES.map((g, i) => (
             <GameCard key={g.id} game={g} compact index={i} />
           ))}
         </div>

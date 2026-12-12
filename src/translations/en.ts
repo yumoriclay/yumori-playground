@@ -1,4 +1,5 @@
 import worldEn from './world.en';
+import petEn from './pet.en';
 
 const base = {
   langName: 'English',
@@ -378,7 +379,7 @@ const base = {
   },
 };
 
-const en = { ...base, ...worldEn, badges: { ...base.badges, ...worldEn.newBadges } };
+const en = { ...base, ...worldEn, ...petEn, badges: { ...base.badges, ...worldEn.newBadges } };
 
 export type BaseTranslation = typeof base;
 export type Translation = typeof en;

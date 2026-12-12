@@ -44,7 +44,8 @@ export type SfxName =
 
 export type VoiceName =
   | 'hello' | 'happy' | 'laugh' | 'curious' | 'shy' | 'surprise' | 'excited' | 'dizzy' | 'faint'
-  | 'snore' | 'yawn' | 'stretch' | 'recover' | 'hum' | 'jump' | 'love' | 'yum';
+  | 'snore' | 'yawn' | 'stretch' | 'recover' | 'hum' | 'jump' | 'love' | 'yum'
+  | 'sneeze' | 'sad' | 'grumpy' | 'hungry' | 'gulp' | 'giggleSleep';
 
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // midi -> Hz
@@ -623,6 +624,30 @@ class AudioEngine {
         break;
       case 'jump':
         this.osc(f(190), t, 0.18, 'sine', 0.28, out, 0.005, 0.1, f(640));
+        break;
+      case 'sneeze':
+        // "a… a… choo!" — two rising breaths, then a quick bright pop
+        this.vox(t, [f(620), f(700)], 0.16, 'a', 0.1, out);
+        this.vox(t + 0.26, [f(680), f(800)], 0.18, 'a', 0.12, out);
+        this.vox(t + 0.6, [f(1100), f(720)], 0.12, ['i', 'u'], 0.22, out);
+        this.osc(f(900), t + 0.6, 0.08, 'sine', 0.12, out, 0.002, 0.05, f(400));
+        break;
+      case 'sad':
+        this.vox(t, [f(620), f(520), f(470)], 0.5, 'u', 0.12, out, 0.015, 5);
+        break;
+      case 'grumpy':
+        this.vox(t, [f(420), f(380)], 0.18, ['u', 'o'], 0.15, out);
+        this.vox(t + 0.22, [f(440), f(360)], 0.14, 'u', 0.12, out);
+        break;
+      case 'hungry':
+        this.vox(t, [f(560), f(640), f(520)], 0.32, ['u', 'a'], 0.13, out, 0.012);
+        this.osc(f(110), t + 0.38, 0.32, 'triangle', 0.08, out, 0.03, 0.12, f(80));
+        break;
+      case 'gulp':
+        this.osc(f(520), t, 0.12, 'sine', 0.2, out, 0.004, 0.06, f(240));
+        break;
+      case 'giggleSleep':
+        [0, 1].forEach((i) => this.vox(t + i * 0.12, [f(760), f(700)], 0.08, 'e', 0.08, out, 0.01));
         break;
     }
   }

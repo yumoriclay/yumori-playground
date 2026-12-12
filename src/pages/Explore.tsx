@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { CATEGORIES, GAMES, type CategoryId } from '../data/games';
+import { CATEGORIES, MINIGAMES, type CategoryId } from '../data/games';
+import CoreCards from '../components/CoreCards';
 import { LOCATIONS, locationUnlocked, worldLevel, type LocationId } from '../data/world';
 import GameCard from '../components/GameCard';
 import Yumori from '../components/Yumori';
@@ -16,7 +17,7 @@ export default function Explore() {
   const [loc, setLoc] = useState<LocationId | null>(null);
   const lvl = worldLevel(progress.totalStarsEarned);
 
-  const games = useMemo(() => GAMES.filter((g) => (!cat || g.category === cat) && (!loc || g.location === loc)), [cat, loc]);
+  const games = useMemo(() => MINIGAMES.filter((g) => (!cat || g.category === cat) && (!loc || g.location === loc)), [cat, loc]);
 
   const visit = (id: LocationId) => {
     const open = locationUnlocked(progress, id);
@@ -92,11 +93,18 @@ export default function Explore() {
         </AnimatePresence>
       </section>
 
+      <CoreCards />
+
+      <div className="section-head minigame-head">
+        <h2>{t.core.minigames}</h2>
+        <small>{t.core.minigamesHint}</small>
+      </div>
+
       <div className="chip-row" role="tablist" aria-label={t.hub.categoriesLabel}>
         <button role="tab" aria-selected={!cat} className={`chip ${!cat ? 'on' : ''}`} onClick={() => { sfx('switch'); setCat(null); }}>
           {t.hub.all}
         </button>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => MINIGAMES.some((g) => g.category === c.id)).map((c) => (
           <button key={c.id} role="tab" aria-selected={cat === c.id} className={`chip ${cat === c.id ? 'on' : ''}`} onClick={() => { sfx('switch'); setCat(cat === c.id ? null : c.id); }}>
             <ArtIcon id={c.art} size={20} /> {t.hub.categories[c.id]}
           </button>

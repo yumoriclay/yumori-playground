@@ -338,7 +338,7 @@ export default function Cafe() {
 
   return (
     <div className="game-screen cafe-menu-screen">
-      <GameHeader title={t.games.cafe.name} onBack={() => navigate('/game/cafe')} />
+      <GameHeader title={t.games.cafe.name} onBack={() => navigate('/')} />
       <CafeScene cafeStars={c.cafeStars}>
         <motion.div className="cafe-host" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           <Yumori expression="happy" size={110} wave over={<g transform="translate(100 -4)"><path d="M-30 8 C -54 8 -54 -34 -26 -28 C -26 -52 6 -56 10 -38 C 30 -54 56 -30 34 -6 L30 8Z" fill="#fff" stroke="#6b4a5a" strokeWidth={3.5} /><rect x={-30} y={6} width={60} height={20} rx={6} fill="#fff6e9" stroke="#6b4a5a" strokeWidth={3.5} /></g>} />

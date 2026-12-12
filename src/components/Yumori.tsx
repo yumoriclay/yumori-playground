@@ -30,7 +30,13 @@ export type Expression =
   | 'fainted'
   | 'laugh'
   | 'yawn'
-  | 'asleep';
+  | 'asleep'
+  // virtual-pet moods
+  | 'hungry'
+  | 'sad'
+  | 'grumpy'
+  | 'sneeze'
+  | 'chew';
 
 export const ALL_EXPRESSIONS: Expression[] = [
   'idle', 'happy', 'love', 'yum', 'surprised', 'sleepy',
@@ -72,6 +78,7 @@ function Eyes({ e }: { e: Expression }) {
       );
     case 'giggle':
     case 'sour':
+    case 'sneeze':
       return (
         <g fill="none" {...stroke} strokeWidth={5}>
           <path d={`M${L - 9} ${Y - 7} L${L + 7} ${Y} L${L - 9} ${Y + 7}`} />
@@ -86,6 +93,58 @@ function Eyes({ e }: { e: Expression }) {
         <g fill="none" {...stroke} strokeWidth={5}>
           <path d={`M${L - 10} ${Y} Q${L} ${Y + 8} ${L + 10} ${Y}`} />
           <path d={`M${R - 10} ${Y} Q${R} ${Y + 8} ${R + 10} ${Y}`} />
+        </g>
+      );
+    case 'chew':
+      return (
+        <g fill="none" {...stroke} strokeWidth={5}>
+          <path d={`M${L - 10} ${Y + 2} Q${L} ${Y - 7} ${L + 10} ${Y + 2}`} />
+          <path d={`M${R - 10} ${Y + 2} Q${R} ${Y - 7} ${R + 10} ${Y + 2}`} />
+        </g>
+      );
+    case 'hungry':
+      return (
+        <g className="yu-blink">
+          {[L, R].map((x) => (
+            <g key={x}>
+              <ellipse cx={x} cy={Y} rx={10} ry={13} fill={O} />
+              <circle cx={x + 2} cy={Y - 7} r={4.6} fill="#fff" />
+              <circle cx={x - 3} cy={Y + 5} r={2} fill="#fff" />
+            </g>
+          ))}
+        </g>
+      );
+    case 'sad':
+      return (
+        <g>
+          <g fill="none" {...stroke} strokeWidth={3.5}>
+            <path d={`M${L - 12} ${Y - 14} L${L + 8} ${Y - 19}`} />
+            <path d={`M${R + 12} ${Y - 14} L${R - 8} ${Y - 19}`} />
+          </g>
+          <g className="yu-blink">
+            {[L, R].map((x) => (
+              <g key={x}>
+                <ellipse cx={x} cy={Y + 2} rx={8} ry={10} fill={O} />
+                <circle cx={x + 2} cy={Y - 2} r={3.4} fill="#fff" />
+              </g>
+            ))}
+          </g>
+          <path d={`M${R + 8} ${Y + 10} C ${R + 4} ${Y + 18} ${R + 6} ${Y + 22} ${R + 10} ${Y + 22} C ${R + 14} ${Y + 22} ${R + 14} ${Y + 16} ${R + 8} ${Y + 10}Z`} fill="#9ee3f0" {...stroke} strokeWidth={2} />
+        </g>
+      );
+    case 'grumpy':
+      return (
+        <g>
+          <g fill="none" {...stroke} strokeWidth={4}>
+            <path d={`M${L - 12} ${Y - 16} L${L + 9} ${Y - 10}`} />
+            <path d={`M${R + 12} ${Y - 16} L${R - 9} ${Y - 10}`} />
+          </g>
+          {[L, R].map((x) => (
+            <g key={x}>
+              <path d={`M${x - 9} ${Y - 2} H${x + 9} A9 9 0 0 1 ${x - 9} ${Y - 2}Z`} fill={O} />
+              <circle cx={x + 3} cy={Y + 2} r={2.2} fill="#fff" />
+            </g>
+          ))}
         </g>
       );
     case 'laugh':
@@ -232,7 +291,26 @@ function Mouth({ e }: { e: Expression }) {
         </g>
       );
     case 'yawn':
+    case 'sneeze':
       return <ellipse cx={100} cy={Y + 5} rx={9} ry={12} fill="#ff8aa6" {...stroke} strokeWidth={3.5} />;
+    case 'hungry':
+      return (
+        <g>
+          <ellipse cx={100} cy={Y + 3} rx={7} ry={6} fill="#ff8aa6" {...stroke} strokeWidth={3} />
+          <path d="M106 166 C 104 172 105 176 108 176 C 111 176 111 172 108 166Z" fill="#bfefff" {...stroke} strokeWidth={2} />
+        </g>
+      );
+    case 'sad':
+      return <path d={`M90 ${Y + 6} Q100 ${Y - 3} 110 ${Y + 6}`} fill="none" {...stroke} strokeWidth={3.5} />;
+    case 'grumpy':
+      return <path d={`M92 ${Y + 5} Q100 ${Y} 108 ${Y + 5}`} fill="none" {...stroke} strokeWidth={3.5} />;
+    case 'chew':
+      return (
+        <g {...stroke} strokeWidth={3}>
+          <path d={`M88 ${Y} Q94 ${Y + 6} 100 ${Y} Q106 ${Y + 6} 112 ${Y}`} fill="none" />
+          <ellipse cx={128} cy={Y - 2} rx={11} ry={9} fill="#ffd9c4" stroke="none" opacity={0.85} />
+        </g>
+      );
     case 'dizzy':
       return <path d={`M88 ${Y + 2} q6 -6 12 0 t12 0`} fill="none" {...stroke} strokeWidth={3.5} />;
     case 'fainted':
