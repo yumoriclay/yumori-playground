@@ -49,3 +49,66 @@ export const THEMES = [
 
 /** creative milestones: one-time star gifts for big rooms */
 export const ROOM_MILESTONES = [5, 12, 20];
+
+/** things that light up when the lights are off (glow radius) */
+export const GLOWS: Record<string, number> = { lamp: 70, floorLamp: 90, paperLantern: 70, fairyLights: 90, fireplace: 110, starJar: 55, window: 50 };
+
+/** what Yumori does when visiting each piece of furniture */
+export const ACTIVITIES: Record<string, { act: string; mood: string; sfx: string; bubble: string }> = {
+  bed: { act: 'nap', mood: 'asleep', sfx: 'bubble', bubble: '💤' },
+  sofa: { act: 'relax', mood: 'cozy', sfx: 'pop', bubble: '☁' },
+  armchair: { act: 'relax', mood: 'cozy', sfx: 'pop', bubble: '☁' },
+  chair: { act: 'sit', mood: 'happy', sfx: 'pop', bubble: '♪' },
+  cushion: { act: 'relax', mood: 'cozy', sfx: 'pop', bubble: '☁' },
+  rugRound: { act: 'roll', mood: 'giggle', sfx: 'pop', bubble: '✿' },
+  rugRect: { act: 'roll', mood: 'giggle', sfx: 'pop', bubble: '✿' },
+  bookshelf: { act: 'read', mood: 'curious', sfx: 'rustle', bubble: '📖' },
+  desk: { act: 'draw', mood: 'curious', sfx: 'rustle', bubble: '✏' },
+  table: { act: 'snack', mood: 'yum', sfx: 'munch', bubble: '🍓' },
+  teacup: { act: 'tea', mood: 'yum', sfx: 'slurp', bubble: '🍵' },
+  cupcake: { act: 'snack', mood: 'yum', sfx: 'munch', bubble: '🧁' },
+  drum: { act: 'music', mood: 'excited', sfx: 'perfect', bubble: '♫' },
+  teddy: { act: 'hug', mood: 'love', sfx: 'happy', bubble: '♥' },
+  bunny: { act: 'hug', mood: 'love', sfx: 'happy', bubble: '♥' },
+  yumoriMini: { act: 'hug', mood: 'love', sfx: 'happy', bubble: '♥' },
+  toyBox: { act: 'play', mood: 'giggle', sfx: 'bubble', bubble: '★' },
+  balloon: { act: 'play', mood: 'giggle', sfx: 'bubble', bubble: '★' },
+  plantPot: { act: 'water', mood: 'happy', sfx: 'water', bubble: '💧' },
+  tulip: { act: 'water', mood: 'happy', sfx: 'water', bubble: '💧' },
+  cactus: { act: 'water', mood: 'surprised', sfx: 'water', bubble: '💧' },
+  sunflower: { act: 'water', mood: 'happy', sfx: 'water', bubble: '💧' },
+  fireplace: { act: 'warm', mood: 'cozy', sfx: 'sizzle', bubble: '🔥' },
+  window: { act: 'look', mood: 'curious', sfx: 'twinkle', bubble: '☆' },
+  mirror: { act: 'mirror', mood: 'wink', sfx: 'twinkle', bubble: '✨' },
+  clock: { act: 'look', mood: 'curious', sfx: 'tap', bubble: '⏰' },
+  starJar: { act: 'wish', mood: 'sparkle', sfx: 'sparkle', bubble: '✦' },
+  lamp: { act: 'lights', mood: 'surprised', sfx: 'switch', bubble: '💡' },
+  floorLamp: { act: 'lights', mood: 'surprised', sfx: 'switch', bubble: '💡' },
+};
+export const ALL_ACTS = [...new Set(Object.values(ACTIVITIES).map((a) => a.act))];
+
+/** daily room request: three needs, seeded by date */
+export interface RoomNeed { kind: 'cat' | 'item'; key: string; n: number }
+const POOL: RoomNeed[] = [
+  { kind: 'cat', key: 'plants', n: 2 }, { kind: 'cat', key: 'lights', n: 2 }, { kind: 'cat', key: 'toys', n: 3 }, { kind: 'cat', key: 'wall', n: 2 },
+  { kind: 'cat', key: 'rugs', n: 1 }, { kind: 'item', key: 'bed', n: 1 }, { kind: 'item', key: 'sofa', n: 1 }, { kind: 'item', key: 'window', n: 1 },
+  { kind: 'item', key: 'teddy', n: 1 }, { kind: 'item', key: 'table', n: 1 }, { kind: 'item', key: 'lamp', n: 1 }, { kind: 'cat', key: 'furniture', n: 3 },
+];
+export function roomWishFor(day: string): RoomNeed[] {
+  let h = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11);
+  const pool = POOL.slice();
+  const out: RoomNeed[] = [];
+  while (out.length < 3 && pool.length) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const need = pool.splice(h % pool.length, 1)[0];
+    const cat = need.kind === 'item' ? ROOM_CATS.find((c) => c.items.some((i) => i.id === need.key))!.id : need.key;
+    // keep it varied: no two needs from the same shelf
+    if (out.some((o) => (o.kind === 'item' ? ROOM_CATS.find((c) => c.items.some((i) => i.id === o.key))!.id : o.key) === cat)) continue;
+    out.push(need);
+  }
+  return out;
+}
+export const roomNeedCount = (n: RoomNeed, items: { type: string }[]) =>
+  n.kind === 'item' ? items.filter((i) => i.type === n.key).length : items.filter((i) => ROOM_CATS.find((c) => c.id === n.key)!.items.some((x) => x.id === i.type)).length;
+export const roomNeedIcon = (n: RoomNeed) => (n.kind === 'item' ? n.key : ROOM_CATS.find((c) => c.id === n.key)!.items[0].id);
+export const roomWishMet = (w: RoomNeed[], items: { type: string }[]) => w.every((n) => roomNeedCount(n, items) >= n.n);

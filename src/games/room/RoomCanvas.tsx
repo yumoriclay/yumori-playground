@@ -1,11 +1,12 @@
 import { forwardRef, memo, type PointerEvent as RPE } from 'react';
 import { Art } from '../../assets/art/art';
 import type { GardenItem } from '../../services/progress';
-import { FLOOR_Y, RH, RW, THEMES } from './roomData';
+import { FLOOR_Y, GLOWS, RH, RW, THEMES } from './roomData';
 
 interface Props {
   items: GardenItem[];
   theme: string;
+  night?: boolean;
   selected?: string | null;
   idPrefix?: string;
   className?: string;
@@ -15,7 +16,7 @@ interface Props {
   onUp?: (e: RPE<SVGSVGElement>) => void;
 }
 
-const RoomCanvas = forwardRef<SVGSVGElement, Props>(function RoomCanvas({ items, theme, selected, idPrefix = 'r', className = '', onItemDown, onBgDown, onMove, onUp }, ref) {
+const RoomCanvas = forwardRef<SVGSVGElement, Props>(function RoomCanvas({ items, theme, night, selected, idPrefix = 'r', className = '', onItemDown, onBgDown, onMove, onUp }, ref) {
   const th = THEMES.find((x) => x.id === theme) ?? THEMES[0];
   const pid = `${idPrefix}-wallpat`;
   return (
@@ -26,6 +27,11 @@ const RoomCanvas = forwardRef<SVGSVGElement, Props>(function RoomCanvas({ items,
           <circle cx="9" cy="9" r="2.4" fill={th.wall2} />
           <circle cx="27" cy="27" r="2.4" fill={th.wall2} />
         </pattern>
+        <radialGradient id={`${idPrefix}-glow`}>
+          <stop offset="0" stopColor="#fff2b0" stopOpacity="0.9" />
+          <stop offset="0.45" stopColor="#ffd98a" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <rect width={RW} height={FLOOR_Y} fill={`url(#${pid})`} />
       <rect y={FLOOR_Y - 10} width={RW} height={12} fill={th.wall2} />
@@ -49,6 +55,14 @@ const RoomCanvas = forwardRef<SVGSVGElement, Props>(function RoomCanvas({ items,
           {onItemDown && <circle r={Math.max(24, 40 * it.s)} fill="transparent" />}
         </g>
       ))}
+      {night && (
+        <g pointerEvents="none" className="room-night">
+          <rect width={RW} height={RH} fill="#241a4f" opacity={0.5} />
+          {items.filter((it) => GLOWS[it.type]).map((it) => (
+            <circle key={`glow-${it.uid}`} className="room-glow" cx={it.x} cy={it.y - 10 * it.s} r={GLOWS[it.type] * it.s} fill={`url(#${idPrefix}-glow)`} style={{ mixBlendMode: 'screen' }} />
+          ))}
+        </g>
+      )}
     </svg>
   );
 });

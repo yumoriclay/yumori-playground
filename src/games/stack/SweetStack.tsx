@@ -10,6 +10,9 @@ import './stack.css';
 import { DESIGNS, CakePreview } from './designs';
 import { hasExtra } from '../../data/specials';
 import { openSpecial, SpecialTag } from '../../components/SpecialLock';
+import Celebration from '../../components/Celebration';
+import { ArtIcon } from '../../assets/art/art';
+import { todayKey } from '../../services/progress';
 export { DESIGNS, CakePreview };
 
 
@@ -18,7 +21,22 @@ export const CHALLENGES = [
   { id: 'tiny', goal: 10, width: 0.36, speed: 1, needBest: 8 },
   { id: 'speedy', goal: 12, width: 0.6, speed: 1.6, needBest: 0 },
   { id: 'perfect5', goal: 5, width: 0.6, speed: 1.1, needBest: 0 },
+  { id: 'windy', goal: 12, width: 0.6, speed: 1.05, needBest: 0 },
+  { id: 'tower25', goal: 25, width: 0.62, speed: 1, needBest: 0 },
 ] as const;
+
+/** the sky changes as the tower climbs */
+export const ZONES = [
+  { id: 'kitchen', at: 0 },
+  { id: 'clouds', at: 12 },
+  { id: 'sunset', at: 25 },
+  { id: 'space', at: 40 },
+] as const;
+const zoneFor = (h: number) => [...ZONES].reverse().find((z) => h >= z.at)!.id;
+
+/** today's tower goal for Classic: the same for everyone, 12–20 layers */
+export const dailyGoal = (day = todayKey()) => 12 + ([...day].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 9);
+const MAX_BERRIES = 3;
 type ChallengeId = (typeof CHALLENGES)[number]['id'];
 type Mode = 'classic' | ChallengeId;
 
@@ -51,6 +69,10 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const [flash, setFlash] = useState<{ k: number; text: string } | null>(null);
   const [over, setOver] = useState<null | { height: number; best: boolean; earned: number; cleared: boolean; bestStreak: number }>(null);
   const [falling, setFalling] = useState(false);
+  const [party, setParty] = useState(0);
+  const [berryOn, setBerryOn] = useState(false);
+  const [extras, setExtras] = useState<string[]>([]);
+  const berries = useRef({ got: 0, next: 5 + Math.floor(Math.random() * 3) });
   const ch = CHALLENGES.find((c) => c.id === mode);
   const d = DESIGNS.find((x) => x.id === design) ?? DESIGNS[0];
   const mv = useRef({ x: 0, dir: 1, w: 0, speed: 0, running: false, bestStreak: 0, streak: 0, ended: false });
@@ -79,7 +101,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       last = now;
       const m = mv.current;
       if (m.running) {
-        m.x += m.dir * m.speed * dt;
+        // windy: gusts push the layer faster and slower
+        const gust = mode === 'windy' ? 0.45 + 0.95 * (0.5 + 0.5 * Math.sin(now / 330)) : 1;
+        m.x += m.dir * m.speed * gust * dt;
         if (m.x + m.w > W) {
           m.x = W - m.w;
           m.dir = -1;
@@ -93,7 +117,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [W]);
+  }, [W, mode]);
 
   const end = useCallback(
     (height: number, cleared: boolean) => {
@@ -105,6 +129,18 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       const best = mode === 'classic' && height > prevBest;
       let earned = Math.floor(height / 5) + (m.bestStreak >= 3 ? 1 : 0) + (best && prevBest > 0 ? 1 : 0) + (height > 0 ? 1 : 0);
       if (cleared && claimReward(`stack:ch:${mode}`, 3)) earned += 3;
+      const notes: string[] = [];
+      const got = berries.current.got;
+      if (got) {
+        earned += got;
+        notes.push(t.stack.berriesNote(got));
+      }
+      if (mode === 'classic' && height >= dailyGoal() && claimReward(`stackDaily:${todayKey()}`, 2)) {
+        earned += 2;
+        notes.push(t.stack.dailyNote);
+      }
+      if (height >= ZONES[1].at) notes.push(t.stack.reached(t.stack.zones[zoneFor(height)]));
+      setExtras(notes);
       update((p) => ({
         ...p,
         stack: {
@@ -112,6 +148,8 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           best: mode === 'classic' ? Math.max(p.stack.best, height) : p.stack.best,
           bestStreak: Math.max(p.stack.bestStreak, m.bestStreak),
           plays: p.stack.plays + 1,
+          berries: (p.stack.berries ?? 0) + got,
+          tallest: Math.max(p.stack.tallest ?? 0, height),
           challenges: cleared && !p.stack.challenges.includes(mode) ? [...p.stack.challenges, mode] : p.stack.challenges,
         },
       }));
@@ -120,7 +158,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       window.setTimeout(() => sfx(cleared || best ? 'record' : 'gameover'), 500);
       window.setTimeout(() => setOver({ height, best, earned, cleared, bestStreak: m.bestStreak }), 1100);
     },
-    [awardStars, claimReward, mode, progress.stack.best, sfx, track, update],
+    [awardStars, claimReward, mode, progress.stack.best, sfx, t, track, update],
   );
 
   const drop = useCallback(() => {
@@ -138,6 +176,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       m.running = false;
       setChunks((c) => [...c, { id: ++chunkId.current, x, y: yFromBottom, w, k, dir: x < top.x ? -1 : 1 }]);
       setFalling(true);
+      setBerryOn(false);
       sfx('collapse');
       voice('surprise');
       end(layers.length - 1, false);
@@ -173,6 +212,23 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       }
     }
     setStreak(m.streak);
+    // a golden strawberry was riding on this layer
+    if (berryOn) {
+      berries.current.got += 1;
+      setBerryOn(false);
+      window.setTimeout(() => sfx('bonus'), 90);
+      setFlash({ k, text: t.stack.berry });
+    }
+    const height0 = k;
+    if (height0 % 10 === 0) {
+      setParty((x) => x + 1);
+      window.setTimeout(() => sfx('tada'), 120);
+      setFlash({ k, text: t.stack.milestone(height0) });
+    }
+    if (ZONES.some((z) => z.at === height0 && z.at > 0)) {
+      window.setTimeout(() => sfx('sparkle'), 200);
+      setFlash({ k, text: t.stack.zoneHello[zoneFor(height0)] });
+    }
     const next = [...layers, { x: nx, w: nw, k }];
     setLayers(next);
     const height = next.length - 1;
@@ -187,13 +243,17 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     m.speed = Math.min(W * 1.3, m.speed * 1.035);
     m.dir = Math.random() < 0.5 ? 1 : -1;
     m.x = m.dir === 1 ? 0 : W - nw;
+    if (berries.current.got + (berryOn ? 1 : 0) < MAX_BERRIES && k + 1 >= berries.current.next) {
+      berries.current.next = k + 1 + 6 + Math.floor(Math.random() * 4);
+      setBerryOn(true);
+    }
     if (nw < 6) {
       m.running = false;
       setFalling(true);
       sfx('collapse');
       end(height, false);
     }
-  }, [W, ch, end, layers, sfx, t.stack.perfect, t.stack.wobbly, voice]);
+  }, [W, ch, end, layers, sfx, t, voice, berryOn]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -218,6 +278,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const color = (k: number) => d.cake[k % d.cake.length];
   const topW = layers.length ? layers[layers.length - 1].w : 0;
   const wobbly = topW > 0 && topW < W * 0.12;
+  const zone = zoneFor(height);
+  const goal = mode === 'classic' ? dailyGoal() : 0;
+  const dailyDone = !!progress.claimed?.[`stackDaily:${todayKey()}`];
 
   return (
     <div className="game-screen stack-game">
@@ -225,7 +288,21 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
         <span className="stat"><small>{t.stack.height}</small><b>{height}</b></span>
         <span className="stat"><small>{ch ? t.stack.goal : t.explore.best}</small><b>{ch ? (ch.id === 'perfect5' ? `${streak}/${ch.goal}` : `${height}/${ch.goal}`) : Math.max(progress.stack.best, height)}</b></span>
       </GameHeader>
-      <div className="stk-field" ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
+      {party > 0 && <Celebration key={party} count={22} />}
+      <div className={`stk-field zone-${zone}`} ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
+        <div className="stk-sky" aria-hidden="true">
+          {ZONES.map((z) => <div key={z.id} className={`stk-sky-layer sky-${z.id} ${zone === z.id ? 'on' : ''}`} />)}
+          <div className={`stk-sky-deco ${zone}`}>
+            {zone === 'clouds' && [0, 1, 2].map((i) => <span key={i} className="stk-cloud" style={{ top: `${14 + i * 24}%`, animationDelay: `${-i * 4}s` }}><ArtIcon id="cloud" size={64 - i * 10} /></span>)}
+            {zone === 'space' && Array.from({ length: 18 }, (_, i) => <i key={i} className="stk-twinkle" style={{ left: `${(i * 53) % 100}%`, top: `${(i * 37) % 70}%`, animationDelay: `${(i % 5) * 0.4}s` }} />)}
+            {zone === 'space' && <span className="stk-planet"><ArtIcon id="moon" size={54} /></span>}
+          </div>
+        </div>
+        {goal > 0 && (
+          <div className={`stk-goal ${height >= goal || dailyDone ? 'met' : ''}`}>
+            🎯 {dailyDone ? '✓' : `${Math.min(height, goal)}/${goal}`}
+          </div>
+        )}
         <div className="stk-world" style={{ transform: `translateY(${camera}px)` }}>
           <div className={`stk-tower ${wobbly || falling ? 'wobble' : ''}`}>
             <div className="stk-plate" style={{ left: W * 0.12, width: W * 0.76, bottom: baseY - 14 }} />
@@ -235,7 +312,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
               </div>
             ))}
             {mv.current.running && !over && W > 0 && (
-              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH, background: color(layers.length), ['--cream' as string]: d.cream }} />
+              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH, background: color(layers.length), ['--cream' as string]: d.cream }}>
+                {berryOn && <span className="stk-berry"><ArtIcon id="strawberry" size={26} /></span>}
+              </div>
             )}
           </div>
           <AnimatePresence>
@@ -251,7 +330,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
             ))}
           </AnimatePresence>
           {flash && (
-            <motion.div key={`${flash.k}-${flash.text}`} className="stk-flash" style={{ bottom: baseY + flash.k * LH + 34 }} initial={{ opacity: 0, y: 10, scale: 0.7 }} animate={{ opacity: 1, y: -10, scale: 1 }}>
+            <motion.div key={`${flash.k}-${flash.text}`} className="stk-flash" style={{ bottom: baseY + flash.k * LH + 64 }} initial={{ opacity: 0, y: 10, scale: 0.7 }} animate={{ opacity: 1, y: -10, scale: 1 }}>
               {flash.text}
             </motion.div>
           )}
@@ -264,6 +343,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
         open={!!over}
         title={over?.cleared ? t.stack.challengeDone : over?.best ? t.catcher.newRecord : t.stack.toppled}
         body={over ? t.stack.result(over.height, over.bestStreak) : ''}
+        extra={extras.length ? <ul className="stk-extras">{extras.map((x) => <li key={x}>{x}</li>)}</ul> : undefined}
         earned={over?.earned}
         expression={over?.cleared || over?.best ? 'sparkle' : 'giggle'}
         primary={{ label: t.common.playAgain, onClick: () => onExit(true) }}
@@ -315,6 +395,14 @@ export default function SweetStack() {
         <div className="sc-best card">
           <span>{t.explore.best}: <b>{s.best}</b></span>
           <span>{t.stack.bestStreak}: <b>{s.bestStreak}</b></span>
+        </div>
+        <div className={`stk-daily card ${progress.claimed?.[`stackDaily:${todayKey()}`] ? 'done' : ''}`}>
+          <span className="stk-daily-icon">🎯</span>
+          <span>
+            <strong>{t.stack.dailyTitle}</strong>
+            <small>{progress.claimed?.[`stackDaily:${todayKey()}`] ? t.stack.dailyDone : t.stack.dailyDesc(dailyGoal())}</small>
+          </span>
+          {!progress.claimed?.[`stackDaily:${todayKey()}`] && <em>+2 ★</em>}
         </div>
         <button className="btn btn-primary btn-big" onClick={() => start('classic')}>{t.stack.classic} ▸</button>
         <h2 className="section-title">{t.stack.challenges}</h2>

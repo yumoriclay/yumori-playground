@@ -8,14 +8,15 @@ import Modal, { ConfirmModal } from '../../components/Modal';
 import Yumori from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
 import { IconEdit, IconFlip, IconLayers, IconLock, IconMinus, IconPlus, IconStar, IconTrash } from '../../components/Icons';
-import { uid, type GardenItem, type SavedRoom } from '../../services/progress';
+import { todayKey, uid, type GardenItem, type SavedRoom } from '../../services/progress';
+import RoomVisit from './RoomVisit';
 import RoomCanvas from './RoomCanvas';
 import { hasExtra } from '../../data/specials';
 import { openSpecial, SpecialTag } from '../../components/SpecialLock';
-import { FLOOR_Y, MAX_ROOM_ITEMS, ROOM_CATS, ROOM_MILESTONES, RH, RW, THEMES, roomItem } from './roomData';
+import { FLOOR_Y, MAX_ROOM_ITEMS, ROOM_CATS, ROOM_MILESTONES, RH, RW, THEMES, roomItem, roomNeedCount, roomNeedIcon, roomWishFor, roomWishMet } from './roomData';
 import './room.css';
 
-type Draft = { editingId: string | null; name: string; theme: string; items: GardenItem[]; dirty: boolean };
+type Draft = { editingId: string | null; name: string; theme: string; items: GardenItem[]; dirty: boolean; night?: boolean };
 
 const ownsRoomItem = (owned: string[], id: string) => (roomItem(id)?.cost ?? 0) === 0 || owned.includes(id);
 
@@ -123,6 +124,7 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
       name: draft.name.trim() || t.room.untitled,
       theme: draft.theme,
       items: draft.items,
+      night: draft.night,
       createdAt: isNew ? now : progress.room.rooms.find((r) => r.id === draft.editingId)?.createdAt ?? now,
       updatedAt: now,
     };
@@ -136,6 +138,9 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
     return (th?.cost ?? 0) === 0 || progress.room.themes.includes(id);
   };
   const catItems = cat === 'themes' ? [] : ROOM_CATS.find((c) => c.id === cat)!.items;
+  const wish = roomWishFor(todayKey());
+  const wishDone = !!progress.claimed?.[`roomWish:${todayKey()}`];
+  const wishOk = roomWishMet(wish, draft.items);
 
   return (
     <div className="game-screen room-game">
@@ -145,6 +150,20 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
         <button className="btn btn-primary btn-small" onClick={() => setSaving(true)}>{t.common.save}</button>
       </GameHeader>
 
+      <div className={`room-wish ${wishDone ? 'done' : wishOk ? 'met' : ''}`} aria-live="polite">
+        <span>{wishDone ? t.garden.wishDone : wishOk ? t.garden.wishReady : t.room.wishTitle}</span>
+        {wish.map((n) => {
+          const have = Math.min(n.n, roomNeedCount(n, draft.items));
+          return (
+            <span key={n.key} className={`rw-need ${have >= n.n ? 'ok' : ''}`}>
+              <ArtIcon id={roomNeedIcon(n)} size={20} />
+              {n.kind === 'cat' && <small>{t.room.cats[n.key]}</small>}
+              {have}/{n.n}
+            </span>
+          );
+        })}
+        {!wishDone && <em>+3 ★</em>}
+      </div>
       <div className="room-wrap">
         <RoomCanvas
           ref={svgRef}
@@ -266,6 +285,7 @@ export default function MyRoom() {
   const [editing, setEditing] = useState<Draft | null>(() => (progress.room.draft ? { ...progress.room.draft, dirty: progress.room.draft.dirty } : null));
   const [done, setDone] = useState<null | { room: SavedRoom; earned: number }>(null);
   const [del, setDel] = useState<SavedRoom | null>(null);
+  const [visiting, setVisiting] = useState<SavedRoom | null>(null);
   const restoredToast = useRef(false);
 
   useEffect(() => {
@@ -290,11 +310,31 @@ export default function MyRoom() {
     for (const m of ROOM_MILESTONES) {
       if (room.items.length >= m && claimReward(`room:items:${m}`, 2)) earned += 2;
     }
+    const day = todayKey();
+    if (roomWishMet(roomWishFor(day), room.items) && claimReward(`roomWish:${day}`, 3)) {
+      earned += 3;
+      update((p) => ({ ...p, room: { ...p.room, wishes: (p.room.wishes ?? 0) + 1 } }));
+    }
     track('create');
     sfx('harvest');
     setEditing(null);
     setDone({ room, earned });
   };
+
+  const editRoom = (r: SavedRoom) => setEditing({ editingId: r.id, name: r.name, theme: r.theme, items: r.items, night: r.night, dirty: false });
+
+  if (visiting && !editing) {
+    const live = progress.room.rooms.find((r) => r.id === visiting.id) ?? visiting;
+    return (
+      <RoomVisit
+        key={live.id}
+        room={live}
+        onBack={() => setVisiting(null)}
+        onEdit={() => { sfx('open'); setVisiting(null); editRoom(live); }}
+        onToggleNight={(night) => update((p) => ({ ...p, room: { ...p.room, rooms: p.room.rooms.map((x) => (x.id === live.id ? { ...x, night } : x)) } }))}
+      />
+    );
+  }
 
   if (editing) {
     return <Editor key={editing.editingId ?? 'new'} initial={editing} onDone={finish} onExit={() => setEditing(null)} />;
@@ -323,12 +363,12 @@ export default function MyRoom() {
         <div className="room-list">
           {progress.room.rooms.map((r, i) => (
             <motion.div key={r.id} className="room-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <button className="room-thumb" onClick={() => { sfx('pop'); setEditing({ editingId: r.id, name: r.name, theme: r.theme, items: r.items, dirty: false }); }} aria-label={`${t.garden.edit} ${r.name}`}>
-                <RoomCanvas items={r.items} theme={r.theme} idPrefix={`th-${r.id}`} />
+              <button className="room-thumb" onClick={() => { sfx('pop'); setVisiting(r); }} aria-label={`${t.room.visit}: ${r.name}`}>
+                <RoomCanvas items={r.items} theme={r.theme} night={r.night} idPrefix={`th-${r.id}`} />
               </button>
               <div className="room-card-foot">
                 <span><strong>{r.name}</strong><small>{t.garden.items(r.items.length)}</small></span>
-                <button className="icon-btn sm" onClick={() => { sfx('tap'); setEditing({ editingId: r.id, name: r.name, theme: r.theme, items: r.items, dirty: false }); }} aria-label={t.garden.edit}><IconEdit size={16} /></button>
+                <button className="icon-btn sm" onClick={() => { sfx('tap'); editRoom(r); }} aria-label={t.garden.edit}><IconEdit size={16} /></button>
                 <button className="icon-btn sm" onClick={() => { sfx('tap'); setDel(r); }} aria-label={t.common.delete}><IconTrash size={16} /></button>
               </div>
             </motion.div>
@@ -343,8 +383,8 @@ export default function MyRoom() {
         earned={done?.earned}
         expression="cozy"
         extra={done ? <div className="room-done-preview"><RoomCanvas items={done.room.items} theme={done.room.theme} idPrefix="done" /></div> : undefined}
-        primary={{ label: t.common.done, onClick: () => setDone(null) }}
-        secondary={{ label: t.garden.keepEditing, onClick: () => { const r = done!.room; setDone(null); setEditing({ editingId: r.id, name: r.name, theme: r.theme, items: r.items, dirty: false }); } }}
+        primary={{ label: t.room.visit, onClick: () => { const r = done!.room; setDone(null); setVisiting(r); } }}
+        secondary={{ label: t.garden.keepEditing, onClick: () => { const r = done!.room; setDone(null); editRoom(r); } }}
       />
       <ConfirmModal
         open={!!del}

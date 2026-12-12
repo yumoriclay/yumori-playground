@@ -28,3 +28,28 @@
 .theme-swatch { width: 120px; height: 90px; border-radius: 16px; box-shadow: var(--shadow-sm); }
 .text-input { width: 100%; padding: 12px 14px; border-radius: 16px; border: 2px solid #eadff7; font: inherit; font-weight: 700; color: var(--ink); background: #fff; }
 .text-input:focus { outline: none; border-color: var(--lavender); }
+
+/* ---- visiting + night ---- */
+.room-glow { animation: room-flicker 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes room-flicker { 50% { opacity: 0.8; transform: scale(0.96); } }
+.room-night rect { transition: opacity 0.6s; }
+.room-wrap.visit { touch-action: manipulation; }
+.room-wrap.visit .room-svg { touch-action: manipulation; }
+.room-yumori { position: absolute; transform: translate(-50%, -96%); width: 74px; z-index: 2; padding: 0; background: none; }
+.ry-body { transition: transform 0.25s; }
+.ry-body.walking { animation: ry-hop 0.42s ease-in-out infinite; }
+@keyframes ry-hop { 50% { translate: 0 -6px; } }
+.ry-bubble { position: absolute; left: 50%; top: -18px; margin-left: -18px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); font-size: 1.1rem; }
+.room-visit-hint { margin: 10px 16px 4px; }
+.room-acts { margin: 6px 14px; padding: 10px 14px; }
+.room-acts strong { font-size: 0.85rem; }
+.room-acts-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.room-acts-row span { padding: 2px 9px; border-radius: 999px; background: #f3eef9; color: #b8a8cc; font-weight: 800; font-size: 0.74rem; }
+.room-acts-row span.on { background: #ffe0ec; color: #a0527a; }
+.room-visit-actions { display: flex; justify-content: center; margin: 8px 0 20px; }
+.room-wish { display: flex; align-items: center; gap: 6px; margin: 6px 14px 0; padding: 6px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow-sm); font-size: 0.8rem; font-weight: 800; color: var(--ink-soft); flex-wrap: wrap; }
+.room-wish.met { background: linear-gradient(90deg, #fff4c2, #ffe0ec); color: #a0527a; }
+.room-wish.done { opacity: 0.75; }
+.room-wish .rw-need { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 3px; border-radius: 999px; background: #f6f0ff; }
+.room-wish .rw-need.ok { background: #d8f5e7; color: #3f8a64; }
+.room-wish em { margin-left: auto; font-style: normal; color: #c08a00; }

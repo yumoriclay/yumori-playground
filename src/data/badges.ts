@@ -69,6 +69,11 @@ export const BADGES: BadgeDef[] = [
   { id: 'secretChef', art: 'drinkStrawberry', color: '#ffe0ec', check: (p) => FOOD_COMBOS.every((c) => (p.feed.combos ?? []).includes(c.id)), progress: (p) => pr((p.feed.combos ?? []).length, FOOD_COMBOS.length) },
   { id: 'gardenWisher', art: 'treeSakura', color: '#ffe0ec', check: (p) => (p.garden.wishes ?? 0) >= 3, progress: (p) => pr(p.garden.wishes ?? 0, 3) },
   { id: 'greenThumb', art: 'pond', color: '#d8f5e7', check: (p) => (p.garden.watered ?? 0) >= 5, progress: (p) => pr(p.garden.watered ?? 0, 5) },
+  { id: 'cloudBaker', art: 'cloud', color: '#d6ecff', check: (p) => (p.stack.tallest ?? p.stack.best) >= 25, progress: (p) => pr(p.stack.tallest ?? p.stack.best, 25) },
+  { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
+  { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },
+  { id: 'homebody', art: 'bed', color: '#e7dcff', check: (p) => (p.room.acts ?? []).length >= 10, progress: (p) => pr((p.room.acts ?? []).length, 10) },
+  { id: 'roomWisher', art: 'sofa', color: '#ffe8dc', check: (p) => (p.room.wishes ?? 0) >= 3, progress: (p) => pr(p.room.wishes ?? 0, 3) },
   { id: 'wishGranter', art: 'starHeart', color: '#fff0a8', check: (p) => (p.feed.wishes ?? 0) >= 10, progress: (p) => pr(p.feed.wishes ?? 0, 10) },
   { id: 'wishMaker', art: 'starRainbow', color: '#ffe0ec', check: (p) => (p.stars.shooting ?? 0) >= 3, progress: (p) => pr(p.stars.shooting ?? 0, 3) },
 ];

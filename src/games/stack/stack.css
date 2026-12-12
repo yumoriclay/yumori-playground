@@ -27,3 +27,35 @@
 .stk-ch small { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 700; }
 .stk-ch.locked { opacity: 0.6; }
 .stk-ch.done { border: 3px solid #ffd6e4; }
+
+/* ---- sky zones ---- */
+.stk-field { background: none; }
+.stk-sky, .stk-sky-layer, .stk-sky-deco { position: absolute; inset: 0; pointer-events: none; }
+.stk-sky-layer { opacity: 0; transition: opacity 1.2s ease; }
+.stk-sky-layer.on { opacity: 1; }
+.sky-kitchen { background: linear-gradient(180deg, #ffe0ec 0%, #fff0d6 60%, #d8f5e7 100%); }
+.sky-clouds { background: linear-gradient(180deg, #bfe0ff 0%, #e6f3ff 60%, #fff 100%); }
+.sky-sunset { background: linear-gradient(180deg, #ffb3cf 0%, #ffd6b0 55%, #fff0c2 100%); }
+.sky-space { background: linear-gradient(180deg, #2f2a63 0%, #5b4f9a 55%, #9d86d8 100%); }
+.stk-cloud { position: absolute; left: -20%; opacity: 0.9; animation: stk-drift 14s linear infinite; }
+@keyframes stk-drift { to { transform: translateX(150cqw); } }
+.stk-sky-deco { container-type: inline-size; overflow: hidden; }
+.stk-twinkle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; animation: stk-tw 2s ease-in-out infinite; }
+@keyframes stk-tw { 50% { opacity: 0.2; transform: scale(0.6); } }
+.stk-planet { position: absolute; right: 14%; top: 10%; animation: bob 5s ease-in-out infinite; }
+.zone-space .stk-flash { color: #ffe27a; text-shadow: 0 2px 0 #5b4f9a; }
+.zone-space .stk-tap { color: #fff; }
+.stk-goal {
+  position: absolute; left: 10px; top: 10px; z-index: 2; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  background: rgba(255, 255, 255, 0.88); font-weight: 800; font-size: 0.85rem; color: var(--ink-soft); box-shadow: var(--shadow-sm);
+}
+.stk-goal.met { background: #d8f5e7; color: #3f8a64; }
+.stk-berry { position: absolute; left: 50%; top: -24px; margin-left: -13px; filter: drop-shadow(0 0 6px #ffe27a); animation: bob 0.9s ease-in-out infinite; }
+.stk-extras { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; text-align: center; font-weight: 800; color: #a0527a; }
+.stk-daily { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.stk-daily span:nth-child(2) { display: flex; flex-direction: column; flex: 1; }
+.stk-daily small { color: var(--ink-soft); font-weight: 700; }
+.stk-daily em { font-style: normal; font-weight: 800; color: #c08a00; }
+.stk-daily-icon { font-size: 1.5rem; }
+.stk-daily.done { opacity: 0.8; }
+.stk-flash { z-index: 3; }

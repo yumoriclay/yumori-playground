@@ -31,3 +31,33 @@
 .buy-sheet { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .dress-foot { margin: 10px 16px; }
 .empty-state.wide { grid-column: 1 / -1; }
+
+/* ---- daily theme + fashion show ---- */
+.dress-actions { gap: 10px; }
+.dress-theme { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 6px 14px 2px; padding: 10px 14px; }
+.dress-theme .dt-label { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 800; color: #a274d8; text-transform: uppercase; letter-spacing: 0.04em; }
+.dress-theme strong { font-family: var(--display); font-size: 1.05rem; }
+.dress-theme small { grid-column: 1; color: var(--ink-soft); font-weight: 700; }
+.dress-theme em { grid-column: 2; grid-row: 2 / 4; align-self: center; font-style: normal; font-weight: 800; color: #c08a00; font-size: 0.8rem; text-align: right; }
+.dress-theme.done { opacity: 0.8; }
+.di-theme { position: absolute; bottom: 30px; right: 8px; font-size: 0.85rem; }
+.fashion-show { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 14px 20px; background: rgba(60, 40, 80, 0.55); backdrop-filter: blur(6px); overflow-y: auto; }
+.fs-stage { position: relative; width: min(100%, 420px); height: 330px; border-radius: 28px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; box-shadow: var(--shadow); flex: none; }
+.fs-theme { position: absolute; top: 12px; left: 0; right: 0; text-align: center; margin: 0; font-family: var(--display); color: #fff; text-shadow: 0 2px 0 rgba(107, 74, 90, 0.5); font-size: 1.3rem; z-index: 2; }
+.fs-model { position: relative; z-index: 2; margin-bottom: 26px; }
+.fs-runway { position: absolute; left: 10%; right: 10%; bottom: 0; height: 44px; background: linear-gradient(180deg, #fff, #ffe0ec); border-radius: 50% 50% 0 0 / 30% 30% 0 0; box-shadow: inset 0 3px 0 rgba(107, 74, 90, 0.12); }
+.fs-lights i { position: absolute; top: -40px; width: 90px; height: 380px; background: linear-gradient(180deg, rgba(255, 246, 176, 0.75), rgba(255, 246, 176, 0)); transform-origin: 50% 0; animation: fs-sweep 2.6s ease-in-out infinite alternate; }
+.fs-lights i:nth-child(1) { left: 8%; }
+.fs-lights i:nth-child(2) { left: 40%; animation-delay: -0.9s; }
+.fs-lights i:nth-child(3) { left: 72%; animation-delay: -1.7s; }
+@keyframes fs-sweep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.fs-judges { display: flex; gap: 10px; width: min(100%, 420px); justify-content: space-between; flex: none; }
+.fs-judge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 20px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow-sm); min-height: 120px; perspective: 400px; }
+.fs-card { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+.fs-card b { color: #ff6f9b; font-size: 0.95rem; letter-spacing: 1px; }
+.fs-card b span { color: #f0dde6; }
+.fs-card small { font-weight: 800; color: var(--ink-soft); font-size: 0.75rem; }
+.fs-result { width: min(100%, 420px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; text-align: center; flex: none; }
+.fs-result h3 { margin: 0; font-family: var(--display); font-size: 1.35rem; }
+.fs-total { margin: 0; font-weight: 800; color: #a0527a; }
+.fs-reward { margin: 0; font-weight: 900; color: #c08a00; font-size: 1.2rem; }

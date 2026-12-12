@@ -12,6 +12,8 @@ import { DRESS_ITEMS, OutfitLayers, SLOTS, type DressItem, type Slot } from './o
 import { ownsItem } from './shop';
 import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { uid, type Outfit } from '../../services/progress';
+import FashionShow, { SHOW_GOAL, themeForDay } from './fashionShow';
+import { todayKey } from '../../services/progress';
 import './dress.css';
 
 export const BACKDROPS = [
@@ -42,6 +44,9 @@ export default function DressUp() {
   const [del, setDel] = useState<Outfit | null>(null);
   const [pose, setPose] = useState<Expression>('happy');
   const [party, setParty] = useState(0);
+  const [show, setShow] = useState(false);
+  const theme = themeForDay();
+  const showDone = !!progress.claimed?.[`dressShow:${todayKey()}`];
   const cur = progress.dress.current;
   const outfit = cur;
   const worn = SLOTS.filter((s) => cur[s]).length;
@@ -165,7 +170,26 @@ export default function DressUp() {
       </div>
 
       <div className="dress-actions">
-        <button className="btn btn-primary" onClick={saveOutfit}><IconHeart size={18} filled /> {t.dress.save}</button>
+        <button className="btn btn-soft" onClick={saveOutfit}><IconHeart size={18} filled /> {t.dress.save}</button>
+        <button
+          className="btn btn-primary"
+          onClick={() => {
+            if (!worn) {
+              sfx('wrong');
+              pushToast({ kind: 'info', text: t.dress.wearSomething, art: 'ribbon' });
+              return;
+            }
+            setShow(true);
+          }}
+        >
+          ✨ {t.dress.showBtn}
+        </button>
+      </div>
+      <div className={`dress-theme card ${showDone ? 'done' : ''}`}>
+        <span className="dt-label">{t.dress.todayTheme}</span>
+        <strong>{t.dress.themes[theme.id].name}</strong>
+        <small>{showDone ? t.dress.showDoneToday : t.dress.themes[theme.id].hint}</small>
+        {!showDone && <em>{t.dress.showGoal(SHOW_GOAL)} · +2 ★</em>}
       </div>
 
       <div className="dress-tabs" role="tablist">
@@ -196,6 +220,7 @@ export default function DressUp() {
                 <span className="di-name">{t.dress.items[item.id]}</span>
                 {!own && (item.special ? <SpecialTag pack={item.special} /> : item.badge ? <span className="di-tag badge"><IconLock size={12} /></span> : <span className="di-tag"><IconStar size={12} />{item.cost}</span>)}
                 {on && <span className="di-check">✓</span>}
+                {(theme.items as readonly string[]).includes(item.id) && <span className="di-theme" title={t.dress.themes[theme.id].name}>✨</span>}
               </button>
             );
           })}
@@ -224,6 +249,7 @@ export default function DressUp() {
                   <span className="di-name">{t.dress.backdrops[b.id]}</span>
                   {!own && <span className="di-tag"><IconStar size={12} />{b.cost}</span>}
                   {on && <span className="di-check">✓</span>}
+                  {(theme.bgs as readonly string[]).includes(b.id) && <span className="di-theme">✨</span>}
                 </button>
               );
             })}
@@ -253,6 +279,8 @@ export default function DressUp() {
         </motion.div>
       </AnimatePresence>
       <p className="muted-text center dress-foot">{t.dress.favHint}</p>
+
+      {show && <FashionShow outfit={cur} bg={backdrop.bg} onClose={() => setShow(false)} />}
 
       <Modal open={!!buy} onClose={() => setBuy(null)} labelledBy="buy-title">
         {buy && (
