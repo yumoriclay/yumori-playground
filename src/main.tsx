@@ -7,6 +7,7 @@ import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import './styles/global.css';
 import './styles/world.css';
+import './styles/special.css';
 import './hooks/useInstall'; // capture the install prompt as early as possible
 import { AppProvider } from './context/AppContext';
 import App from './App';

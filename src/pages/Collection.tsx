@@ -17,6 +17,7 @@ import { SEEK_LOCATIONS } from '../games/seek/seekData';
 import { DESIGNS, CakePreview } from '../games/stack/designs';
 import { SONGS } from '../games/rhythm/songs';
 import { LOCATIONS } from '../data/world';
+import { PACKS, hasExtra } from '../data/specials';
 
 interface Cell { key: string; got: boolean; art: ReactNode; label: string; count?: number }
 
@@ -175,6 +176,7 @@ function Treasures() {
   const p = progress;
   const hidden = [...new Set(SEEK_LOCATIONS.flatMap((l) => l.pool))];
   const shelves: { id: string; cells: Cell[] }[] = [
+    { id: 'exclusive', cells: PACKS.map((k) => ({ key: k.id, got: !!p.extras.packs[k.id], art: <ArtIcon id={k.art} size={44} />, label: t.special.packs[k.id].name })) },
     { id: 'expressions', cells: ALL_EXPRESSIONS.map((e) => ({ key: e, got: p.feed.expressions.includes(e), art: <Yumori expression={p.feed.expressions.includes(e) ? e : 'idle'} size={46} alive={false} />, label: t.feed.expressions[e] })) },
     { id: 'outfits', cells: DRESS_ITEMS.map((it) => ({ key: it.id, got: ownsItem(p, it), art: <Yumori expression="happy" size={50} alive={false} {...OutfitLayers({ [it.slot]: it.id })} />, label: t.dress.items[it.id] })) },
     { id: 'recipes', cells: RECIPES.map((r) => ({ key: r.id, got: p.cafe.recipes.includes(r.id) || p.cafe.served >= r.need, art: <ArtIcon id={r.art} size={44} />, label: t.cafe.recipes[r.id] })) },
@@ -182,7 +184,7 @@ function Treasures() {
     { id: 'puzzles', cells: PUZZLES.map((z) => ({ key: z.id, got: p.puzzle.done.includes(z.id), art: <ArtIcon id={z.thumb} size={44} />, label: t.puzzle.pictures[z.id] })) },
     { id: 'hidden', cells: hidden.map((a) => ({ key: a, got: p.seek.found.includes(a), art: <ArtIcon id={a} size={40} />, label: '✓' })) },
     { id: 'special', cells: ['starRainbow', 'starMoon', 'starHeart'].map((k) => ({ key: k, got: (p.catcher.special[k] ?? 0) > 0, art: <ArtIcon id={k} size={44} />, label: `×${p.catcher.special[k] ?? 0}` })) },
-    { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
+    { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: d.special ? hasExtra(p, `cake:${d.id}`) : p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
     { id: 'instruments', cells: SONGS.map((s) => ({ key: s.id, got: p.rhythm.cleared.includes(s.id), art: <ArtIcon id={s.instrument} size={44} />, label: t.rhythm.instruments[s.instrument] })) },
     { id: 'keepsakes', cells: LOCATIONS.map((l) => ({ key: l.id, got: !!p.locations[l.id], art: <ArtIcon id={l.keepsake} size={44} />, label: t.world2.places[l.id].name })) },
   ];

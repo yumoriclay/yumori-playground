@@ -90,6 +90,17 @@ export interface Progress {
   stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[] };
   seek: { cleared: Record<string, number>; found: string[]; yumoriFound: number; bestTime: Record<string, number> };
   rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number };
+  /** exclusive items from packaging codes and seasonal events */
+  extras: {
+    /** unlocked item keys such as 'dress:bunnyEars', 'cake:mochi', 'basket:royal', 'theme:snowy' */
+    items: string[];
+    /** pack id -> time unlocked */
+    packs: Record<string, number>;
+    /** fingerprints of codes redeemed on this device -> time */
+    codes: Record<string, number>;
+    /** event instance id (e.g. winter-2026) -> stars collected during it */
+    events: Record<string, number>;
+  };
 }
 
 export type AudioCategory = 'music' | 'character' | 'sfx';
@@ -132,6 +143,7 @@ export const defaultProgress = (): Progress => ({
   stack: { best: 0, bestStreak: 0, plays: 0, design: 'strawberry', challenges: [] },
   seek: { cleared: {}, found: [], yumoriFound: 0, bestTime: {} },
   rhythm: { best: {}, cleared: [], fullCombos: 0 },
+  extras: { items: [], packs: {}, codes: {}, events: {} },
 });
 
 export const defaultSettings = (): Settings => ({

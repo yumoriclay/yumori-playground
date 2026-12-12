@@ -16,6 +16,8 @@ export interface DressItem {
   cost: number;
   /** badge needed to unlock (special achievement outfits) */
   badge?: string;
+  /** exclusive pack (secret packaging code or seasonal event), see data/specials.ts */
+  special?: string;
   draw: () => ReactElement;
 }
 
@@ -259,6 +261,85 @@ export const DRESS_ITEMS: DressItem[] = [
       <ellipse cx={-7} cy={10} rx={7} ry={8} fill="#ffc2d6" {...S} strokeWidth={2.5} />
       <ellipse cx={7} cy={10} rx={7} ry={8} fill="#ffc2d6" {...S} strokeWidth={2.5} />
       <rect x={-2.5} y={-12} width={5} height={26} rx={2.5} fill={O} />
+    </g>
+  ) },
+  // ---------------- exclusive: secret packaging codes ----------------
+  { id: 'royalTiara', slot: 'hat', cost: 0, special: 'royal', draw: () => (
+    <g transform="translate(100 18)">
+      <path d="M-44 10 C -30 -8 -18 -14 0 -30 C 18 -14 30 -8 44 10 C 20 2 -20 2 -44 10Z" fill="#ffe27a" {...S} strokeWidth={3} />
+      {[-30, -15, 15, 30].map((x) => <circle key={x} cx={x} cy={x === -30 || x === 30 ? 0 : -10} r={4} fill="#fff6e9" {...S} strokeWidth={2} />)}
+      <path d="M0 -30 L8 -18 L0 -6 L-8 -18Z" fill="#ff8fb1" {...S} strokeWidth={2.5} />
+      <circle cx={-3} cy={-21} r={2} fill="#fff" />
+    </g>
+  ) },
+  { id: 'bunnyEars', slot: 'hat', cost: 0, special: 'bunny', draw: () => (
+    <g>
+      {[-1, 1].map((d) => (
+        <g key={d} transform={`translate(${100 + d * 30} 40) rotate(${d * 16})`}>
+          <path d="M-12 4 C -17 -24 -11 -46 0 -48 C 11 -46 17 -24 12 4Z" fill="#fff6f9" {...S} strokeWidth={3} />
+          <path d="M-5.5 0 C -8 -20 -5.5 -36 0 -38 C 5.5 -36 8 -20 5.5 0Z" fill="#ffc2d6" />
+        </g>
+      ))}
+    </g>
+  ) },
+  { id: 'clayApron', slot: 'body', cost: 0, special: 'artisan', draw: () => (
+    <g>
+      <path d="M64 170 H136 L142 202 C 120 208 80 208 58 202Z" fill="#e9a47a" {...S} strokeWidth={3} />
+      <path d="M64 170 C 70 160 76 156 80 152 M136 170 C 130 160 124 156 120 152" fill="none" stroke="#c97f58" strokeWidth={4} strokeLinecap="round" />
+      <rect x={82} y={180} width={36} height={16} rx={6} fill="#f6c6a6" {...S} strokeWidth={2.5} />
+      <circle cx={92} cy={188} r={3} fill="#ff9fbd" /><circle cx={100} cy={188} r={3} fill="#9ee3e6" /><circle cx={108} cy={188} r={3} fill="#ffe27a" />
+      <path d="M70 198 C 74 194 78 200 82 196" fill="none" stroke="#c97f58" strokeWidth={2.5} strokeLinecap="round" />
+    </g>
+  ) },
+  { id: 'starCape', slot: 'back', cost: 0, special: 'starlight', draw: () => (
+    <g>
+      <path d="M40 120 C 20 160 18 196 34 210 L166 210 C 182 196 180 160 160 120Z" fill="#5b4f9a" {...S} />
+      {[[44, 160, 6], [62, 196, 5], [158, 158, 6], [140, 196, 5], [30, 196, 4], [170, 190, 4]].map(([x, y, r], i) => <path key={i} d={starD(x, y, r)} fill="#ffe27a" />)}
+      <path d="M40 120 C 30 150 28 180 34 206" fill="none" stroke="#7d70c4" strokeWidth={5} strokeLinecap="round" />
+    </g>
+  ) },
+  // ---------------- exclusive: seasonal events ----------------
+  { id: 'snowHat', slot: 'hat', cost: 0, special: 'winter', draw: () => (
+    <g transform="translate(100 22)">
+      <path d="M-46 10 C -46 -30 46 -30 46 10Z" fill="#ff8f9f" {...S} strokeWidth={3} />
+      <rect x={-50} y={4} width={100} height={16} rx={8} fill="#fff6f9" {...S} strokeWidth={3} />
+      <path d="M-24 -10 V2 M-8 -16 V2 M8 -16 V2 M24 -10 V2" stroke="#ffc2c8" strokeWidth={3} strokeLinecap="round" />
+      <circle cx={0} cy={-30} r={11} fill="#fff" {...S} strokeWidth={3} />
+    </g>
+  ) },
+  { id: 'cozyScarf', slot: 'neck', cost: 0, special: 'winter', draw: () => (
+    <g>
+      <path d="M50 174 C 80 186 120 186 150 174 L152 188 C 120 200 80 200 48 188Z" fill="#ff8f9f" {...S} strokeWidth={3} />
+      <path d="M66 180 L64 194 M86 184 L85 198 M114 184 L115 198 M134 180 L136 194" stroke="#fff" strokeWidth={6} />
+      <path d="M58 188 L50 212 L64 214 L70 190" fill="#ff8f9f" {...S} strokeWidth={3} />
+      <path d="M52 214 V220 M57 215 V221 M62 215 V221" stroke="#ff8f9f" strokeWidth={3} strokeLinecap="round" />
+    </g>
+  ) },
+  { id: 'lanternHand', slot: 'hand', cost: 0, special: 'ramadan', draw: () => (
+    <g transform="translate(170 146)">
+      <path d="M-4 12 L6 -40" stroke="#c99a6a" strokeWidth={5} strokeLinecap="round" />
+      <path d="M6 -40 L14 -38" stroke={O} strokeWidth={2} />
+      <g transform="translate(16 -22)">
+        <path d="M0 -14 V-8" stroke={O} strokeWidth={2} />
+        <path d="M-7 -8 H7 L10 -2 H-10Z" fill="#e9b84a" {...S} strokeWidth={2.2} />
+        <path d="M-11 -2 C -15 10 -14 18 -9 24 H9 C 14 18 15 10 11 -2Z" fill="#5fc4b0" {...S} strokeWidth={2.5} />
+        <ellipse cy={11} rx={5} ry={7} fill="#fff6b0" />
+        <path d="M-8 24 H8 L6 29 H-6Z" fill="#e9b84a" {...S} strokeWidth={2} />
+      </g>
+    </g>
+  ) },
+  { id: 'sakuraBranch', slot: 'hand', cost: 0, special: 'hanami', draw: () => (
+    <g transform="translate(168 152) rotate(18)">
+      <path d="M0 10 C 2 -10 -2 -26 4 -44 M2 -22 C 10 -28 14 -34 16 -40" fill="none" stroke="#a9805f" strokeWidth={4} strokeLinecap="round" />
+      {flower(4, -48, '#ffc2d6', 7)}{flower(17, -42, '#ffd6e4', 6)}{flower(-6, -28, '#ffd6e4', 5)}
+    </g>
+  ) },
+  { id: 'flagHand', slot: 'hand', cost: 0, special: 'merdeka', draw: () => (
+    <g transform="translate(166 152) rotate(10)">
+      <path d="M0 10 V-56" stroke={O} strokeWidth={3.5} strokeLinecap="round" />
+      <circle cx={0} cy={-58} r={3} fill="#ffe27a" {...S} strokeWidth={1.8} />
+      <path d="M2 -54 C 12 -58 22 -50 34 -54 V-41 C 22 -37 12 -45 2 -41Z" fill="#ff6b6b" {...S} strokeWidth={2.2} />
+      <path d="M2 -41 C 12 -45 22 -37 34 -41 V-28 C 22 -24 12 -32 2 -28Z" fill="#fff" {...S} strokeWidth={2.2} />
     </g>
   ) },
 ];

@@ -12,6 +12,8 @@ import { todayKey } from '../services/progress';
 import { InstallBanner } from '../components/Install';
 import { BADGES } from '../data/badges';
 import { IconStar } from '../components/Icons';
+import EventCard from '../components/EventCard';
+import { activeEvents } from '../data/events';
 
 function greeting(t: ReturnType<typeof useApp>['t']) {
   const h = new Date().getHours();
@@ -74,6 +76,10 @@ export default function Home() {
 
       <InstallBanner />
 
+      {activeEvents().map((run) => (
+        <EventCard key={run.instance} run={run} />
+      ))}
+
       <motion.section className={`gift-card ${giftReady ? 'ready' : ''}`} layout>
         <motion.button
           className="gift-box"
@@ -102,6 +108,17 @@ export default function Home() {
           )}
         </div>
       </motion.section>
+
+      <button className="card code-card" onClick={() => { sfx('tap'); navigate('/redeem'); }}>
+        <motion.span className="code-card-art" animate={{ rotate: [0, -6, 6, 0] }} transition={{ repeat: Infinity, duration: 3.2, repeatDelay: 1.5 }}>
+          <ArtIcon id="secretCard" size={52} />
+        </motion.span>
+        <span className="code-card-text">
+          <strong>{t.special.homeCardTitle}</strong>
+          <small>{t.special.homeCardBody}</small>
+        </span>
+        <span className="code-card-go" aria-hidden="true">▸</span>
+      </button>
 
       <DailyMissions />
 

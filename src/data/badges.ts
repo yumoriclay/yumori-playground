@@ -4,6 +4,7 @@ import { SCENES } from '../games/stars/scenes';
 import { ALL_EXPRESSIONS } from '../components/Yumori';
 import { SONGS } from '../games/rhythm/songs';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
+import { PACKS, codePacks } from './specials';
 
 export interface BadgeDef {
   id: string;
@@ -52,4 +53,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'worldExplorer', art: 'mapScroll', color: '#d6f3f4', check: (p) => SEEK_LOCATIONS.every((l) => (p.seek.cleared[l.id] ?? 0) >= 1), progress: (p) => pr(SEEK_LOCATIONS.filter((l) => (p.seek.cleared[l.id] ?? 0) >= 1).length, SEEK_LOCATIONS.length) },
   { id: 'rhythmMaster', art: 'musicNote', color: '#e7dcff', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
   { id: 'fullCombo', art: 'drum', color: '#fff0a8', check: (p) => p.rhythm.fullCombos >= 1 },
+
+  // --- secret codes & seasonal events ---
+  { id: 'clayFriend', art: 'secretCard', color: '#ffe0ec', check: (p) => codePacks().some((k) => !!p.extras.packs[k.id]) },
+  { id: 'clayCollector', art: 'key', color: '#fff0a8', check: (p) => codePacks().every((k) => !!p.extras.packs[k.id]), progress: (p) => pr(codePacks().filter((k) => !!p.extras.packs[k.id]).length, codePacks().length) },
+  { id: 'seasonFriend', art: 'snowflake', color: '#e2f3ff', check: (p) => PACKS.some((k) => k.kind === 'event' && !!p.extras.packs[k.id]) },
 ];

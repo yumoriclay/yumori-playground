@@ -8,6 +8,8 @@ import Yumori from '../../components/Yumori';
 import { IconLock } from '../../components/Icons';
 import './stack.css';
 import { DESIGNS, CakePreview } from './designs';
+import { hasExtra } from '../../data/specials';
+import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 export { DESIGNS, CakePreview };
 
 
@@ -332,21 +334,24 @@ export default function SweetStack() {
         <h2 className="section-title">{t.stack.designs}</h2>
         <div className="sc-baskets">
           {DESIGNS.map((dd) => {
-            const open = s.best >= dd.need;
+            const open = dd.special ? hasExtra(progress, `cake:${dd.id}`) : s.best >= dd.need;
             return (
               <button
                 key={dd.id}
                 className={`sc-basket ${s.design === dd.id ? 'on' : ''} ${open ? '' : 'locked'}`}
                 onClick={() => {
-                  if (!open) return sfx('wrong');
+                  if (!open) {
+                    if (dd.special) return openSpecial({ pack: dd.special, label: t.stack.designNames[dd.id], art: <CakePreview design={dd.id} size={110} /> });
+                    return sfx('wrong');
+                  }
                   sfx('equip');
                   update((p) => ({ ...p, stack: { ...p.stack, design: dd.id } }));
                 }}
                 aria-pressed={s.design === dd.id}
-                aria-label={`${t.stack.designNames[dd.id]}${open ? '' : ` — ${t.stack.needBest(dd.need)}`}`}
+                aria-label={`${t.stack.designNames[dd.id]}${open ? '' : dd.special ? ` — ${t.special.exclusive}` : ` — ${t.stack.needBest(dd.need)}`}`}
               >
                 <CakePreview design={dd.id} size={58} />
-                <small>{open ? t.stack.designNames[dd.id] : <><IconLock size={12} /> {dd.need}</>}</small>
+                <small>{open ? t.stack.designNames[dd.id] : dd.special ? <SpecialTag pack={dd.special} /> : <><IconLock size={12} /> {dd.need}</>}</small>
               </button>
             );
           })}

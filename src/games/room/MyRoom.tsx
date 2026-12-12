@@ -10,6 +10,8 @@ import { ArtIcon } from '../../assets/art/art';
 import { IconEdit, IconFlip, IconLayers, IconLock, IconMinus, IconPlus, IconStar, IconTrash } from '../../components/Icons';
 import { uid, type GardenItem, type SavedRoom } from '../../services/progress';
 import RoomCanvas from './RoomCanvas';
+import { hasExtra } from '../../data/specials';
+import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { FLOOR_Y, MAX_ROOM_ITEMS, ROOM_CATS, ROOM_MILESTONES, RH, RW, THEMES, roomItem } from './roomData';
 import './room.css';
 
@@ -128,7 +130,11 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
     onDone(room, isNew);
   };
 
-  const themeOwned = (id: string) => (THEMES.find((x) => x.id === id)?.cost ?? 0) === 0 || progress.room.themes.includes(id);
+  const themeOwned = (id: string) => {
+    const th = THEMES.find((x) => x.id === id);
+    if (th?.special) return hasExtra(progress, `theme:${id}`);
+    return (th?.cost ?? 0) === 0 || progress.room.themes.includes(id);
+  };
   const catItems = cat === 'themes' ? [] : ROOM_CATS.find((c) => c.id === cat)!.items;
 
   return (
@@ -197,6 +203,10 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
                 style={{ background: `linear-gradient(180deg, ${th.wall} 0 60%, ${th.floor} 60%)` }}
                 onClick={() => {
                   if (!own) {
+                    if (th.special) {
+                      openSpecial({ pack: th.special, label: t.room.themeNames[th.id], art: <div className="theme-swatch" style={{ background: `linear-gradient(180deg, ${th.wall} 0 60%, ${th.floor} 60%)` }} /> });
+                      return;
+                    }
                     sfx('select');
                     setBuy({ kind: 'theme', id: th.id, cost: th.cost });
                     return;
@@ -208,7 +218,7 @@ function Editor({ initial, onDone, onExit }: { initial: Draft; onDone: (room: Sa
                 aria-label={t.room.themeNames[th.id]}
               >
                 <small>{t.room.themeNames[th.id]}</small>
-                {!own && <span className="di-tag"><IconStar size={11} />{th.cost}</span>}
+                {!own && (th.special ? <SpecialTag pack={th.special} /> : <span className="di-tag"><IconStar size={11} />{th.cost}</span>)}
                 {!own && <IconLock size={16} />}
               </button>
             );

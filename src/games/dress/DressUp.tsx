@@ -10,6 +10,7 @@ import { IconLock, IconStar, IconTrash, IconRefresh, IconHeart } from '../../com
 import { ArtIcon } from '../../assets/art/art';
 import { DRESS_ITEMS, OutfitLayers, SLOTS, type DressItem, type Slot } from './outfit';
 import { ownsItem } from './shop';
+import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { uid, type Outfit } from '../../services/progress';
 import './dress.css';
 
@@ -51,7 +52,9 @@ export default function DressUp() {
 
   const wear = (item: DressItem) => {
     if (!ownsItem(progress, item)) {
-      if (item.badge) {
+      if (item.special) {
+        openSpecial({ pack: item.special, label: t.dress.items[item.id], art: <Yumori expression="happy" size={120} alive={false} {...OutfitLayers({ [item.slot]: item.id })} /> });
+      } else if (item.badge) {
         sfx('wrong');
         setLocked(item);
       } else {
@@ -188,10 +191,10 @@ export default function DressUp() {
             const own = ownsItem(progress, item);
             const on = cur[item.slot] === item.id;
             return (
-              <button key={item.id} className={`dress-item ${on ? 'on' : ''} ${own ? '' : 'locked'}`} onClick={() => wear(item)} aria-pressed={on} aria-label={`${t.dress.items[item.id]}${own ? '' : item.badge ? ` — ${t.collection.locked}` : ` — ${item.cost} ${t.common.stars}`}`}>
+              <button key={item.id} className={`dress-item ${on ? 'on' : ''} ${own ? '' : 'locked'}`} onClick={() => wear(item)} aria-pressed={on} aria-label={`${t.dress.items[item.id]}${own ? '' : item.special ? ` — ${t.special.exclusive}` : item.badge ? ` — ${t.collection.locked}` : ` — ${item.cost} ${t.common.stars}`}`}>
                 <Yumori expression="idle" size={64} alive={false} {...OutfitLayers({ [item.slot]: item.id })} />
                 <span className="di-name">{t.dress.items[item.id]}</span>
-                {!own && (item.badge ? <span className="di-tag badge"><IconLock size={12} /></span> : <span className="di-tag"><IconStar size={12} />{item.cost}</span>)}
+                {!own && (item.special ? <SpecialTag pack={item.special} /> : item.badge ? <span className="di-tag badge"><IconLock size={12} /></span> : <span className="di-tag"><IconStar size={12} />{item.cost}</span>)}
                 {on && <span className="di-check">✓</span>}
               </button>
             );

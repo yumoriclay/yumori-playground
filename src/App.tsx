@@ -7,7 +7,10 @@ import TopBar from './components/TopBar';
 import PageBoundary from './components/PageBoundary';
 import BottomNav from './components/BottomNav';
 import Background from './components/Background';
+import EventDecor from './components/EventDecor';
+import { activeEvents } from './data/events';
 import Toasts from './components/Toasts';
+import { SpecialLockHost } from './components/SpecialLock';
 import Yumori from './components/Yumori';
 import Home from './pages/Home';
 import Explore from './pages/Explore';
@@ -29,6 +32,7 @@ const MyRoom = lazy(() => import('./games/room/MyRoom'));
 const SweetStack = lazy(() => import('./games/stack/SweetStack'));
 const WhereIsYumori = lazy(() => import('./games/seek/WhereIsYumori'));
 const RhythmParade = lazy(() => import('./games/rhythm/RhythmParade'));
+const Redeem = lazy(() => import('./pages/Redeem'));
 
 function Loading() {
   const { t } = useApp();
@@ -46,6 +50,7 @@ const PAGES: Record<string, ComponentType> = {
   '/collection': Collection,
   '/messages': Messages,
   '/about': About,
+  '/redeem': Redeem,
   '/play/memory': MemoryGame,
   '/play/stars': FindStars,
   '/play/feed': FeedYumori,
@@ -65,9 +70,10 @@ export default function App() {
   const online = useOnline();
   const { t } = useApp();
   const inGame = route.startsWith('/play/');
+  const season = activeEvents()[0];
   const detail = route.startsWith('/game/') && gameById(route.slice(6)) ? route.slice(6) : null;
   const Page = detail ? GameDetail : PAGES[route] ?? Home;
-  const navRoute = detail ? '/explore' : PAGES[route] ? route : '/';
+  const navRoute = detail ? '/explore' : route === '/redeem' ? '/' : PAGES[route] ? route : '/';
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -77,6 +83,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className={`app ${inGame ? 'in-game' : ''}`}>
         <Background />
+        {!inGame && season && <EventDecor deco={season.def.deco} />}
         {!inGame && <TopBar />}
         <main className="app-main">
           {/* the new page appears right away; a CSS fade-in that can never leave it hidden */}
@@ -97,6 +104,7 @@ export default function App() {
           )}
         </AnimatePresence>
         <Toasts />
+        <SpecialLockHost />
       </div>
     </MotionConfig>
   );

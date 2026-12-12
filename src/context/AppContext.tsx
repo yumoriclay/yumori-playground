@@ -5,6 +5,7 @@ import {
   type AudioCategory, type Progress, type Settings,
 } from '../services/progress';
 import { audio, type SfxName, type VoiceName } from '../services/audio';
+import { activeEvents } from '../data/events';
 import { BADGES, BADGE_STARS } from '../data/badges';
 import { applyEvent, ensureDaily, type MissionEvent } from '../data/world';
 
@@ -115,6 +116,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           totalStarsEarned: next.totalStarsEarned + newly.length * BADGE_STARS,
           badges: { ...next.badges, ...Object.fromEntries(newly.map((b) => [b.id, now])) },
         };
+      }
+      // stars earned while a seasonal event runs count towards its goal
+      const gained = next.totalStarsEarned - prev.totalStarsEarned;
+      if (gained > 0) {
+        const runs = activeEvents();
+        if (runs.length) {
+          const events = { ...next.extras.events };
+          runs.forEach((r) => (events[r.instance] = (events[r.instance] ?? 0) + gained));
+          next = { ...next, extras: { ...next.extras, events } };
+        }
       }
       return next;
     });

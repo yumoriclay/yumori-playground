@@ -8,34 +8,17 @@ import { ConfirmModal } from '../../components/Modal';
 import Yumori from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
 import { IconLock } from '../../components/Icons';
+import { hasExtra } from '../../data/specials';
+import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import './catcher.css';
+import { BASKETS, BasketSvg } from './baskets';
+export { BASKETS, BasketSvg };
 
 export const GAME_SECONDS = 60;
 const HEARTS = 3;
 
 type Kind = 'star' | 'starRainbow' | 'starMoon' | 'starHeart' | 'stormCloud';
 export const SPECIALS: Kind[] = ['starRainbow', 'starMoon', 'starHeart'];
-
-export const BASKETS = [
-  { id: 'classic', need: 0, body: '#f6d39c', rim: '#d9a866', deco: '#ffe27a' },
-  { id: 'sakura', need: 40, body: '#ffc2d6', rim: '#ff9fbd', deco: '#fff' },
-  { id: 'mint', need: 80, body: '#bfefd8', rim: '#8fdcb8', deco: '#fff0a8' },
-  { id: 'cloud', need: 120, body: '#e9f8ff', rim: '#c9e7ff', deco: '#ffc2d6' },
-  { id: 'lavender', need: 180, body: '#e0d2ff', rim: '#b59ce8', deco: '#ffe27a' },
-  { id: 'golden', need: 250, body: '#ffe27a', rim: '#ffcf4a', deco: '#ff8fb1' },
-];
-
-export function BasketSvg({ id, size = 90 }: { id: string; size?: number }) {
-  const b = BASKETS.find((x) => x.id === id) ?? BASKETS[0];
-  return (
-    <svg viewBox="-50 -30 100 60" width={size} height={size * 0.6} aria-hidden="true">
-      <path d="M-46 -14 H46 L36 22 C 34 28 -34 28 -36 22Z" fill={b.body} stroke="#6b4a5a" strokeWidth={3} strokeLinejoin="round" />
-      <path d="M-42 -2 H42 M-39 10 H39" stroke={b.rim} strokeWidth={3} />
-      <rect x={-50} y={-20} width={100} height={10} rx={5} fill={b.rim} stroke="#6b4a5a" strokeWidth={3} />
-      {[-24, 0, 24].map((x) => <circle key={x} cx={x} cy={6} r={3.2} fill={b.deco} />)}
-    </svg>
-  );
-}
 
 interface Obj {
   el: HTMLDivElement;
@@ -361,21 +344,24 @@ export default function StarryCatcher() {
         <h2 className="section-title">{t.catcher.baskets}</h2>
         <div className="sc-baskets">
           {BASKETS.map((b) => {
-            const open = progress.catcher.best >= b.need;
+            const open = b.special ? hasExtra(progress, `basket:${b.id}`) : progress.catcher.best >= b.need;
             return (
               <button
                 key={b.id}
                 className={`sc-basket ${basket === b.id ? 'on' : ''} ${open ? '' : 'locked'}`}
                 onClick={() => {
-                  if (!open) return sfx('wrong');
+                  if (!open) {
+                    if (b.special) return openSpecial({ pack: b.special, label: t.catcher.basketNames[b.id], art: <BasketSvg id={b.id} size={120} /> });
+                    return sfx('wrong');
+                  }
                   sfx('equip');
                   update((p) => ({ ...p, catcher: { ...p.catcher, basket: b.id } }));
                 }}
                 aria-pressed={basket === b.id}
-                aria-label={`${t.catcher.basketNames[b.id]}${open ? '' : ` — ${t.catcher.basketNeed(b.need)}`}`}
+                aria-label={`${t.catcher.basketNames[b.id]}${open ? '' : b.special ? ` — ${t.special.exclusive}` : ` — ${t.catcher.basketNeed(b.need)}`}`}
               >
                 <BasketSvg id={b.id} size={64} />
-                <small>{open ? t.catcher.basketNames[b.id] : <><IconLock size={12} /> {b.need}</>}</small>
+                <small>{open ? t.catcher.basketNames[b.id] : b.special ? <SpecialTag pack={b.special} /> : <><IconLock size={12} /> {b.need}</>}</small>
               </button>
             );
           })}
