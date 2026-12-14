@@ -10,7 +10,7 @@ import { MESSAGES } from '../data/messages';
 import { getQuery } from '../hooks/useHashRoute';
 import { DRESS_ITEMS, OutfitLayers } from '../games/dress/outfit';
 import { ownsItem } from '../games/dress/shop';
-import { RECIPES } from '../games/cafe/cafeData';
+import { RECIPES } from '../games/cafe/cafeRecipes';
 import { ROOM_ITEMS } from '../games/room/roomData';
 import { PUZZLES } from '../games/puzzle/puzzles';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
@@ -171,6 +171,9 @@ export default function Collection() {
   );
 }
 
+/** recipe ids of the first café, for players who cooked them there */
+const OLD_RECIPE: Record<string, string> = { honeyMilk: 'warmMilk', fluffyPancakes: 'pancakes', hotCocoa: 'cocoa', strawberryShortcake: 'shortcake', fruitParfait: 'parfait', strawberryMilk: 'strawberryMilk', honeyToast: 'honeyToast', matchaLatte: 'matchaLatte', peachSoda: 'peachSoda' };
+
 function Treasures() {
   const { t, progress } = useApp();
   const p = progress;
@@ -179,7 +182,7 @@ function Treasures() {
     { id: 'exclusive', cells: PACKS.map((k) => ({ key: k.id, got: !!p.extras.packs[k.id], art: <ArtIcon id={k.art} size={44} />, label: t.special.packs[k.id].name })) },
     { id: 'expressions', cells: ALL_EXPRESSIONS.map((e) => ({ key: e, got: p.feed.expressions.includes(e), art: <Yumori expression={p.feed.expressions.includes(e) ? e : 'idle'} size={46} alive={false} />, label: t.feed.expressions[e] })) },
     { id: 'outfits', cells: DRESS_ITEMS.map((it) => ({ key: it.id, got: ownsItem(p, it), art: <Yumori expression="happy" size={50} alive={false} {...OutfitLayers({ [it.slot]: it.id })} />, label: t.dress.items[it.id] })) },
-    { id: 'recipes', cells: RECIPES.map((r) => ({ key: r.id, got: p.cafe.recipes.includes(r.id) || p.cafe.served >= r.need, art: <ArtIcon id={r.art} size={44} />, label: t.cafe.recipes[r.id] })) },
+    { id: 'recipes', cells: RECIPES.map((r) => ({ key: r.id, got: p.cafe.recipes.includes(r.id) || p.cafe.recipes.includes(OLD_RECIPE[r.id] ?? '-'), art: <ArtIcon id={r.art} size={44} />, label: t.cafe2.recipes[r.id]?.[0] ?? r.id })) },
     { id: 'furniture', cells: ROOM_ITEMS.map((it) => ({ key: it.id, got: it.cost === 0 || p.room.owned.includes(it.id), art: <ArtIcon id={it.id} size={44} />, label: t.room.names[it.id] })) },
     { id: 'puzzles', cells: PUZZLES.map((z) => ({ key: z.id, got: p.puzzle.done.includes(z.id), art: <ArtIcon id={z.thumb} size={44} />, label: t.puzzle.pictures[z.id] })) },
     { id: 'hidden', cells: hidden.map((a) => ({ key: a, got: p.seek.found.includes(a), art: <ArtIcon id={a} size={40} />, label: '✓' })) },

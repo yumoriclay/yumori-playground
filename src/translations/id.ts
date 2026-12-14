@@ -1,6 +1,7 @@
 import type { BaseTranslation, Translation } from './en';
 import worldId from './world.id';
 import petId from './pet.id';
+import cafeId from './cafe.id';
 
 const base: BaseTranslation = {
   langName: 'Bahasa Indonesia',
@@ -380,6 +381,6 @@ const base: BaseTranslation = {
   },
 };
 
-const id: Translation = { ...base, ...worldId, ...petId, badges: { ...base.badges, ...worldId.newBadges } };
+const id: Translation = { ...base, ...worldId, ...petId, ...cafeId, badges: { ...base.badges, ...worldId.newBadges } };
 
 export default id;

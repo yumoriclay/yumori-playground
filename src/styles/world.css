@@ -12,6 +12,7 @@
 /* category chips */
 .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 4px -4px 0; scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
+.modal-card .chip-row { align-self: stretch; min-width: 0; max-width: 100%; }
 .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.85); box-shadow: var(--shadow-sm); font-weight: 800; font-size: 0.85rem; color: var(--ink-soft); min-height: 42px; transition: background 0.2s, color 0.2s, transform 0.15s; }
 .chip:active { transform: scale(0.95); }
 .chip.on { background: linear-gradient(180deg, #ffd6e4, #ffc2d6); color: var(--ink); }

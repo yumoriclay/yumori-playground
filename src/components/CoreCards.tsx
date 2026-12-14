@@ -5,12 +5,15 @@ import { ArtIcon } from '../assets/art/art';
 import Yumori from './Yumori';
 import { loadJSON } from '../services/storage';
 import { levelFromXp } from '../games/pet/petData';
+import { levelFromXp as cafeLevelFromXp } from '../games/cafe/cafeWorld';
 
 /** The two core experiences — Yumori's Home and the Café — as big storybook cards. */
 export default function CoreCards() {
   const { t, sfx, progress } = useApp();
   const pet = loadJSON<{ xp?: number } | null>('pet', null);
   const petLevel = levelFromXp(pet?.xp ?? 0).level;
+  const cafeSave = loadJSON<{ xp?: number } | null>('cafe', null);
+  const cafeLevel = cafeSave ? cafeLevelFromXp(cafeSave.xp ?? 0).level : 0;
   const go = (path: string) => {
     sfx('pop');
     navigate(path);
@@ -54,7 +57,7 @@ export default function CoreCards() {
           <small>{t.core.kicker}</small>
           <strong>{t.core.cafeTitle}</strong>
           <span>{t.core.cafeBody}</span>
-          <em className="core-chip">{progress.cafe.served > 0 ? `${t.hub.served}: ${progress.cafe.served}` : t.explore.new} · {t.core.open} ▸</em>
+          <em className="core-chip">{cafeLevel ? t.core.level(cafeLevel) : progress.cafe.served > 0 ? `${t.hub.served}: ${progress.cafe.served}` : t.explore.new} · {t.core.open} ▸</em>
         </span>
       </motion.button>
     </section>

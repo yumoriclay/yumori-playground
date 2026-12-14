@@ -26,7 +26,7 @@ const Garden = lazy(() => import('./games/garden/Garden'));
 const PuzzleHouse = lazy(() => import('./games/puzzle/PuzzleHouse'));
 const StarryCatcher = lazy(() => import('./games/catcher/StarryCatcher'));
 const DressUp = lazy(() => import('./games/dress/DressUp'));
-const Cafe = lazy(() => import('./games/cafe/Cafe'));
+const Cafe = lazy(() => import('./games/cafe/CafeHome'));
 const MyRoom = lazy(() => import('./games/room/MyRoom'));
 const SweetStack = lazy(() => import('./games/stack/SweetStack'));
 const WhereIsYumori = lazy(() => import('./games/seek/WhereIsYumori'));
