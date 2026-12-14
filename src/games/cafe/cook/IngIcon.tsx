@@ -3,7 +3,7 @@ import { IngredientShape } from '../../../assets/art/artCafe';
 import { ING } from '../cafeRecipes';
 
 /** an ingredient: its illustration if there is one, else a soft generated shape */
-export default function IngIcon({ id, size = 40 }: { id: string; size?: number }) {
+export default function IngIcon({ id, size = 40 }: { id: string; size?: number | string }) {
   const d = ING[id];
   if (!d) return <ArtIcon id="sparkle" size={size} />;
   if (d.art) return <ArtIcon id={d.art} size={size} />;

@@ -36,6 +36,27 @@ export interface OrderLog {
   left?: boolean;
 }
 
+/** a dish the player made in the hands-on kitchen and chose to keep */
+export interface Creation {
+  id: string;
+  kind: 'cake';
+  /** a named special, if it was one */
+  special?: string;
+  /** flavour ingredients, in the order they were added (name is built from these) */
+  flavors: string[];
+  ings: string[];
+  sponge: string;
+  cream: string;
+  /** 0..1 */
+  creamCover: number;
+  swirls: number;
+  toppings: { id: string; x: number; y: number }[];
+  quality: number;
+  at: number;
+  /** the recipe it was cooked for, if it was an order */
+  recipe?: string;
+}
+
 export interface CafeSave {
   version: number;
   coins: number;
@@ -58,6 +79,10 @@ export interface CafeSave {
   history: DayResult[];
   log: OrderLog[];
   totals: { sales: number; tips: number; costs: number };
+  /** combination key → first time it was made */
+  discoveries: Record<string, number>;
+  /** saved creations, newest first (max 30) */
+  creations: Creation[];
 }
 
 export const ZERO: CafeCounters = { orders: 0, perfect: 0, tips: 0, left: 0, days: 0, perfectDays: 0, autoCooks: 0, bought: 0 };
@@ -82,6 +107,8 @@ export const defaultCafe = (): CafeSave => ({
   history: [],
   log: [],
   totals: { sales: 0, tips: 0, costs: 0 },
+  discoveries: {},
+  creations: [],
 });
 
 /** recipe ids of the old café → new ones */
@@ -148,6 +175,8 @@ export function loadCafe(p: Progress): CafeSave {
     history: Array.isArray(raw.history) ? (raw.history as DayResult[]).slice(-14) : [],
     log: Array.isArray(raw.log) ? (raw.log as OrderLog[]).slice(-30) : [],
     totals: { ...d.totals, ...(isObj(raw.totals) ? (raw.totals as CafeSave['totals']) : {}) },
+    discoveries: isObj(raw.discoveries) ? (raw.discoveries as CafeSave['discoveries']) : {},
+    creations: Array.isArray(raw.creations) ? (raw.creations as Creation[]).filter((c) => isObj(c) && Array.isArray(c.toppings)).slice(0, 30) : [],
   };
   return s;
 }

@@ -9,6 +9,7 @@ import { GUESTS, PACE, guestsPerDay, type Guest } from './cafeWorld';
 import type { DayResult } from './cafeSave';
 import type { CafeStore } from './useCafeStore';
 import CookStation from './cook/CookStation';
+import CakeBench from './lab/CakeBench';
 import { CafeChef, CafeScene, StoryDialog, useChef, type StoryLine } from './CafeScene';
 
 interface Visit {
@@ -47,7 +48,7 @@ function nextVisit(store: CafeStore, n: number, lastGuest: string | null): Visit
     recipe = pick(weighted.length ? weighted : recipes);
   }
   const pace = PACE[cafe.pace];
-  const patience = (pace.base + pace.perStep * recipe.steps.length) * guest.patience * (cafe.upgrades.includes('seats') ? 1.2 : 1);
+  const patience = (pace.base + pace.perStep * (recipe.bench ? 14 : recipe.steps.length)) * guest.patience * (cafe.upgrades.includes('seats') ? 1.2 : 1);
   return { guest, recipe, favorite: recipe.id === guest.favFood || recipe.id === guest.favDrink, patience };
 }
 
@@ -314,7 +315,11 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
             <ArtIcon id={g.art} size={34} />
             <div className={`patience ${low ? 'low' : ''}`}><span ref={barRef} /></div>
           </div>
-          <CookStation recipe={visit.recipe} upgrades={cafe.upgrades} onFinish={(q) => serve(q)} onCancel={() => setPhase('order')} />
+          {visit.recipe.bench === 'cake' ? (
+            <CakeBench mode="order" recipe={visit.recipe} store={store} onFinish={(o) => serve(o.quality)} onCancel={() => setPhase('order')} />
+          ) : (
+            <CookStation recipe={visit.recipe} upgrades={cafe.upgrades} onFinish={(q) => serve(q)} onCancel={() => setPhase('order')} />
+          )}
         </div>
       )}
 

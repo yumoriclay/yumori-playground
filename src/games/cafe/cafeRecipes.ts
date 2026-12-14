@@ -53,6 +53,12 @@ export const ING: Record<string, IngredientDef> = {
   cocoa: { art: 'cocoa', color: '#b07a60', tint: '#c99a80' },
   cherry: { shape: 'berry', color: '#ff5f7f', color2: '#e04866' },
   mochiFlour: { shape: 'sack', color: '#ffeef4', color2: '#ffc2d6', tint: '#fff3f7' },
+  vanilla: { shape: 'bottle', color: '#fff1c9', color2: '#e8c98a', tint: '#fff6dc' },
+  banana: { shape: 'fruit', color: '#ffe680', color2: '#f5cf45', tint: '#fff2b0' },
+  coffee: { shape: 'bean', color: '#8a5a44', color2: '#6b4130', tint: '#b98a6a' },
+  tapioca: { shape: 'bean', color: '#5a4446', color2: '#3f2f31' },
+  sprinkles: { shape: 'jar', color: '#ffd1e3', color2: '#9fd8f7' },
+  mint: { shape: 'leaf', color: '#9fe3c0', color2: '#6cc79a' },
 };
 
 export type Step =
@@ -85,6 +91,10 @@ export interface CafeRecipe {
   difficulty: number;
   unlock: Unlock;
   steps: Step[];
+  /** made by hand on a full station instead of the step list */
+  bench?: 'cake';
+  /** flavours the guest expects to find in it */
+  wants?: string[];
 }
 
 export const RECIPES: CafeRecipe[] = [
@@ -126,7 +136,7 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'pour', what: 'milk', target: 0.85, vessel: 'cup' },
     { t: 'top', items: ['cream'], spots: 1, vessel: 'cup' },
   ] },
-  { id: 'strawberryShortcake', art: 'cake', kind: 'bake', price: 18, difficulty: 2, unlock: { level: 2 }, steps: [
+  { id: 'strawberryShortcake', art: 'cake', kind: 'bake', price: 18, difficulty: 2, unlock: { level: 2 }, bench: 'cake', wants: ['strawberry'], steps: [
     { t: 'pick', items: ['flour', 'egg', 'sugar'], vessel: 'bowl' },
     { t: 'mix', turns: 3, vessel: 'bowl', label: 'mix' },
     { t: 'pour', what: 'batter', target: 0.7, vessel: 'mold' },

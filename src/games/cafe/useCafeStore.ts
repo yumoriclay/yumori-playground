@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { loadCafe, saveCafe, unlockedRecipes, type CafeSave, type DayResult, type OrderLog } from './cafeSave';
+import { loadCafe, saveCafe, unlockedRecipes, type CafeSave, type Creation, type DayResult, type OrderLog } from './cafeSave';
 import { RECIPES, masteryOf, recipeById } from './cafeRecipes';
 import { CAFE_ACHIEVEMENTS, GUESTS, UPGRADES, levelFromXp, shopItem, type ChapterId, type ShopCat } from './cafeWorld';
 
@@ -234,7 +234,22 @@ export function useCafeStore() {
 
   const recipes = unlockedRecipes(cafe, lvl.level);
 
-  return { cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered };
+  /** remember a flavour combination; returns true the first time it is made */
+  const discover = useCallback(
+    (key: string, coins = 0) => {
+      if (ref.current.discoveries[key]) return false;
+      set((s) => ({ ...s, discoveries: { ...s.discoveries, [key]: Date.now() }, coins: s.coins + coins, coinsEarned: s.coinsEarned + coins }));
+      return true;
+    },
+    [set],
+  );
+  const saveCreation = useCallback(
+    (c: Creation) => set((s) => ({ ...s, creations: [c, ...s.creations.filter((x) => x.id !== c.id)].slice(0, 30) })),
+    [set],
+  );
+  const removeCreation = useCallback((id: string) => set((s) => ({ ...s, creations: s.creations.filter((x) => x.id !== id) })), [set]);
+
+  return { cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered, discover, saveCreation, removeCreation };
 }
 
 export type CafeStore = ReturnType<typeof useCafeStore>;

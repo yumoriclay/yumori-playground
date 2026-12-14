@@ -12,7 +12,12 @@ import { useCafeStore } from './useCafeStore';
 import CafeDay from './CafeDay';
 import { CafeChef, CafeScene, StoryDialog, useChef, type StoryLine } from './CafeScene';
 import { Awards, Diary, GuestBook, Kitchen, RecipeBook, Shop } from './CafeSheets';
+import TestKitchen from './lab/TestKitchen';
+import { SPECIALS } from './lab/flavors';
+
+const CAKE_SPECIALS = SPECIALS.filter((s) => s.kind === 'cake').map((s) => `special:${s.id}`);
 import './cafe2.css';
+import './lab/lab.css';
 
 type Sheet = 'recipes' | 'guests' | 'shop' | 'kitchen' | 'diary' | 'awards' | null;
 
@@ -40,6 +45,7 @@ export default function CafeHome() {
   const store = useCafeStore();
   const { cafe, lvl } = store;
   const [open, setOpen] = useState(false);
+  const [lab, setLab] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [story, setStory] = useState<{ lines: StoryLine[]; title: string; id?: string } | null>(null);
   const [end, setEnd] = useState<DayEnd | null>(null);
@@ -95,6 +101,7 @@ export default function CafeHome() {
     store.set((s) => ({ ...s, pace: p }));
   };
 
+  if (lab) return <TestKitchen store={store} onBack={() => { setLab(false); sfx('select'); }} />;
   if (open) {
     return (
       <CafeDay
@@ -160,6 +167,15 @@ export default function CafeHome() {
           🔔 {t.cafe2.open(cafe.day)}
         </motion.button>
         <p className="muted-text center small">{t.cafe2.todayGuests(guestsPerDay(lvl.level, terrace))}</p>
+
+        <motion.button className="lab-tile" whileTap={{ scale: 0.96 }} onClick={() => { sfx('open'); setLab(true); }}>
+          <ArtIcon id="cake" size={46} />
+          <span>
+            <strong>{t.lab.kitchen.tile}</strong>
+            <small>{t.lab.kitchen.discoveries(Object.keys(cafe.discoveries).filter((k) => CAKE_SPECIALS.includes(k)).length, CAKE_SPECIALS.length)}</small>
+          </span>
+          <b aria-hidden>▸</b>
+        </motion.button>
 
         <div className="c2-tiles">
           {tiles.map((x) => (

@@ -243,6 +243,7 @@ const cafeId: CafeTranslation = {
       nori: 'Nori', salmon: 'Salmon', ketchup: 'Saus tomat', mushroom: 'Jamur', redBean: 'Kacang merah', custard: 'Kustar', caramel: 'Karamel',
       ice: 'Es', soda: 'Soda', water: 'Air panas', cheese: 'Keju krim', bread: 'Roti', peach: 'Persik', cocoa: 'Kakao', cherry: 'Ceri',
       mochiFlour: 'Tepung mochi', batter: 'Adonan',
+      vanilla: 'Vanila', banana: 'Pisang', coffee: 'Kopi', tapioca: 'Mutiara tapioka', sprinkles: 'Taburan warna', mint: 'Daun mint',
     },
     awards: {
       firstOrder: ['Pesanan pertama', 'Layani tamu pertamamu.'],

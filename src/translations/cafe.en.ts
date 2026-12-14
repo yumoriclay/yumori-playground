@@ -242,6 +242,7 @@ const cafeEn = {
       nori: 'Nori', salmon: 'Salmon', ketchup: 'Ketchup', mushroom: 'Mushroom', redBean: 'Red bean', custard: 'Custard', caramel: 'Caramel',
       ice: 'Ice', soda: 'Soda', water: 'Hot water', cheese: 'Cream cheese', bread: 'Bread', peach: 'Peach', cocoa: 'Cocoa', cherry: 'Cherry',
       mochiFlour: 'Mochi flour', batter: 'Batter',
+      vanilla: 'Vanilla', banana: 'Banana', coffee: 'Coffee', tapioca: 'Tapioca pearls', sprinkles: 'Sprinkles', mint: 'Mint leaf',
     } as Record<string, string>,
     awards: {
       firstOrder: ['First order', 'Serve your very first guest.'],
