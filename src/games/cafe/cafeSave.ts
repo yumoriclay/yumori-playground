@@ -64,6 +64,8 @@ export interface Creation {
   creamCover?: number;
   swirls?: number;
   toppings?: { id: string; x: number; y: number }[];
+  /** marked as a favourite in the recipe book */
+  fav?: boolean;
   /** other stations */
   drink?: DrinkLook;
   dessert?: DessertLook;
@@ -198,5 +200,5 @@ export const saveCafe = (s: CafeSave) => saveJSON('cafe', s);
 
 /** recipes the player can cook right now */
 export function unlockedRecipes(s: CafeSave, level: number) {
-  return RECIPES.filter((r) => ('level' in r.unlock ? level >= r.unlock.level : s.gifts.includes(r.id)) || s.recipes[r.id]);
+  return RECIPES.filter((r) => ('level' in r.unlock ? level >= r.unlock.level : s.gifts.includes(r.id)) || s.recipes[r.id] || (r.discover && s.discoveries[`special:${r.discover}`]));
 }

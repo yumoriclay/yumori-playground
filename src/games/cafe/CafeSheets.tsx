@@ -5,75 +5,15 @@ import Modal from '../../components/Modal';
 import { ArtIcon } from '../../assets/art/art';
 import { IconLock } from '../../components/Icons';
 import { activeEvents } from '../../data/events';
-import { DISH_KINDS, MASTERY, RECIPES, costOf, masteryOf, type CafeRecipe, type DishKind } from './cafeRecipes';
+import { RECIPES } from './cafeRecipes';
 import { CAFE_ACHIEVEMENTS, CHAPTERS, GUESTS, SHOP, SHOP_CATS, UPGRADES, levelFromXp, shopItem, type ShopCat } from './cafeWorld';
 import type { CafeStore } from './useCafeStore';
-import IngIcon from './cook/IngIcon';
 import type { StoryLine } from './CafeScene';
 
 const Coin = ({ n }: { n: number | string }) => <span className="coin-text">● {n}</span>;
 
 function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return <span className="mini-stars" aria-label={`${n}/${of}`}>{Array.from({ length: of }, (_, i) => <b key={i} className={i < n ? 'on' : ''}>★</b>)}</span>;
-}
-
-/* ───────────── recipe book ───────────── */
-export function RecipeBook({ open, onClose, store }: { open: boolean; onClose: () => void; store: CafeStore }) {
-  const { t, sfx } = useApp();
-  const [kind, setKind] = useState<DishKind | 'all'>('all');
-  const [openId, setOpenId] = useState<string | null>(null);
-  const unlocked = new Set(store.recipes.map((r) => r.id));
-  const list = RECIPES.filter((r) => kind === 'all' || r.kind === kind);
-  const lockText = (r: CafeRecipe) =>
-    'level' in r.unlock ? t.cafe2.unlockLevel(r.unlock.level) : t.cafe2.unlockGuest(t.cafe2.guests[r.unlock.guest]?.name ?? r.unlock.guest, r.unlock.visits);
-  const favOf = (id: string) => GUESTS.filter((g) => (g.favFood === id || g.favDrink === id) && store.cafe.guests[g.id]?.knowsFav);
-  return (
-    <Modal open={open} onClose={onClose} className="cafe-sheet" labelledBy="c2-book">
-      <h2 id="c2-book" className="modal-title">{t.cafe2.tiles.recipes}</h2>
-      <p className="muted-text center">{t.cafe2.bookCount(unlocked.size, RECIPES.length)}</p>
-      <div className="chip-row" role="tablist">
-        {(['all', ...DISH_KINDS] as const).map((k) => (
-          <button key={k} role="tab" aria-selected={kind === k} className={`chip sm ${kind === k ? 'on' : ''}`} onClick={() => { sfx('select'); setKind(k); }}>
-            {t.cafe2.kinds[k]}
-          </button>
-        ))}
-      </div>
-      <div className="c2-recipes">
-        {list.map((r) => {
-          const got = unlocked.has(r.id);
-          const st = store.cafe.recipes[r.id];
-          const m = masteryOf(st?.perfect ?? 0);
-          const ings = [...new Set(r.steps.flatMap((s) => (s.t === 'pick' || s.t === 'top' ? s.items : s.t === 'pour' && s.what !== 'batter' ? [s.what] : s.t === 'tap' ? [s.what] : [])))];
-          const expanded = openId === r.id && got;
-          return (
-            <motion.button layout key={r.id} className={`c2-recipe ${got ? '' : 'locked'} ${expanded ? 'open' : ''}`} onClick={() => { if (got) { sfx('tap'); setOpenId(expanded ? null : r.id); } }} aria-expanded={got ? expanded : undefined}>
-              <span className="c2r-art"><ArtIcon id={r.art} size={52} /></span>
-              <span className="c2r-text">
-                <strong>{got ? t.cafe2.recipes[r.id]?.[0] : '???'}</strong>
-                {got ? (
-                  <small>
-                    {t.cafe2.kinds[r.kind]} · <Coin n={r.price} /> · {'●'.repeat(r.difficulty)}<span className="dim">{'●'.repeat(3 - r.difficulty)}</span>
-                  </small>
-                ) : (
-                  <small><IconLock size={12} /> {lockText(r)}</small>
-                )}
-                {got && <span className="c2r-mastery"><Stars n={m} /> {m >= 3 ? t.cafe2.signature : t.cafe2.masteryNext(st?.perfect ?? 0, MASTERY[Math.min(m, 2)])}</span>}
-              </span>
-              {expanded && (
-                <span className="c2r-detail">
-                  <em>{t.cafe2.recipes[r.id]?.[1]}</em>
-                  <span className="c2r-ings">{ings.map((i) => <span key={i} title={t.cafe2.ing[i]}><IngIcon id={i} size={26} /></span>)}</span>
-                  <ol className="c2r-steps">{r.steps.map((s, k) => <li key={k}>{t.cafe2.cook.stepNames[s.t]}</li>)}</ol>
-                  <small>{t.cafe2.cooked(st?.cooked ?? 0)} · {t.cafe2.costLine(costOf(r))}</small>
-                  {favOf(r.id).length > 0 && <small className="c2-fav">♥ {favOf(r.id).map((g) => t.cafe2.guests[g.id]?.name).join(', ')}</small>}
-                </span>
-              )}
-            </motion.button>
-          );
-        })}
-      </div>
-    </Modal>
-  );
 }
 
 /* ───────────── guests ───────────── */

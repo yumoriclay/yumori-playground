@@ -1,3 +1,4 @@
+import { activeEvents } from '../../../data/events';
 /**
  * Flavour engine for Yumori's kitchen.
  * Every ingredient carries a few flavour tags. Tags that like each other raise
@@ -106,6 +107,8 @@ export interface Special {
   needs: string[];
   /** extra coin multiplier for a discovered special */
   bonus: number;
+  /** seasonal: can only be discovered while this event is on */
+  event?: string;
 }
 
 export const SPECIALS: Special[] = [
@@ -130,15 +133,21 @@ export const SPECIALS: Special[] = [
   { id: 'rainbowParfait', kind: 'dessert', needs: ['strawberry', 'blueberry', 'banana'], bonus: 1.25 },
   { id: 'matchaBeanParfait', kind: 'dessert', needs: ['matcha', 'redBean', 'cream'], bonus: 1.3 },
   { id: 'chocoCherrySundae', kind: 'dessert', needs: ['chocolate', 'cherry', 'cream'], bonus: 1.25 },
+  { id: 'snowflakeCocoa', kind: 'drink', needs: ['cocoa', 'cream', 'mint'], bonus: 1.35, event: 'winter' },
+  { id: 'iftarHoneyMilk', kind: 'drink', needs: ['honey', 'milk', 'vanilla'], bonus: 1.35, event: 'ramadan' },
+  { id: 'hanamiParfait', kind: 'dessert', needs: ['sakura', 'strawberry', 'cream'], bonus: 1.35, event: 'hanami' },
+  { id: 'redWhiteCake', kind: 'cake', needs: ['strawberry', 'vanilla'], bonus: 1.35, event: 'merdeka' },
   { id: 'teriyakiOnigiri', kind: 'japanese', needs: ['salmon', 'mushroom'], bonus: 1.2 },
   { id: 'creamySalmonOnigiri', kind: 'japanese', needs: ['salmon', 'cheese'], bonus: 1.2 },
   { id: 'sunnyForestOnigiri', kind: 'japanese', needs: ['egg', 'mushroom'], bonus: 1.2 },
 ];
 
-export function findSpecial(kind: Special['kind'], ings: string[]): Special | undefined {
+export function findSpecial(kind: Special['kind'], ings: string[], now = new Date()): Special | undefined {
   const have = new Set(ings);
-  // the special that uses the most of what was added wins
-  return SPECIALS.filter((s) => s.kind === kind && s.needs.every((n) => have.has(n))).sort((a, b) => b.needs.length - a.needs.length)[0];
+  const on = new Set(activeEvents(now).map((e) => e.def.id));
+  // the special that uses the most of what was added wins; a seasonal one wins a tie
+  return SPECIALS.filter((s) => s.kind === kind && (!s.event || on.has(s.event)) && s.needs.every((n) => have.has(n)))
+    .sort((a, b) => b.needs.length - a.needs.length || (b.event ? 1 : 0) - (a.event ? 1 : 0))[0];
 }
 
 /** a stable id for any combination, so even unnamed experiments are remembered */

@@ -228,7 +228,7 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
       recipe: recipe?.id,
       drink: { ...look, layers: look.layers.map((l) => ({ color: l.color, h: Math.round(l.h * 100) / 100 })) },
     };
-    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus };
+    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus, unlocks: ev.unlocks };
     setOutcome(o);
     go('result');
     sfx('tada');

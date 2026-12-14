@@ -197,7 +197,7 @@ export default function RiceBench({ mode, recipe, store, onFinish, onCancel }: {
       recipe: recipe?.id,
       rice: { ...look, shape: Math.round(shape * 100) / 100, grilled: Math.round(grilled * 100) / 100, sauce: Math.round(sauce * 100) / 100 },
     };
-    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus };
+    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus, unlocks: ev.unlocks };
     setOutcome(o);
     go('result');
     sfx('tada');

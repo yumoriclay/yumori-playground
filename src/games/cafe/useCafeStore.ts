@@ -244,12 +244,21 @@ export function useCafeStore() {
     [set],
   );
   const saveCreation = useCallback(
-    (c: Creation) => set((s) => ({ ...s, creations: [c, ...s.creations.filter((x) => x.id !== c.id)].slice(0, 30) })),
+    (c: Creation) => set((s) => {
+      const list = [c, ...s.creations.filter((x) => x.id !== c.id)];
+      // over the limit, the oldest non-favourite goes first
+      while (list.length > 30) {
+        const i = list.map((x) => !x.fav).lastIndexOf(true);
+        list.splice(i >= 0 ? i : list.length - 1, 1);
+      }
+      return { ...s, creations: list };
+    }),
     [set],
   );
   const removeCreation = useCallback((id: string) => set((s) => ({ ...s, creations: s.creations.filter((x) => x.id !== id) })), [set]);
+  const toggleFav = useCallback((id: string) => set((s) => ({ ...s, creations: s.creations.map((x) => (x.id === id ? { ...x, fav: !x.fav } : x)) })), [set]);
 
-  return { cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered, discover, saveCreation, removeCreation };
+  return { cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered, discover, saveCreation, removeCreation, toggleFav };
 }
 
 export type CafeStore = ReturnType<typeof useCafeStore>;

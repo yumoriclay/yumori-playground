@@ -4,15 +4,31 @@ import { useApp } from '../../../context/AppContext';
 import GameHeader from '../../../components/GameHeader';
 import { ConfirmModal } from '../../../components/Modal';
 import type { CafeStore } from '../useCafeStore';
+import type { CafeRecipe } from '../cafeRecipes';
 import CakeBench from './CakeBench';
 import DrinkBench from './DrinkBench';
 import DessertBench from './DessertBench';
 import RiceBench from './RiceBench';
 import CreationView, { dishName } from './CreationView';
-import { SPECIALS, qualityLabel, type Special } from './flavors';
+import { SPECIALS as ALL, qualityLabel, type Special } from './flavors';
+/** seasonal specials live in the recipe book's Seasonal page */
+const SPECIALS = ALL.filter((s) => !s.event);
 
-type Station = 'cake' | 'drink' | 'dessert' | 'japanese';
-const BENCH = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench, japanese: RiceBench };
+export type Station = 'cake' | 'drink' | 'dessert' | 'japanese';
+export const BENCH = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench, japanese: RiceBench };
+/** the station a special is made at */
+export const stationOf = (kind: Special['kind']): Station => (kind === 'pancake' ? 'dessert' : kind);
+
+/** a station opened for free practice (from the test kitchen or the recipe book) */
+export function StationOverlay({ station, recipe, store, onDone }: { station: Station; recipe?: CafeRecipe; store: CafeStore; onDone: () => void }) {
+  const { sfx } = useApp();
+  const Bench = BENCH[station];
+  return (
+    <div className="cook-overlay solo">
+      <Bench mode="free" recipe={recipe} store={store} onFinish={() => { onDone(); sfx('confirm'); }} onCancel={() => { onDone(); sfx('select'); }} />
+    </div>
+  );
+}
 const ICON: Record<Station, string> = { cake: '🎂', drink: '🥤', dessert: '🥞', japanese: '🍙' };
 /** which special kinds each station can discover */
 const KINDS: Record<Station, Special['kind'][]> = { cake: ['cake'], drink: ['drink'], dessert: ['pancake', 'dessert'], japanese: ['japanese'] };
@@ -34,20 +50,7 @@ export default function TestKitchen({ store, onBack }: { store: CafeStore; onBac
   const found = (s: Special) => !!cafe.discoveries[`special:${s.id}`];
   const allFound = SPECIALS.filter(found).length;
 
-  if (station) {
-    const Bench = BENCH[station];
-    return (
-      <div className="cook-overlay solo">
-        <Bench
-          key={round}
-          mode="free"
-          store={store}
-          onFinish={() => { setStation(null); sfx('confirm'); }}
-          onCancel={() => { setStation(null); sfx('select'); }}
-        />
-      </div>
-    );
-  }
+  if (station) return <StationOverlay key={round} station={station} store={store} onDone={() => setStation(null)} />;
 
   return (
     <div className="game-screen lab-home">
@@ -90,6 +93,7 @@ export default function TestKitchen({ store, onBack }: { store: CafeStore; onBac
             {cafe.creations.map((c) => (
               <div key={c.id} className="lab-card">
                 <CreationView c={c} />
+                <button className={`lab-fav ${c.fav ? 'on' : ''}`} aria-pressed={!!c.fav} aria-label={c.fav ? L.book.unfav : L.book.fav} onClick={() => { store.toggleFav(c.id); sfx(c.fav ? 'remove' : 'happy'); }}>♥</button>
                 <strong>{dishName(t, c)}</strong>
                 <small className={`bench-q q-${qualityLabel(c.quality)}`}>{L.result.quality[qualityLabel(c.quality)]}</small>
                 <button className="btn btn-ghost sm" onClick={() => setRemoving(c.id)}>{L.kitchen.remove}</button>

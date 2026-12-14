@@ -97,6 +97,8 @@ export interface CafeRecipe {
   base?: 'pancake' | 'parfait' | 'pudding';
   /** flavours the guest expects to find in it */
   wants?: string[];
+  /** also unlocked early by discovering this special in the test kitchen */
+  discover?: string;
 }
 
 export const RECIPES: CafeRecipe[] = [
@@ -200,7 +202,7 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'pour', what: 'soda', target: 0.85, vessel: 'glass' },
   ] },
   // — level 4 —
-  { id: 'strawberryDaifuku', art: 'daifuku', kind: 'japanese', price: 12, difficulty: 2, unlock: { level: 4 }, steps: [
+  { id: 'strawberryDaifuku', art: 'daifuku', kind: 'japanese', price: 12, difficulty: 2, unlock: { level: 4 }, discover: 'sakuraCloudCake', steps: [
     { t: 'pick', items: ['mochiFlour', 'water', 'sugar'], vessel: 'bowl' },
     { t: 'mix', turns: 3, vessel: 'bowl', label: 'mix' },
     { t: 'pick', items: ['redBean', 'strawberry'], vessel: 'board' },
@@ -213,7 +215,7 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'mix', turns: 3, vessel: 'pot', label: 'mix' },
     { t: 'heat', vessel: 'pot' },
   ] },
-  { id: 'creamPuff', art: 'creamPuff', kind: 'dessert', price: 13, difficulty: 2, unlock: { level: 4 }, steps: [
+  { id: 'creamPuff', art: 'creamPuff', kind: 'dessert', price: 13, difficulty: 2, unlock: { level: 4 }, discover: 'chocoCloud', steps: [
     { t: 'pick', items: ['flour', 'butter', 'egg'], vessel: 'bowl' },
     { t: 'mix', turns: 3, vessel: 'bowl', label: 'mix' },
     { t: 'heat', vessel: 'oven' },
@@ -229,14 +231,14 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'wrap', vessel: 'plate', label: 'fold' },
     { t: 'top', items: ['ketchup'], spots: 1, vessel: 'plate' },
   ] },
-  { id: 'taiyaki', art: 'taiyaki', kind: 'japanese', price: 11, difficulty: 2, unlock: { level: 5 }, steps: [
+  { id: 'taiyaki', art: 'taiyaki', kind: 'japanese', price: 11, difficulty: 2, unlock: { level: 5 }, discover: 'matchaBeanCake', steps: [
     { t: 'pick', items: ['flour', 'egg', 'sugar'], vessel: 'bowl' },
     { t: 'mix', turns: 2, vessel: 'bowl', label: 'whisk' },
     { t: 'pour', what: 'batter', target: 0.6, vessel: 'fishMold' },
     { t: 'pick', items: ['redBean'], vessel: 'fishMold' },
     { t: 'heat', vessel: 'griddle' },
   ] },
-  { id: 'dorayaki', art: 'dorayaki', kind: 'japanese', price: 14, difficulty: 2, unlock: { level: 5 }, steps: [
+  { id: 'dorayaki', art: 'dorayaki', kind: 'japanese', price: 14, difficulty: 2, unlock: { level: 5 }, discover: 'honeyBerryStack', steps: [
     { t: 'pick', items: ['flour', 'egg', 'honey'], vessel: 'bowl' },
     { t: 'mix', turns: 2, vessel: 'bowl', label: 'whisk' },
     { t: 'pour', what: 'batter', target: 0.45, vessel: 'griddle' },
@@ -245,7 +247,7 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'wrap', vessel: 'plate', label: 'sandwich' },
   ] },
   // — level 6 —
-  { id: 'japaneseCheesecake', art: 'cheesecake', kind: 'bake', price: 22, difficulty: 3, unlock: { level: 6 }, steps: [
+  { id: 'japaneseCheesecake', art: 'cheesecake', kind: 'bake', price: 22, difficulty: 3, unlock: { level: 6 }, discover: 'honeyYuzuCake', steps: [
     { t: 'pick', items: ['cheese', 'egg', 'sugar', 'milk'], vessel: 'bowl' },
     { t: 'mix', turns: 4, vessel: 'bowl', label: 'whisk' },
     { t: 'pour', what: 'batter', target: 0.8, vessel: 'mold' },

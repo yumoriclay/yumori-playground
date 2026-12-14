@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
-import type { CafeRecipe } from '../cafeRecipes';
+import { RECIPES, type CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
 import { CafeChef, type ChefAct } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
@@ -31,6 +31,8 @@ export interface BenchOutcome {
   harmony: Harmony;
   matchesOrder: boolean;
   bonus: number;
+  /** a café recipe this discovery unlocked */
+  unlocks?: string;
 }
 
 /** garnishes and plain vanilla don't name a dish unless they are all there is */
@@ -50,8 +52,10 @@ export function evaluateDish(store: CafeStore, kind: Special['kind'], tasteIngs:
   const matchesOrder = mode === 'free' || (recipe?.wants ?? []).every((w) => tasteIngs.includes(w));
   const isNew = !store.cafe.discoveries[key] && (!!special || flavors.length > 0);
   const bonus = isNew ? (special ? 15 : 3) : 0;
+  const had = new Set(store.recipes.map((r) => r.id));
   if (isNew) store.discover(key, bonus);
-  return { h, flavors, special, key, matchesOrder, isNew, bonus };
+  const unlocks = isNew && special ? RECIPES.find((r) => r.discover === special.id && !had.has(r.id))?.id : undefined;
+  return { h, flavors, special, key, matchesOrder, isNew, bonus, unlocks };
 }
 
 /** quality from weighted part scores; not what was ordered costs a fifth */
@@ -159,6 +163,7 @@ export function ResultPanel({ view, name, outcome, scores, mode, store, onFinish
         {outcome.newDiscovery && !outcome.newSpecial && <span className="bench-q q-new">{L.result.newCombo}</span>}
       </div>
       {outcome.bonus > 0 && <p className="coin-text center">{L.result.bonus(outcome.bonus)}</p>}
+      {outcome.unlocks && <motion.p className="bench-unlock" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.8, type: 'spring' }}>📖 {L.book.unlocked(t.cafe2.recipes[outcome.unlocks]?.[0] ?? outcome.unlocks)}</motion.p>}
       {!outcome.matchesOrder && <p className="c2-note">{L.result.notOrder}</p>}
       <p className="muted-text center">{L.result.harmonyNote[outcome.harmony.clash.length ? 'clash' : outcome.harmony.good.length >= 2 ? 'great' : 'ok']}</p>
       <ul className="bench-scores">

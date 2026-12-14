@@ -11,11 +11,13 @@ import { PACE, guestsPerDay, type Pace } from './cafeWorld';
 import { useCafeStore } from './useCafeStore';
 import CafeDay from './CafeDay';
 import { CafeChef, CafeScene, StoryDialog, useChef, type StoryLine } from './CafeScene';
-import { Awards, Diary, GuestBook, Kitchen, RecipeBook, Shop } from './CafeSheets';
-import TestKitchen from './lab/TestKitchen';
+import { Awards, Diary, GuestBook, Kitchen, Shop } from './CafeSheets';
+import CookBook from './lab/CookBook';
+import type { CafeRecipe } from './cafeRecipes';
+import TestKitchen, { StationOverlay, type Station } from './lab/TestKitchen';
 import { SPECIALS } from './lab/flavors';
 
-const ALL_SPECIALS = SPECIALS.map((s) => `special:${s.id}`);
+const ALL_SPECIALS = SPECIALS.filter((s) => !s.event).map((s) => `special:${s.id}`);
 import './cafe2.css';
 import './lab/lab.css';
 
@@ -46,6 +48,7 @@ export default function CafeHome() {
   const { cafe, lvl } = store;
   const [open, setOpen] = useState(false);
   const [lab, setLab] = useState(false);
+  const [practice, setPractice] = useState<{ station: Station; recipe?: CafeRecipe } | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [story, setStory] = useState<{ lines: StoryLine[]; title: string; id?: string } | null>(null);
   const [end, setEnd] = useState<DayEnd | null>(null);
@@ -101,6 +104,7 @@ export default function CafeHome() {
     store.set((s) => ({ ...s, pace: p }));
   };
 
+  if (practice) return <StationOverlay station={practice.station} recipe={practice.recipe} store={store} onDone={() => { setPractice(null); setSheet('recipes'); }} />;
   if (lab) return <TestKitchen store={store} onBack={() => { setLab(false); sfx('select'); }} />;
   if (open) {
     return (
@@ -188,7 +192,7 @@ export default function CafeHome() {
         </div>
       </div>
 
-      <RecipeBook open={sheet === 'recipes'} onClose={() => setSheet(null)} store={store} />
+      <CookBook open={sheet === 'recipes'} onClose={() => setSheet(null)} store={store} onCook={(station, recipe) => { setSheet(null); setPractice({ station, recipe }); }} />
       <GuestBook open={sheet === 'guests'} onClose={() => setSheet(null)} store={store} onStory={(lines, title) => { setSheet(null); setStory({ lines, title }); }} />
       <Shop open={sheet === 'shop'} onClose={() => setSheet(null)} store={store} />
       <Kitchen open={sheet === 'kitchen'} onClose={() => setSheet(null)} store={store} />

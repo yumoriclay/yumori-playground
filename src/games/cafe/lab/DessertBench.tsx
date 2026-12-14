@@ -179,7 +179,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
       recipe: recipe?.id,
       dessert: look,
     };
-    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus };
+    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus, unlocks: ev.unlocks };
     setOutcome(o);
     go('result');
     sfx('tada');
