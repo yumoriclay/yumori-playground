@@ -92,20 +92,22 @@ export interface CafeRecipe {
   unlock: Unlock;
   steps: Step[];
   /** made by hand on a full station instead of the step list */
-  bench?: 'cake';
+  bench?: 'cake' | 'drink' | 'dessert' | 'japanese';
+  /** dessert station: what it is built on */
+  base?: 'pancake' | 'parfait' | 'pudding';
   /** flavours the guest expects to find in it */
   wants?: string[];
 }
 
 export const RECIPES: CafeRecipe[] = [
   // — café level 1: the opening menu —
-  { id: 'strawberryMilk', art: 'drinkStrawberry', kind: 'drink', price: 8, difficulty: 1, unlock: { level: 1 }, steps: [
+  { id: 'strawberryMilk', art: 'drinkStrawberry', kind: 'drink', price: 8, difficulty: 1, unlock: { level: 1 }, bench: 'drink', wants: ['strawberry', 'milk'], steps: [
     { t: 'pick', items: ['strawberry'], vessel: 'cup' },
     { t: 'mix', turns: 2, vessel: 'cup', label: 'mash' },
     { t: 'pour', what: 'milk', target: 0.8, vessel: 'cup' },
     { t: 'tap', what: 'ice', count: 2, vessel: 'cup', label: 'ice' },
   ] },
-  { id: 'onigiri', art: 'onigiri', kind: 'japanese', price: 9, difficulty: 1, unlock: { level: 1 }, steps: [
+  { id: 'onigiri', art: 'onigiri', kind: 'japanese', price: 9, difficulty: 1, unlock: { level: 1 }, bench: 'japanese', wants: ['salmon'], steps: [
     { t: 'tap', what: 'rice', count: 3, vessel: 'riceBowl', label: 'scoop' },
     { t: 'pick', items: ['salmon'], vessel: 'board' },
     { t: 'shape', presses: 3, vessel: 'board' },
@@ -117,20 +119,20 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'pour', what: 'honey', target: 0.55, vessel: 'plate' },
     { t: 'top', items: ['cream'], spots: 2, vessel: 'plate' },
   ] },
-  { id: 'fluffyPancakes', art: 'pancakeStack', kind: 'bake', price: 14, difficulty: 2, unlock: { level: 1 }, steps: [
+  { id: 'fluffyPancakes', art: 'pancakeStack', kind: 'bake', price: 14, difficulty: 2, unlock: { level: 1 }, bench: 'dessert', base: 'pancake', wants: ['honey'], steps: [
     { t: 'pick', items: ['flour', 'egg', 'milk'], vessel: 'bowl' },
     { t: 'mix', turns: 3, vessel: 'bowl', label: 'whisk' },
     { t: 'pour', what: 'batter', target: 0.5, vessel: 'griddle' },
     { t: 'heat', vessel: 'griddle' },
     { t: 'top', items: ['honey', 'strawberry'], spots: 3, vessel: 'plate' },
   ] },
-  { id: 'honeyMilk', art: 'drinkHoney', kind: 'drink', price: 7, difficulty: 1, unlock: { level: 1 }, steps: [
+  { id: 'honeyMilk', art: 'drinkHoney', kind: 'drink', price: 7, difficulty: 1, unlock: { level: 1 }, bench: 'drink', wants: ['honey', 'milk'], steps: [
     { t: 'pour', what: 'milk', target: 0.75, vessel: 'cup' },
     { t: 'pick', items: ['honey'], vessel: 'cup' },
     { t: 'mix', turns: 2, vessel: 'cup', label: 'mix' },
   ] },
   // — level 2 —
-  { id: 'matchaLatte', art: 'drinkMatcha', kind: 'drink', price: 11, difficulty: 1, unlock: { level: 2 }, steps: [
+  { id: 'matchaLatte', art: 'drinkMatcha', kind: 'drink', price: 11, difficulty: 1, unlock: { level: 2 }, bench: 'drink', wants: ['matcha', 'milk'], steps: [
     { t: 'pick', items: ['matcha'], vessel: 'cup' },
     { t: 'mix', turns: 2, vessel: 'cup', label: 'whisk' },
     { t: 'pour', what: 'milk', target: 0.85, vessel: 'cup' },
@@ -143,7 +145,7 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'heat', vessel: 'oven' },
     { t: 'top', items: ['cream', 'strawberry'], spots: 5, vessel: 'plate' },
   ] },
-  { id: 'custardPudding', art: 'pudding', kind: 'dessert', price: 11, difficulty: 1, unlock: { level: 2 }, steps: [
+  { id: 'custardPudding', art: 'pudding', kind: 'dessert', price: 11, difficulty: 1, unlock: { level: 2 }, bench: 'dessert', base: 'pudding', wants: ['caramel'], steps: [
     { t: 'pick', items: ['egg', 'milk', 'sugar'], vessel: 'bowl' },
     { t: 'mix', turns: 2, vessel: 'bowl', label: 'whisk' },
     { t: 'pour', what: 'custard', target: 0.8, vessel: 'glass' },
@@ -156,20 +158,20 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'shape', presses: 3, vessel: 'board' },
     { t: 'heat', vessel: 'oven' },
   ] },
-  { id: 'hotCocoa', art: 'drinkCocoa', kind: 'drink', price: 10, difficulty: 1, unlock: { guest: 'bear', visits: 4 }, steps: [
+  { id: 'hotCocoa', art: 'drinkCocoa', kind: 'drink', price: 10, difficulty: 1, unlock: { guest: 'bear', visits: 4 }, bench: 'drink', wants: ['cocoa'], steps: [
     { t: 'pick', items: ['cocoa', 'sugar'], vessel: 'cup' },
     { t: 'pour', what: 'milk', target: 0.8, vessel: 'cup' },
     { t: 'mix', turns: 2, vessel: 'cup', label: 'mix' },
     { t: 'top', items: ['cream'], spots: 1, vessel: 'cup' },
   ] },
   // — level 3 —
-  { id: 'sakuraSoda', art: 'sakuraSoda', kind: 'drink', price: 11, difficulty: 1, unlock: { level: 3 }, steps: [
+  { id: 'sakuraSoda', art: 'sakuraSoda', kind: 'drink', price: 11, difficulty: 1, unlock: { level: 3 }, bench: 'drink', wants: ['sakura', 'soda'], steps: [
     { t: 'pick', items: ['sakura'], vessel: 'glass' },
     { t: 'tap', what: 'ice', count: 3, vessel: 'glass', label: 'ice' },
     { t: 'pour', what: 'soda', target: 0.85, vessel: 'glass' },
     { t: 'top', items: ['sakura'], spots: 1, vessel: 'glass' },
   ] },
-  { id: 'yuzuTea', art: 'yuzuTea', kind: 'drink', price: 9, difficulty: 1, unlock: { level: 3 }, steps: [
+  { id: 'yuzuTea', art: 'yuzuTea', kind: 'drink', price: 9, difficulty: 1, unlock: { level: 3 }, bench: 'drink', wants: ['yuzu', 'tea'], steps: [
     { t: 'pick', items: ['yuzu', 'honey'], vessel: 'cup' },
     { t: 'pour', what: 'water', target: 0.85, vessel: 'cup' },
     { t: 'mix', turns: 1, vessel: 'cup', label: 'mix' },
@@ -181,18 +183,18 @@ export const RECIPES: CafeRecipe[] = [
     { t: 'heat', vessel: 'oven' },
     { t: 'top', items: ['sugar'], spots: 2, vessel: 'plate' },
   ] },
-  { id: 'fruitParfait', art: 'parfait', kind: 'dessert', price: 16, difficulty: 2, unlock: { level: 3 }, steps: [
+  { id: 'fruitParfait', art: 'parfait', kind: 'dessert', price: 16, difficulty: 2, unlock: { level: 3 }, bench: 'dessert', base: 'parfait', wants: ['strawberry'], steps: [
     { t: 'pick', items: ['cream', 'strawberry', 'cream', 'blueberry'], vessel: 'glass' },
     { t: 'mix', turns: 2, vessel: 'glass', label: 'swirl' },
     { t: 'top', items: ['strawberry', 'peach', 'cherry'], spots: 3, vessel: 'glass' },
   ] },
-  { id: 'melonSoda', art: 'melonSoda', kind: 'drink', price: 12, difficulty: 2, unlock: { level: 3 }, steps: [
+  { id: 'melonSoda', art: 'melonSoda', kind: 'drink', price: 12, difficulty: 2, unlock: { level: 3 }, bench: 'drink', wants: ['melon', 'soda'], steps: [
     { t: 'pick', items: ['melon'], vessel: 'glass' },
     { t: 'tap', what: 'ice', count: 3, vessel: 'glass', label: 'ice' },
     { t: 'pour', what: 'soda', target: 0.75, vessel: 'glass' },
     { t: 'top', items: ['cream', 'cherry'], spots: 2, vessel: 'glass' },
   ] },
-  { id: 'peachSoda', art: 'drinkPeach', kind: 'drink', price: 10, difficulty: 1, unlock: { guest: 'kitty', visits: 4 }, steps: [
+  { id: 'peachSoda', art: 'drinkPeach', kind: 'drink', price: 10, difficulty: 1, unlock: { guest: 'kitty', visits: 4 }, bench: 'drink', wants: ['peach', 'soda'], steps: [
     { t: 'pick', items: ['peach', 'honey'], vessel: 'glass' },
     { t: 'tap', what: 'ice', count: 2, vessel: 'glass', label: 'ice' },
     { t: 'pour', what: 'soda', target: 0.85, vessel: 'glass' },

@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
 import { ING, type CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
-import { CafeChef, useChef } from '../CafeScene';
+import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
 import IngIcon from '../cook/IngIcon';
-import { comboKey, findSpecial, flavorIngs, harmony, qualityLabel, type Harmony } from './flavors';
+import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
+import { dishName } from './CreationView';
 import { BowlFront, BowlTop, CakeSvg, CakeView, CELLS, H, MoldPour, OvenView, SWIRLS, TOP, Topping, W, bakedColor, blend, onTop } from './CakeArt';
 
 /* ───────────── data for the cake bench ───────────── */
@@ -26,90 +27,13 @@ export const CREAMS: Record<string, { color: string; ing: string }> = {
 };
 const TOPPINGS = ['strawberry', 'blueberry', 'cherry', 'banana', 'chocolate', 'redBean', 'yuzu', 'mint', 'sakura', 'sprinkles'];
 const MAX_TOPPINGS = 12;
-const GARNISH = ['mint', 'vanilla'];
 const MIX_TURNS = 4;
 const TIN_TARGET = 0.72;
 const BAKE_CENTER = 0.72;
 const ZONE: Record<number, number> = { 150: 0.05, 160: 0.07, 170: 0.09, 180: 0.09, 190: 0.07, 200: 0.05 };
 const TEMP_SCORE: Record<number, number> = { 150: 0.85, 160: 0.93, 170: 1, 180: 1, 190: 0.93, 200: 0.85 };
 
-const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const sceneXY = (e: { clientX: number; clientY: number }, el: HTMLElement | null) => {
-  const r = el?.getBoundingClientRect();
-  if (!r) return { x: 0, y: 0 };
-  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
-};
-
-export interface CakeOutcome {
-  quality: number;
-  creation: Creation;
-  key: string;
-  special?: string;
-  newDiscovery: boolean;
-  newSpecial: boolean;
-  harmony: Harmony;
-  matchesOrder: boolean;
-  bonus: number;
-}
-
-/* ───────────── drag from a tray (or tap) ───────────── */
-function Tray({ items, onDrop, target, label, disabled, mark }: {
-  items: string[];
-  onDrop: (id: string, at: { x: number; y: number } | null) => void;
-  target: React.RefObject<HTMLDivElement | null>;
-  label: string;
-  disabled?: boolean;
-  mark?: (id: string) => ReactNode;
-}) {
-  const { t } = useApp();
-  const [ghost, setGhost] = useState<{ id: string; x: number; y: number } | null>(null);
-  const start = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
-  const end = (e: React.PointerEvent, cancel = false) => {
-    const s = start.current;
-    start.current = null;
-    setGhost(null);
-    if (!s || cancel || disabled) return;
-    if (!s.moved) return onDrop(s.id, null);
-    const r = target.current?.getBoundingClientRect();
-    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) onDrop(s.id, sceneXY(e, target.current));
-  };
-  return (
-    <div className="bench-tray" role="group" aria-label={label}>
-      {items.map((id) => (
-        <button
-          key={id}
-          className="bench-ing"
-          disabled={disabled}
-          aria-label={t.cafe2.ing[id] ?? id}
-          onPointerDown={(e) => {
-            if (disabled) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            start.current = { id, x: e.clientX, y: e.clientY, moved: false };
-          }}
-          onPointerMove={(e) => {
-            const s = start.current;
-            if (!s) return;
-            if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) s.moved = true;
-            if (s.moved) setGhost({ id, x: e.clientX, y: e.clientY });
-          }}
-          onPointerUp={(e) => end(e)}
-          onPointerCancel={(e) => end(e, true)}
-          onClick={(e) => { if (e.detail === 0 && !disabled) onDrop(id, null); }}
-        >
-          <span className="bench-ing-art">{id === 'sprinkles' ? <Topping id={id} /> : <IngIcon id={id} size={34} />}</span>
-          <small>{t.cafe2.ing[id] ?? id}</small>
-          {mark?.(id)}
-        </button>
-      ))}
-      {ghost && (
-        <span className="bench-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
-          {ghost.id === 'sprinkles' ? <Topping id={ghost.id} /> : <IngIcon id={ghost.id} size={52} />}
-        </span>
-      )}
-    </div>
-  );
-}
+export type CakeOutcome = BenchOutcome;
 
 /**
  * The cake bench: a whole cake made by hand, from cracking eggs to the last
@@ -171,8 +95,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   const moving = useRef<{ key: number; dx: number; dy: number } | null>(null);
   /* result */
   const [outcome, setOutcome] = useState<CakeOutcome | null>(null);
-  const [saved, setSaved] = useState(false);
-
+  
   const say = useCallback((a: Parameters<typeof chef.say>[0], line: string, ms = 2200) => chef.say(a, ms, line), [chef]);
   const go = (s: Stage) => {
     setNote('');
@@ -437,27 +360,15 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       CREAMS[cream].ing,
       ...tops.map((x) => x.id).filter((x) => x !== 'sprinkles'),
     ];
-    const tasteIngs = [...flavors, CREAMS[cream].ing, ...tops.map((x) => x.id)];
-    const h = harmony([...flavors, ...(cells.length || swirls.length ? [CREAMS[cream].ing] : []), ...tops.map((x) => x.id)]);
-    // garnishes (mint) and plain vanilla don't name a cake unless they are all there is
-    const named = flavorIngs(tasteIngs);
-    const strong = named.filter((f) => !GARNISH.includes(f));
-    const fl = strong.length ? strong : named;
-    const special = findSpecial('cake', tasteIngs);
-    const key = special ? `special:${special.id}` : comboKey('cake', tasteIngs);
-    const wants = recipe?.wants ?? [];
-    const matchesOrder = mode === 'free' || wants.every((w) => tasteIngs.includes(w));
+    const tasteIngs = [...flavors, ...(cells.length || swirls.length ? [CREAMS[cream].ing] : []), ...tops.map((x) => x.id)];
+    const ev = evaluateDish(store, 'cake', tasteIngs, recipe, mode);
     const baking = 0.3 * tinScore.current + 0.7 * bakeScore.current;
-    let q = 0.12 * bowlScore() + 0.16 * mixScore() + 0.24 * baking + 0.16 * creamScore() + 0.16 * decorScore() + 0.16 * h.score;
-    if (!matchesOrder) q *= 0.8;
-    q = clamp(q);
-    const isNew = !store.cafe.discoveries[key] && (special || fl.length > 0);
-    const bonus = isNew ? (special ? 15 : 3) : 0;
+    const q = weighQuality([[0.12, bowlScore()], [0.16, mixScore()], [0.24, baking], [0.16, creamScore()], [0.16, decorScore()], [0.16, ev.h.score]], ev.matchesOrder);
     const creation: Creation = {
       id: `c${Date.now().toString(36)}`,
       kind: 'cake',
-      special: special?.id,
-      flavors: fl,
+      special: ev.special?.id,
+      flavors: ev.flavors,
       ings: [...new Set(ings)],
       sponge,
       cream: creamColor,
@@ -468,35 +379,18 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       at: Date.now(),
       recipe: recipe?.id,
     };
-    const o: CakeOutcome = { quality: q, creation, key, special: special?.id, newDiscovery: !!isNew, newSpecial: !!(isNew && special), harmony: h, matchesOrder, bonus };
-    if (isNew) store.discover(key, bonus);
+    const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus };
     setOutcome(o);
     go('result');
     sfx('tada');
-    window.setTimeout(() => {
-      if (o.newSpecial) { sfx('unlock'); say('dance', L.yumori.discovery, 2600); }
-      else if (h.clash.length) say('look', L.yumori.weird, 2200);
-      else if (q >= 0.92) say('dance', L.yumori.perfect, 2400);
-      else say('cheer', L.yumori.deco, 1600);
-    }, 500);
+    cheerFor(o, say, sfx, L.yumori);
   };
 
-  const name = (c: Creation) => cakeName(t, c);
-  const stageIx = STAGES.indexOf(stage);
 
   /* ───────────── render ───────────── */
   return (
     <div className="bench" role="dialog" aria-label={L.stages[stage]}>
-      <div className="bench-head">
-        <ol className="bench-steps">
-          {STAGES.map((s, i) => (
-            <li key={s} className={i < stageIx || stage === 'result' ? 'done' : i === stageIx ? 'now' : ''}>{L.stages[s]}</li>
-          ))}
-        </ol>
-        <div className="bench-chef">
-          <CafeChef act={chef.act} line={chef.line} size={58} />
-        </div>
-      </div>
+      <BenchHead stages={STAGES} current={stage} labels={L.stages} chef={chef} />
 
       {stage !== 'result' && (
         <div
@@ -722,47 +616,15 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
         )}
 
         {stage === 'result' && outcome && (
-          <div className="bench-result">
-            <CakeView look={{ sponge: outcome.creation.sponge, cream: outcome.creation.cream, cells: outcome.creation.creamCover, swirls: outcome.creation.swirls, toppings: outcome.creation.toppings }} className="big" />
-            <h3 className="bench-name">{name(outcome.creation)}</h3>
-            <div className="bench-tags">
-              <span className={`bench-q q-${qualityLabel(outcome.quality)}`}>{L.result.quality[qualityLabel(outcome.quality)]}</span>
-              {outcome.newSpecial && <motion.span className="bench-q q-discovery" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4, type: 'spring' }}>✨ {L.result.discovery}</motion.span>}
-              {outcome.newDiscovery && !outcome.newSpecial && <span className="bench-q q-new">{L.result.newCombo}</span>}
-            </div>
-            {outcome.bonus > 0 && <p className="coin-text center">{L.result.bonus(outcome.bonus)}</p>}
-            {!outcome.matchesOrder && <p className="c2-note">{L.result.notOrder}</p>}
-            <p className="muted-text center">{L.result.harmonyNote[outcome.harmony.clash.length ? 'clash' : outcome.harmony.good.length >= 2 ? 'great' : 'ok']}</p>
-            <ul className="bench-scores">
-              {(
-                [
-                  ['bowl', bowlScore()],
-                  ['mix', mixScore()],
-                  ['bake', 0.3 * tinScore.current + 0.7 * bakeScore.current],
-                  ['cream', creamScore()],
-                  ['decor', decorScore()],
-                  ['harmony', outcome.harmony.score],
-                ] as const
-              ).map(([k, v]) => (
-                <li key={k}>
-                  <small>{L.result.scores[k]}</small>
-                  <span className="bar"><motion.i initial={{ width: 0 }} animate={{ width: `${v * 100}%` }} transition={{ duration: 0.6, delay: 0.1 }} /></span>
-                </li>
-              ))}
-            </ul>
-            <small className="bench-label">{L.result.used}</small>
-            <div className="bench-used">
-              {outcome.creation.ings.map((i) => <span key={i} title={t.cafe2.ing[i]}><IngIcon id={i} size={26} /></span>)}
-            </div>
-            <div className="bench-row wrap">
-              <button className="btn" disabled={saved} onClick={() => { store.saveCreation(outcome.creation); setSaved(true); sfx('confirm'); }}>{saved ? `✓ ${L.result.saved}` : `💾 ${L.result.save}`}</button>
-              {mode === 'order' ? (
-                <button className="btn btn-primary" onClick={() => onFinish(outcome)}>{L.result.serve} ▸</button>
-              ) : (
-                <button className="btn btn-primary" onClick={() => onFinish(outcome)}>{L.result.done}</button>
-              )}
-            </div>
-          </div>
+          <ResultPanel
+            view={<CakeView look={{ sponge: outcome.creation.sponge!, cream: outcome.creation.cream!, cells: outcome.creation.creamCover ?? 1, swirls: outcome.creation.swirls ?? 0, toppings: outcome.creation.toppings ?? [] }} className="big" />}
+            name={cakeName(t, outcome.creation)}
+            outcome={outcome}
+            scores={[['bowl', bowlScore()], ['mix', mixScore()], ['bake', 0.3 * tinScore.current + 0.7 * bakeScore.current], ['cream', creamScore()], ['decor', decorScore()], ['harmony', outcome.harmony.score]]}
+            mode={mode}
+            store={store}
+            onFinish={onFinish}
+          />
         )}
         {note && <p className="c2-note" role="status">{note}</p>}
         {onCancel && stage !== 'result' && <button className="cook-cancel" onClick={onCancel}>{L.cancel}</button>}
@@ -771,10 +633,5 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   );
 }
 
-/** the name of a creation, in the player's language */
-export function cakeName(t: ReturnType<typeof useApp>['t'], c: Creation) {
-  if (c.special) return t.lab.specials[c.special] ?? c.special;
-  if (c.recipe === 'strawberryShortcake' && c.flavors.every((f) => f === 'strawberry')) return t.cafe2.recipes.strawberryShortcake?.[0] ?? 'Shortcake';
-  const parts = c.flavors.slice(0, 2).map((f) => t.cafe2.ing[f] ?? f);
-  return t.lab.comboName(parts, c.recipe === 'strawberryShortcake' ? t.lab.base.shortcake : t.lab.base.cake);
-}
+/** the name of a cake (kept for older imports) */
+export const cakeName = (t: ReturnType<typeof useApp>['t'], c: Creation) => dishName(t, c);

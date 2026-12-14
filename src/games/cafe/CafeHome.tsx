@@ -15,7 +15,7 @@ import { Awards, Diary, GuestBook, Kitchen, RecipeBook, Shop } from './CafeSheet
 import TestKitchen from './lab/TestKitchen';
 import { SPECIALS } from './lab/flavors';
 
-const CAKE_SPECIALS = SPECIALS.filter((s) => s.kind === 'cake').map((s) => `special:${s.id}`);
+const ALL_SPECIALS = SPECIALS.map((s) => `special:${s.id}`);
 import './cafe2.css';
 import './lab/lab.css';
 
@@ -172,7 +172,7 @@ export default function CafeHome() {
           <ArtIcon id="cake" size={46} />
           <span>
             <strong>{t.lab.kitchen.tile}</strong>
-            <small>{t.lab.kitchen.discoveries(Object.keys(cafe.discoveries).filter((k) => CAKE_SPECIALS.includes(k)).length, CAKE_SPECIALS.length)}</small>
+            <small>{t.lab.kitchen.discoveries(Object.keys(cafe.discoveries).filter((k) => ALL_SPECIALS.includes(k)).length, ALL_SPECIALS.length)}</small>
           </span>
           <b aria-hidden>▸</b>
         </motion.button>

@@ -40,6 +40,7 @@ export const FLAVORS: Record<string, Flavor[]> = {
   ketchup: ['savory'],
   mushroom: ['savory'],
   nori: ['savory'],
+  egg: ['savory'],
 };
 
 /** pairs that taste lovely together (order does not matter) */
@@ -130,6 +131,8 @@ export const SPECIALS: Special[] = [
   { id: 'matchaBeanParfait', kind: 'dessert', needs: ['matcha', 'redBean', 'cream'], bonus: 1.3 },
   { id: 'chocoCherrySundae', kind: 'dessert', needs: ['chocolate', 'cherry', 'cream'], bonus: 1.25 },
   { id: 'teriyakiOnigiri', kind: 'japanese', needs: ['salmon', 'mushroom'], bonus: 1.2 },
+  { id: 'creamySalmonOnigiri', kind: 'japanese', needs: ['salmon', 'cheese'], bonus: 1.2 },
+  { id: 'sunnyForestOnigiri', kind: 'japanese', needs: ['egg', 'mushroom'], bonus: 1.2 },
 ];
 
 export function findSpecial(kind: Special['kind'], ings: string[]): Special | undefined {

@@ -4,33 +4,46 @@ import { useApp } from '../../../context/AppContext';
 import GameHeader from '../../../components/GameHeader';
 import { ConfirmModal } from '../../../components/Modal';
 import type { CafeStore } from '../useCafeStore';
-import CakeBench, { cakeName } from './CakeBench';
-import { CakeView } from './CakeArt';
-import { SPECIALS, qualityLabel } from './flavors';
+import CakeBench from './CakeBench';
+import DrinkBench from './DrinkBench';
+import DessertBench from './DessertBench';
+import RiceBench from './RiceBench';
+import CreationView, { dishName } from './CreationView';
+import { SPECIALS, qualityLabel, type Special } from './flavors';
+
+type Station = 'cake' | 'drink' | 'dessert' | 'japanese';
+const BENCH = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench, japanese: RiceBench };
+const ICON: Record<Station, string> = { cake: '🎂', drink: '🥤', dessert: '🥞', japanese: '🍙' };
+/** which special kinds each station can discover */
+const KINDS: Record<Station, Special['kind'][]> = { cake: ['cake'], drink: ['drink'], dessert: ['pancake', 'dessert'], japanese: ['japanese'] };
 
 /**
- * Yumori's test kitchen: no guests and no timer. Bake freely, discover
- * special combinations and keep the creations you like.
+ * Yumori's test kitchen: no guests and no timer. Cook freely at any station,
+ * discover special combinations and keep the creations you like.
  */
 export default function TestKitchen({ store, onBack }: { store: CafeStore; onBack: () => void }) {
   const { t, sfx } = useApp();
   const L = t.lab;
-  const [baking, setBaking] = useState(false);
+  const [station, setStation] = useState<Station | null>(null);
+  const [tab, setTab] = useState<Station>('cake');
   const [round, setRound] = useState(0);
   const [removing, setRemoving] = useState<string | null>(null);
   const { cafe } = store;
-  const cakeSpecials = SPECIALS.filter((s) => s.kind === 'cake');
-  const found = cakeSpecials.filter((s) => cafe.discoveries[`special:${s.id}`]);
+  const label: Record<Station, string> = { cake: L.kitchen.bakeCake, drink: L.kitchen.makeDrink, dessert: L.kitchen.makeDessert, japanese: L.kitchen.makeRice };
+  const specials = SPECIALS.filter((s) => KINDS[tab].includes(s.kind));
+  const found = (s: Special) => !!cafe.discoveries[`special:${s.id}`];
+  const allFound = SPECIALS.filter(found).length;
 
-  if (baking) {
+  if (station) {
+    const Bench = BENCH[station];
     return (
       <div className="cook-overlay solo">
-        <CakeBench
+        <Bench
           key={round}
           mode="free"
           store={store}
-          onFinish={() => { setBaking(false); sfx('confirm'); }}
-          onCancel={() => { setBaking(false); sfx('select'); }}
+          onFinish={() => { setStation(null); sfx('confirm'); }}
+          onCancel={() => { setStation(null); sfx('select'); }}
         />
       </div>
     );
@@ -41,20 +54,32 @@ export default function TestKitchen({ store, onBack }: { store: CafeStore; onBac
       <GameHeader title={L.kitchen.title} onBack={onBack} />
       <div className="lab-body">
         <p className="muted-text center">{L.kitchen.intro}</p>
-        <motion.button className="btn btn-primary btn-big" whileTap={{ scale: 0.96 }} onClick={() => { sfx('start'); setRound((r) => r + 1); setBaking(true); }}>
-          🎂 {L.kitchen.bakeCake}
-        </motion.button>
+        <div className="lab-stations">
+          {(Object.keys(BENCH) as Station[]).map((s) => (
+            <motion.button key={s} className="lab-station" whileTap={{ scale: 0.95 }} onClick={() => { sfx('start'); setRound((r) => r + 1); setStation(s); setTab(s); }}>
+              <span aria-hidden>{ICON[s]}</span>
+              <strong>{label[s]}</strong>
+            </motion.button>
+          ))}
+        </div>
 
-        <h3 className="lab-h">{L.kitchen.discoveries(found.length, cakeSpecials.length)}</h3>
-        <div className="lab-specials">
-          {cakeSpecials.map((s) => {
-            const on = !!cafe.discoveries[`special:${s.id}`];
+        <h3 className="lab-h">{L.kitchen.discoveries(allFound, SPECIALS.length)}</h3>
+        <div className="chip-row" role="tablist">
+          {(Object.keys(BENCH) as Station[]).map((s) => {
+            const list = SPECIALS.filter((x) => KINDS[s].includes(x.kind));
             return (
-              <span key={s.id} className={`lab-special ${on ? 'on' : ''}`}>
-                {on ? `✨ ${L.specials[s.id]}` : L.kitchen.hidden}
-              </span>
+              <button key={s} role="tab" aria-selected={tab === s} className={`chip sm ${tab === s ? 'on' : ''}`} onClick={() => { setTab(s); sfx('select'); }}>
+                {ICON[s]} {list.filter(found).length}/{list.length}
+              </button>
             );
           })}
+        </div>
+        <div className="lab-specials">
+          {specials.map((s) => (
+            <span key={s.id} className={`lab-special ${found(s) ? 'on' : ''}`}>
+              {found(s) ? `✨ ${L.specials[s.id]}` : L.kitchen.hidden}
+            </span>
+          ))}
         </div>
 
         <h3 className="lab-h">{L.kitchen.creations}</h3>
@@ -64,8 +89,8 @@ export default function TestKitchen({ store, onBack }: { store: CafeStore; onBac
           <div className="lab-gallery">
             {cafe.creations.map((c) => (
               <div key={c.id} className="lab-card">
-                <CakeView look={{ sponge: c.sponge, cream: c.cream, cells: c.creamCover, swirls: c.swirls, toppings: c.toppings }} />
-                <strong>{cakeName(t, c)}</strong>
+                <CreationView c={c} />
+                <strong>{dishName(t, c)}</strong>
                 <small className={`bench-q q-${qualityLabel(c.quality)}`}>{L.result.quality[qualityLabel(c.quality)]}</small>
                 <button className="btn btn-ghost sm" onClick={() => setRemoving(c.id)}>{L.kitchen.remove}</button>
               </div>
@@ -76,7 +101,7 @@ export default function TestKitchen({ store, onBack }: { store: CafeStore; onBac
       <ConfirmModal
         open={!!removing}
         title={L.kitchen.remove}
-        body={removing ? cakeName(t, cafe.creations.find((c) => c.id === removing)!) : ''}
+        body={removing ? dishName(t, cafe.creations.find((c) => c.id === removing)!) : ''}
         confirmLabel={L.kitchen.remove}
         cancelLabel={t.common.cancel}
         onConfirm={() => { if (removing) store.removeCreation(removing); setRemoving(null); sfx('remove'); }}

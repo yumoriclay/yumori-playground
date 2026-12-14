@@ -133,3 +133,33 @@
   .bench-egg, .oven-glow, .bench-smoke, .bench-steam i, .bench-stream, .btn.glowing, .bench-swirl, .bench-puff i { animation: none !important; }
   .bench-puff { display: none; }
 }
+
+/* test kitchen stations */
+.lab-stations { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.lab-station { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 20px; border: 2px solid #fff; background: linear-gradient(160deg, #fff, #ffeef5); box-shadow: var(--shadow-sm); font: inherit; color: var(--ink); cursor: pointer; }
+.lab-station span { font-size: 1.8rem; line-height: 1; }
+.lab-station strong { font-size: 0.86rem; text-align: center; }
+
+/* drink station */
+.drink-stage { background: radial-gradient(circle at 50% 30%, #fff, #eaf6ff 80%); }
+.drink-glass { position: absolute; inset: 0; }
+.drink-syrup-drop { display: block; width: 46%; height: 60%; margin: 20% auto 0; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.08), 0 0 0 2px #6b4a5a; }
+.drink-bubble { animation: drink-bubble 1.6s ease-in infinite; }
+@keyframes drink-bubble { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(-40px); opacity: 0; } }
+.drink-steam path { animation: drink-steam 2.2s ease-in-out infinite; }
+@keyframes drink-steam { 0%, 100% { opacity: 0; transform: translateY(4px); } 50% { opacity: 0.8; transform: translateY(-4px); } }
+.drink-fizz { position: absolute; left: 50%; top: 22%; width: 0; height: 0; pointer-events: none; }
+.drink-fizz i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #bfe6ff; animation: drink-fizz 0.9s ease-out forwards; }
+.drink-fizz i { --a: calc(var(--i) * 36deg); }
+@keyframes drink-fizz { from { transform: rotate(var(--a)) translateY(0) scale(0.6); opacity: 1; } to { transform: rotate(var(--a)) translateY(-70px) scale(1.2); opacity: 0; } }
+
+/* dessert and onigiri stations */
+.dessert-stage { background: radial-gradient(circle at 50% 30%, #fff, #fff3e6 80%); }
+.rice-stage { background: radial-gradient(circle at 50% 30%, #fff, #eef7ec 80%); }
+.rice-stage.hot { background: radial-gradient(circle at 50% 80%, #ffd7b0, #fff3e6 70%); }
+.rice-wrap { position: absolute; inset: 0; transform-origin: 50% 80%; }
+.rice-fill-tag { position: absolute; transform: translate(-50%, -100%); font-size: 0.68rem; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #fff; color: var(--ink-soft); box-shadow: var(--shadow-sm); pointer-events: none; }
+.bench-stage.big { max-width: 300px; }
+@media (prefers-reduced-motion: reduce) {
+  .drink-bubble, .drink-steam path, .drink-fizz i { animation: none; }
+}

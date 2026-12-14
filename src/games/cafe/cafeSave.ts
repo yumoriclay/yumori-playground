@@ -1,6 +1,7 @@
 import { loadJSON, saveJSON } from '../../services/storage';
 import type { Progress } from '../../services/progress';
 import { RECIPES } from './cafeRecipes';
+import type { DessertLook, DishKind, DrinkLook, RiceLook } from './lab/looks';
 import { GUESTS, STARTER_ITEMS, type CafeCounters, type Pace, type ShopCat } from './cafeWorld';
 
 /**
@@ -39,22 +40,27 @@ export interface OrderLog {
 /** a dish the player made in the hands-on kitchen and chose to keep */
 export interface Creation {
   id: string;
-  kind: 'cake';
+  kind: DishKind;
   /** a named special, if it was one */
   special?: string;
   /** flavour ingredients, in the order they were added (name is built from these) */
   flavors: string[];
   ings: string[];
-  sponge: string;
-  cream: string;
-  /** 0..1 */
-  creamCover: number;
-  swirls: number;
-  toppings: { id: string; x: number; y: number }[];
   quality: number;
   at: number;
   /** the recipe it was cooked for, if it was an order */
   recipe?: string;
+  /** cake */
+  sponge?: string;
+  cream?: string;
+  /** 0..1 */
+  creamCover?: number;
+  swirls?: number;
+  toppings?: { id: string; x: number; y: number }[];
+  /** other stations */
+  drink?: DrinkLook;
+  dessert?: DessertLook;
+  rice?: RiceLook;
 }
 
 export interface CafeSave {
@@ -176,7 +182,7 @@ export function loadCafe(p: Progress): CafeSave {
     log: Array.isArray(raw.log) ? (raw.log as OrderLog[]).slice(-30) : [],
     totals: { ...d.totals, ...(isObj(raw.totals) ? (raw.totals as CafeSave['totals']) : {}) },
     discoveries: isObj(raw.discoveries) ? (raw.discoveries as CafeSave['discoveries']) : {},
-    creations: Array.isArray(raw.creations) ? (raw.creations as Creation[]).filter((c) => isObj(c) && Array.isArray(c.toppings)).slice(0, 30) : [],
+    creations: Array.isArray(raw.creations) ? (raw.creations as Creation[]).filter((c) => isObj(c) && typeof c.kind === 'string' && (c.kind !== 'cake' || Array.isArray(c.toppings))).slice(0, 30) : [],
   };
   return s;
 }
