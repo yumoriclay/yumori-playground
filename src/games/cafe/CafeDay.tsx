@@ -10,6 +10,8 @@ import type { DayResult } from './cafeSave';
 import type { CafeStore } from './useCafeStore';
 import CookStation from './cook/CookStation';
 import CakeBench from './lab/CakeBench';
+import type { BenchOutcome } from './lab/benchKit';
+import { judgeTaste, type Mood } from './lab/guestTaste';
 import DrinkBench from './lab/DrinkBench';
 import DessertBench from './lab/DessertBench';
 import RiceBench from './lab/RiceBench';
@@ -31,6 +33,9 @@ interface Served {
   cost: number;
   left: boolean;
   rep: number;
+  /** how the guest felt about a hand-made dish */
+  mood?: Mood;
+  ing?: string;
 }
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -185,15 +190,17 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
   }, [chef, phase, t, voice]);
 
   const serve = useCallback(
-    (quality: number, auto = false) => {
+    (rawQuality: number, auto = false, dish?: BenchOutcome) => {
       const r = visit.recipe;
+      const taste = dish ? judgeTaste(visit.guest, dish, r.price) : null;
+      const quality = taste?.quality ?? rawQuality;
       const stars = starsFor(quality);
       const speed = left.current;
       const pace = PACE[cafe.pace];
       const coins = Math.round(r.price * (0.5 + 0.5 * quality) * pace.coins * (visit.favorite ? 1.2 : 1));
       const tipBase = (stars === 3 && speed > 0.4) || (visit.favorite && stars >= 2) || (stars === 3 && Math.random() < cafe.rep / 160);
-      const tip = tipBase ? Math.max(1, Math.round(r.price * 0.25 * (cafe.upgrades.includes('tipJar') ? 1.5 : 1))) : 0;
-      const rep = stars === 3 ? 2 + (visit.favorite ? 1 : 0) : stars === 2 ? 1 : 0;
+      const tip = (tipBase && taste?.mood !== 'dislike' ? Math.max(1, Math.round(r.price * 0.25 * (cafe.upgrades.includes('tipJar') ? 1.5 : 1))) : 0) + (taste?.tipBonus ?? 0);
+      const rep = (stars === 3 ? 2 + (visit.favorite ? 1 : 0) : stars === 2 ? 1 : 0) + (taste?.repBonus ?? 0);
       const xp = 4 + stars * 3 + r.difficulty * 2;
       const cost = costOf(r);
       xpGained.current += xp;
@@ -201,13 +208,15 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
       sfx('serve');
       window.setTimeout(() => sfx(stars === 3 ? 'happy' : stars === 2 ? 'coin' : 'select'), 300);
       if (tip) window.setTimeout(() => sfx('coin'), 800);
-      if (tip >= 4) chef.say('dance', 2200, t.cafe2.chef.bigTip);
+      if (taste?.mood === 'dislike') chef.say('oops', 2000, t.lab.taste.chefDislike);
+      else if (taste?.mood === 'love' || taste?.mood === 'special') chef.say('dance', 2200, t.lab.taste.chefLove);
+      else if (tip >= 4) chef.say('dance', 2200, t.cafe2.chef.bigTip);
       else if (stars === 3) chef.say('cheer', 1800, t.cafe2.chef.yay);
       else if (stars === 1) chef.say('oops', 1800, t.cafe2.chef.oops);
       else chef.say(r.difficulty >= 3 ? 'heavy' : 'carry', 1600);
-      voice(stars === 3 ? 'happy' : stars === 2 ? 'hum' : 'shy');
-      const s: Served = { guest: visit.guest.id, recipe: r.id, stars, coins, tip, cost, left: false, rep };
-      store.recordOrder({ day: cafe.day, guest: s.guest, recipe: r.id, stars, coins, tip, favorite: visit.favorite, repDelta: rep, xp, cost });
+      voice(taste?.mood === 'dislike' ? 'shy' : stars === 3 ? 'happy' : stars === 2 ? 'hum' : 'shy');
+      const s: Served = { guest: visit.guest.id, recipe: r.id, stars, coins, tip, cost, left: false, rep, mood: taste?.mood, ing: taste?.ing };
+      store.recordOrder({ day: cafe.day, guest: s.guest, recipe: r.id, stars, coins, tip, favorite: visit.favorite, repDelta: rep, xp, cost, tastes: taste?.learned });
       finishGuest(s);
     },
     [cafe.day, cafe.pace, cafe.rep, cafe.upgrades, chef, finishGuest, sfx, store, t, visit, voice],
@@ -263,7 +272,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
               </motion.span>
               {phase === 'react' && reaction && (
                 <motion.span className="c2-react" initial={{ scale: 0, y: 0 }} animate={{ scale: 1, y: -18 }}>
-                  {reaction.left ? '💭' : '★'.repeat(reaction.stars)}
+                  {reaction.left ? '💭' : reaction.mood === 'love' || reaction.mood === 'special' ? `♥ ${'★'.repeat(reaction.stars)}` : reaction.mood === 'dislike' ? `😣 ${'★'.repeat(reaction.stars)}` : '★'.repeat(reaction.stars)}
                 </motion.span>
               )}
             </motion.div>
@@ -277,6 +286,11 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
               <div>
                 <strong>{t.cafe2.recipes[visit.recipe.id]?.[0]}</strong>
                 {visit.favorite && <small className="c2-fav">♥ {cafe.guests[g.id]?.knowsFav ? t.cafe2.favorite : t.cafe2.favoriteNew}</small>}
+                {(cafe.guests[g.id]?.tastes ?? []).length > 0 && visit.recipe.bench && (
+                  <small className="c2-tastes">
+                    {(cafe.guests[g.id]?.tastes ?? []).map((x) => <span key={x} className={x[0] === '+' ? 'love' : 'nope'}>{x[0] === '+' ? '♥' : '✕'} {t.cafe2.ing[x.slice(1)] ?? x.slice(1)}</span>)}
+                  </small>
+                )}
               </div>
             </div>
             <div className={`patience ${low ? 'low' : ''}`} aria-label={t.cafe2.patience}><span ref={barRef} /></div>
@@ -284,7 +298,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
         )}
         {phase === 'react' && reaction && (
           <motion.div className="c2-bubble small" initial={{ scale: 0.6 }} animate={{ scale: 1 }}>
-            <strong>{reaction.left ? t.cafe2.leftLine : t.cafe2.react[reaction.stars - 1]}</strong>
+            <strong>{reaction.left ? t.cafe2.leftLine : reaction.mood && reaction.mood !== 'plain' ? t.lab.taste.say[reaction.mood](t.cafe2.ing[reaction.ing ?? ''] ?? '') : t.cafe2.react[reaction.stars - 1]}</strong>
             {!reaction.left && (
               <span className="c2-earn">
                 <span className="coin-text">+{reaction.coins - reaction.cost} ●</span>
@@ -321,7 +335,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
           {visit.recipe.bench ? (
             (() => {
               const Bench = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench, japanese: RiceBench }[visit.recipe.bench];
-              return <Bench mode="order" recipe={visit.recipe} store={store} onFinish={(o) => serve(o.quality)} onCancel={() => setPhase('order')} />;
+              return <Bench mode="order" recipe={visit.recipe} store={store} onFinish={(o) => serve(o.quality, false, o)} onCancel={() => setPhase('order')} />;
             })()
           ) : (
             <CookStation recipe={visit.recipe} upgrades={cafe.upgrades} onFinish={(q) => serve(q)} onCancel={() => setPhase('order')} />

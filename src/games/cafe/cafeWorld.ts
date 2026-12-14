@@ -9,6 +9,10 @@ export interface Guest {
   favFood: string;
   favDrink: string;
   likes: DishKind;
+  /** flavours that delight this guest */
+  loves: string[];
+  /** flavours this guest would rather not have */
+  dislikes: string[];
   /** patience multiplier */
   patience: number;
   /** rare guests only come now and then */
@@ -18,15 +22,15 @@ export interface Guest {
 }
 
 export const GUESTS: Guest[] = [
-  { id: 'bunny', art: 'bunny', level: 1, favFood: 'strawberryShortcake', favDrink: 'strawberryMilk', likes: 'bake', patience: 1, story: [1, 3, 6] },
-  { id: 'bear', art: 'bear', level: 1, favFood: 'honeyToast', favDrink: 'honeyMilk', likes: 'bake', patience: 1.2, story: [1, 4, 8] },
-  { id: 'kitty', art: 'kitty', level: 1, favFood: 'onigiri', favDrink: 'matchaLatte', likes: 'japanese', patience: 0.9, story: [1, 4, 8] },
-  { id: 'fox', art: 'fox', level: 1, favFood: 'taiyaki', favDrink: 'yuzuTea', likes: 'japanese', patience: 0.95, story: [1, 3, 6] },
-  { id: 'frog', art: 'frog', level: 2, favFood: 'fruitParfait', favDrink: 'melonSoda', likes: 'drink', patience: 1, story: [1] },
-  { id: 'bee', art: 'bee', level: 3, favFood: 'fluffyPancakes', favDrink: 'yuzuTea', likes: 'bake', patience: 0.8, story: [1] },
-  { id: 'duck', art: 'duck', level: 4, favFood: 'custardPudding', favDrink: 'sakuraSoda', likes: 'dessert', patience: 1, story: [1] },
-  { id: 'snail', art: 'snail', level: 5, favFood: 'japaneseCheesecake', favDrink: 'hotCocoa', likes: 'dessert', patience: 1.7, rare: true, story: [1] },
-  { id: 'cousin', art: 'yumoriMini', level: 7, favFood: 'strawberryDaifuku', favDrink: 'sakuraSoda', likes: 'japanese', patience: 1.2, rare: true, story: [1] },
+  { id: 'bunny', art: 'bunny', level: 1, favFood: 'strawberryShortcake', favDrink: 'strawberryMilk', likes: 'bake', patience: 1, loves: ['strawberry', 'sakura'], dislikes: ['coffee'], story: [1, 3, 6] },
+  { id: 'bear', art: 'bear', level: 1, favFood: 'honeyToast', favDrink: 'honeyMilk', likes: 'bake', patience: 1.2, loves: ['honey', 'banana'], dislikes: ['yuzu'], story: [1, 4, 8] },
+  { id: 'kitty', art: 'kitty', level: 1, favFood: 'onigiri', favDrink: 'matchaLatte', likes: 'japanese', patience: 0.9, loves: ['matcha', 'salmon'], dislikes: ['soda'], story: [1, 4, 8] },
+  { id: 'fox', art: 'fox', level: 1, favFood: 'taiyaki', favDrink: 'yuzuTea', likes: 'japanese', patience: 0.95, loves: ['yuzu', 'redBean'], dislikes: ['chocolate'], story: [1, 3, 6] },
+  { id: 'frog', art: 'frog', level: 2, favFood: 'fruitParfait', favDrink: 'melonSoda', likes: 'drink', patience: 1, loves: ['melon', 'mint'], dislikes: ['cocoa'], story: [1] },
+  { id: 'bee', art: 'bee', level: 3, favFood: 'fluffyPancakes', favDrink: 'yuzuTea', likes: 'bake', patience: 0.8, loves: ['honey', 'peach'], dislikes: ['mint'], story: [1] },
+  { id: 'duck', art: 'duck', level: 4, favFood: 'custardPudding', favDrink: 'sakuraSoda', likes: 'dessert', patience: 1, loves: ['caramel', 'sakura'], dislikes: ['matcha'], story: [1] },
+  { id: 'snail', art: 'snail', level: 5, favFood: 'japaneseCheesecake', favDrink: 'hotCocoa', likes: 'dessert', patience: 1.7, loves: ['chocolate', 'cocoa'], dislikes: ['soda'], rare: true, story: [1] },
+  { id: 'cousin', art: 'yumoriMini', level: 7, favFood: 'strawberryDaifuku', favDrink: 'sakuraSoda', likes: 'japanese', patience: 1.2, loves: ['sakura', 'strawberry'], dislikes: ['coffee'], rare: true, story: [1] },
 ];
 export const guestById = (id: string) => GUESTS.find((g) => g.id === id);
 

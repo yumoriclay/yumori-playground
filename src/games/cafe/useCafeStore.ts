@@ -107,7 +107,7 @@ export function useCafeStore() {
     (guest: string) => {
       const g = ref.current.guests[guest];
       const visits = (g?.visits ?? 0) + 1;
-      set((s) => ({ ...s, guests: { ...s.guests, [guest]: { visits, happy: g?.happy ?? 0, last: Date.now(), knowsFav: g?.knowsFav ?? false } } }));
+      set((s) => ({ ...s, guests: { ...s.guests, [guest]: { ...g, visits, happy: g?.happy ?? 0, last: Date.now(), knowsFav: g?.knowsFav ?? false } } }));
       return visits;
     },
     [set],
@@ -125,14 +125,14 @@ export function useCafeStore() {
 
   /** one plate served (or a guest who left) */
   const recordOrder = useCallback(
-    (o: OrderLog & { favorite: boolean; repDelta: number; xp: number; cost: number }) => {
+    (o: OrderLog & { favorite: boolean; repDelta: number; xp: number; cost: number; tastes?: string[] }) => {
       const before = ref.current.recipes[o.recipe];
       const wasMastery = masteryOf(before?.perfect ?? 0);
       set((s) => {
         const r = s.recipes[o.recipe] ?? { cooked: 0, perfect: 0, best: 0 };
         const recipes = o.left ? s.recipes : { ...s.recipes, [o.recipe]: { cooked: r.cooked + 1, perfect: r.perfect + (o.stars === 3 ? 1 : 0), best: Math.max(r.best, o.stars) } };
         const g = s.guests[o.guest];
-        const guests = g ? { ...s.guests, [o.guest]: { ...g, happy: g.happy + (o.stars >= 2 && !o.left ? 1 : 0), knowsFav: g.knowsFav || o.favorite } } : s.guests;
+        const guests = g ? { ...s.guests, [o.guest]: { ...g, happy: g.happy + (o.stars >= 2 && !o.left ? 1 : 0), knowsFav: g.knowsFav || o.favorite, ...(o.tastes?.length ? { tastes: [...new Set([...(g.tastes ?? []), ...o.tastes])] } : {}) } } : s.guests;
         const earned = Math.max(0, o.coins + o.tip - o.cost);
         return {
           ...s,

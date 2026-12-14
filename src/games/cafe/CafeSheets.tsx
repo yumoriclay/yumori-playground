@@ -107,6 +107,12 @@ export function GuestBook({ open, onClose, store, onStory }: { open: boolean; on
                 <em>{tg?.about}</em>
                 <small>{t.cafe2.visits(st.visits)} · {t.cafe2.happyVisits(st.happy)}{g.rare ? ` · ${t.cafe2.rare}` : ''}</small>
                 <small>♥ {fav(g.favFood)} · {fav(g.favDrink)}</small>
+                <small className="c2-tastes">
+                  <b>{t.lab.taste.learned}:</b>{' '}
+                  {(st.tastes ?? []).length
+                    ? (st.tastes ?? []).map((x) => <span key={x} className={x[0] === '+' ? 'love' : 'nope'}>{x[0] === '+' ? '♥' : '✕'} {t.cafe2.ing[x.slice(1)] ?? x.slice(1)}</span>)
+                    : <span className="dim">{t.lab.taste.none}</span>}
+                </small>
                 {seen > 0 && (
                   <span className="c2g-stories">
                     {Array.from({ length: seen }, (_, k) => (

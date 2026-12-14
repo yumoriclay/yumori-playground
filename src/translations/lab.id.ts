@@ -172,6 +172,21 @@ const labId: LabTranslation = {
       finish: 'Selesaikan onigiri',
     },
     fillings: { salmon: 'Salmon', mushroom: 'Jamur', cheese: 'Keju', redBean: 'Kacang manis', egg: 'Telur' },
+    taste: {
+      say: {
+        love: (ing: string) => `${ing}! Favoritku! ♥`,
+        dislike: (ing: string) => `Hmm… aku kurang suka ${ing.toLowerCase()}…`,
+        special: () => 'Aku belum pernah mencicipi yang seperti ini! ✨',
+        wow: () => 'Cantik sekali, sampai sayang dimakan!',
+        notOrder: () => 'Bukan yang kupesan… tapi lucu juga!',
+        funny: () => 'Campuran yang… mengejutkan! Hehe.',
+        plain: () => 'Terima kasih!',
+      },
+      chefLove: 'Mereka suka sekali!',
+      chefDislike: 'Ups — kucatat untuk lain kali!',
+      learned: 'Selera yang sudah kamu ketahui',
+      none: 'Masak sendiri untuk mereka supaya tahu seleranya.',
+    },
     kitchen: {
       tile: 'Dapur eksperimen',
       title: 'Dapur eksperimen Yumori',

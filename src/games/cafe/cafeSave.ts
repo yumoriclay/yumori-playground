@@ -11,7 +11,14 @@ import { GUESTS, STARTER_ITEMS, type CafeCounters, type Pace, type ShopCat } fro
 export const CAFE_VERSION = 1;
 
 export interface RecipeStats { cooked: number; perfect: number; best: number }
-export interface GuestStats { visits: number; happy: number; last: number; knowsFav: boolean }
+export interface GuestStats {
+  visits: number;
+  happy: number;
+  last: number;
+  knowsFav: boolean;
+  /** tastes the player has found out: '+strawberry' loved, '-coffee' disliked */
+  tastes?: string[];
+}
 
 export interface DayResult {
   day: number;

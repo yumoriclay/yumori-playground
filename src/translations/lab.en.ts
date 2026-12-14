@@ -170,6 +170,21 @@ const labEn = {
       finish: 'Finish the onigiri',
     },
     fillings: { salmon: 'Salmon', mushroom: 'Mushroom', cheese: 'Cheese', redBean: 'Sweet bean', egg: 'Egg' } as Record<string, string>,
+    taste: {
+      say: {
+        love: (ing: string) => `${ing}! My favourite! ♥`,
+        dislike: (ing: string) => `Hmm… I’m not a fan of ${ing.toLowerCase()}…`,
+        special: () => 'I’ve never tasted anything like it! ✨',
+        wow: () => 'It’s so pretty I almost can’t eat it!',
+        notOrder: () => 'Not what I ordered… but it’s cute!',
+        funny: () => 'What a… surprising mix! Hehe.',
+        plain: () => 'Thank you!',
+      } as Record<string, (ing: string) => string>,
+      chefLove: 'They loved it!',
+      chefDislike: 'Oops — noted for next time!',
+      learned: 'Tastes you’ve learned',
+      none: 'Cook for them by hand to learn what they like.',
+    },
     kitchen: {
       tile: 'Test kitchen',
       title: 'Yumori’s test kitchen',

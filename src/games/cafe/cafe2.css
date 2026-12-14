@@ -252,3 +252,10 @@
 @media (prefers-reduced-motion: reduce) {
   .c2-cloud, .c2-light, .c2-decor, .c2-season, .chef-z, .pick-chip.next, .cook-btn.pulse, .cook-ing.glow { animation: none !important; }
 }
+
+/* tastes a guest has shown */
+.c2-tastes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
+.c2-tastes span { font-size: 0.7rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+.c2-tastes span.love { background: #ffe1ec; color: #d14f7a; }
+.c2-tastes span.nope { background: #eeeaf2; color: #8a7a92; }
+.c2-tastes span.dim { background: none; padding: 0; font-weight: 600; color: var(--ink-soft); }
