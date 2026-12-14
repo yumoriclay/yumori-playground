@@ -213,7 +213,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
         </div>
       )}
 
-      <div className="bench-controls">
+      <div className="bench-controls bench-enter" key={stage}>
         {stage === 'base' && (
           <>
             <p className="cook-hint">{D.base}</p>

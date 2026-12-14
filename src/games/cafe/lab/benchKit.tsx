@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
-import { RECIPES, type CafeRecipe } from '../cafeRecipes';
+import { RECIPES, starsFor, type CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
 import { CafeChef, type ChefAct } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
@@ -13,6 +13,18 @@ import { comboKey, findSpecial, flavorIngs, harmony, qualityLabel, type Harmony,
 
 export const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+/** a tiny tap of the phone's vibration motor (ignored where unsupported) */
+export const buzz = (ms = 12) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
+
+/** a little burst of sparkles at a screen point, used when something lands */
+function Burst({ x, y, id }: { x: number; y: number; id: number }) {
+  return (
+    <span key={id} className="bench-burst" style={{ left: x, top: y }} aria-hidden>
+      {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}
+    </span>
+  );
+}
 
 /** a pointer position in the 300×210 scene box */
 export const sceneXY = (e: { clientX: number; clientY: number }, el: HTMLElement | null) => {
@@ -74,16 +86,31 @@ export function Tray({ items, onDrop, target, label, disabled, mark, labelOf }: 
 }) {
   const { t } = useApp();
   const [ghost, setGhost] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+  const hot = (on: boolean) => target.current?.classList.toggle('drop-ok', on);
+  const land = (x: number, y: number) => {
+    buzz();
+    if (reduce) return;
+    setBurst({ x, y, id: Date.now() });
+    window.setTimeout(() => setBurst(null), 700);
+  };
   const start = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
   const name = (id: string) => labelOf?.(id) ?? t.cafe2.ing[id] ?? id;
   const end = (e: React.PointerEvent, cancel = false) => {
     const s = start.current;
     start.current = null;
     setGhost(null);
+    hot(false);
     if (!s || cancel || disabled) return;
-    if (!s.moved) return onDrop(s.id, null);
     const r = target.current?.getBoundingClientRect();
-    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) onDrop(s.id, sceneXY(e, target.current));
+    if (!s.moved) {
+      if (r) land(r.left + r.width / 2, r.top + r.height * 0.45);
+      return onDrop(s.id, null);
+    }
+    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      land(e.clientX, e.clientY);
+      onDrop(s.id, sceneXY(e, target.current));
+    }
   };
   return (
     <div className="bench-tray" role="group" aria-label={label}>
@@ -102,11 +129,20 @@ export function Tray({ items, onDrop, target, label, disabled, mark, labelOf }: 
             const s = start.current;
             if (!s) return;
             if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) s.moved = true;
-            if (s.moved) setGhost({ id, x: e.clientX, y: e.clientY });
+            if (s.moved) {
+              setGhost({ id, x: e.clientX, y: e.clientY });
+              const r = target.current?.getBoundingClientRect();
+              hot(!!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+            }
           }}
           onPointerUp={(e) => end(e)}
           onPointerCancel={(e) => end(e, true)}
-          onClick={(e) => { if (e.detail === 0 && !disabled) onDrop(id, null); }}
+          onClick={(e) => {
+            if (e.detail !== 0 || disabled) return;
+            const r = target.current?.getBoundingClientRect();
+            if (r) land(r.left + r.width / 2, r.top + r.height * 0.45);
+            onDrop(id, null);
+          }}
         >
           <span className="bench-ing-art">{id === 'sprinkles' ? <Topping id={id} /> : <IngIcon id={id} size={34} />}</span>
           <small>{name(id)}</small>
@@ -118,6 +154,7 @@ export function Tray({ items, onDrop, target, label, disabled, mark, labelOf }: 
           {ghost.id === 'sprinkles' ? <Topping id={ghost.id} /> : <IngIcon id={ghost.id} size={52} />}
         </span>
       )}
+      {burst && <Burst {...burst} />}
     </div>
   );
 }
@@ -129,7 +166,10 @@ export function BenchHead({ stages, current, labels, chef }: { stages: string[];
     <div className="bench-head">
       <ol className="bench-steps">
         {stages.map((s, i) => (
-          <li key={s} className={i < ix || current === 'result' ? 'done' : i === ix ? 'now' : ''}>{labels[s] ?? s}</li>
+          <li key={s} className={i < ix || current === 'result' ? 'done' : i === ix ? 'now' : ''}>
+            {(i < ix || current === 'result') && <b className="bench-tick" aria-hidden>✓</b>}
+            {labels[s] ?? s}
+          </li>
         ))}
       </ol>
       <div className="bench-chef">
@@ -153,12 +193,41 @@ export function ResultPanel({ view, name, outcome, scores, mode, store, onFinish
   const L = t.lab;
   const [saved, setSaved] = useState(false);
   const ql = qualityLabel(outcome.quality);
+  const stars = starsFor(outcome.quality);
+  const shine = outcome.newSpecial || ql === 'perfect';
+  /* the cloche lifts, then the stars pop in one by one */
+  const [lifted, setLifted] = useState(reduce);
+  const [shown, setShown] = useState(reduce ? stars : 0);
+  useEffect(() => {
+    if (reduce) return;
+    const ts: number[] = [];
+    ts.push(window.setTimeout(() => { setLifted(true); sfx('sparkle'); buzz(18); }, 450));
+    for (let i = 0; i < stars; i++) {
+      ts.push(window.setTimeout(() => { setShown(i + 1); sfx('star', { pitch: 1 + i * 0.12 }); }, 1000 + i * 260));
+    }
+    return () => ts.forEach(clearTimeout);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="bench-result">
-      {view}
+      <div className={`bench-plate ${lifted ? 'lifted' : ''} ${shine ? 'shine' : ''}`}>
+        {shine && <span className="bench-rays" aria-hidden />}
+        <div className="bench-plate-dish">{view}</div>
+        <span className="bench-plate-base" aria-hidden />
+        {!reduce && <span className="bench-cloche" aria-hidden><i /></span>}
+        {shine && lifted && !reduce && (
+          <span className="bench-confetti" aria-hidden>
+            {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}
+          </span>
+        )}
+      </div>
+      <div className="bench-stars" role="img" aria-label={`${stars} / 3`}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={i < shown ? 'on' : i < stars ? 'wait' : 'off'}>★</span>
+        ))}
+      </div>
       <h3 className="bench-name">{name}</h3>
       <div className="bench-tags">
-        <span className={`bench-q q-${ql}`}>{L.result.quality[ql]}</span>
+        <motion.span className={`bench-q q-${ql}`} initial={reduce ? false : { scale: 2.2, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: -3, opacity: 1 }} transition={{ delay: reduce ? 0 : 0.9, type: 'spring', stiffness: 380, damping: 14 }}>{L.result.quality[ql]}</motion.span>
         {outcome.newSpecial && <motion.span className="bench-q q-discovery" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4, type: 'spring' }}>✨ {L.result.discovery}</motion.span>}
         {outcome.newDiscovery && !outcome.newSpecial && <span className="bench-q q-new">{L.result.newCombo}</span>}
       </div>

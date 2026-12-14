@@ -506,7 +506,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       )}
 
       {/* controls under the stage */}
-      <div className="bench-controls">
+      <div className="bench-controls bench-enter" key={stage}>
         {stage === 'bowl' && (
           <>
             <p className="cook-hint">{L.bowl.hint}</p>

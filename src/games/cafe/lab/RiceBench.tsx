@@ -228,7 +228,7 @@ export default function RiceBench({ mode, recipe, store, onFinish, onCancel }: {
         </div>
       )}
 
-      <div className="bench-controls">
+      <div className="bench-controls bench-enter" key={stage}>
         {stage === 'rice' && (
           <>
             <p className="cook-hint">{R.wet}</p>

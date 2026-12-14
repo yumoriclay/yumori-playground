@@ -268,7 +268,7 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
         </div>
       )}
 
-      <div className="bench-controls">
+      <div className="bench-controls bench-enter" key={stage}>
         {stage === 'cup' && (
           <>
             <p className="cook-hint">{D.cup}</p>
