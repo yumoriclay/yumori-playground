@@ -5,6 +5,7 @@ import { dyeById, DyePot } from '../games/dress/dye';
 import { CakePreview } from '../games/stack/designs';
 import { DECO, DecoThumb } from '../games/stack/deco';
 import { BasketSvg } from '../games/catcher/baskets';
+import { RhythmThumb } from '../games/rhythm/RhythmStudio';
 import { TrailThumb } from '../games/catcher/CatcherStudio';
 import { THEMES } from '../games/room/roomData';
 
@@ -35,12 +36,15 @@ export function SpecialItemArt({ itemKey, withLabel = false, size = 64 }: { item
   } else if (kind === 'trail') {
     art = <TrailThumb id={id} size={size} />;
     label = t.catcher.sky.items.trail[id] ?? id;
+  } else if (kind === 'note') {
+    art = <RhythmThumb item={{ slot: 'note', id, cost: 0 }} size={size * 0.8} />;
+    label = t.rhythm.items.note[id] ?? id;
   } else if (kind === 'theme') {
     const th = THEMES.find((x) => x.id === id);
     if (th) art = <span className="theme-swatch mini" style={{ background: `linear-gradient(180deg, ${th.wall} 0 60%, ${th.floor} 60%)` }} />;
     label = t.room.themeNames[id] ?? id;
   }
-  const where = { dress: t.games.dress.name, dye: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, trail: t.games.catcher.name, theme: t.games.room.name }[kind as 'dress'];
+  const where = { dress: t.games.dress.name, dye: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, trail: t.games.catcher.name, note: t.games.rhythm.name, theme: t.games.room.name }[kind as 'dress'];
   return (
     <div className="special-item" title={label}>
       <span className="si-art">{art}</span>

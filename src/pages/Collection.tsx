@@ -19,7 +19,8 @@ import { PUZZLES } from '../games/puzzle/puzzles';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
 import { DESIGNS, CakePreview } from '../games/stack/designs';
 import { DECO, DecoThumb, decoKey, ownsDeco } from '../games/stack/deco';
-import { SONGS } from '../games/rhythm/songs';
+import { RHYTHM_ITEMS, itemKey as rhythmKey, ownsRhythmItem } from '../games/rhythm/rhythmData';
+import { RhythmThumb } from '../games/rhythm/RhythmStudio';
 import { LOCATIONS } from '../data/world';
 import { PACKS, hasExtra } from '../data/specials';
 
@@ -195,7 +196,11 @@ function Treasures() {
     { id: 'skyStudio', cells: CATCHER_ITEMS.filter((i) => i.id !== 'none').map((i) => ({ key: itemKey(i), got: ownsCatcherItem(p, i), art: i.slot === 'trail' ? <TrailThumb id={i.id} size={46} /> : <span className="sc-sky-thumb" style={{ width: 42, height: 46 }}><Sky id={i.id as SkyId} /></span>, label: t.catcher.sky.items[i.slot][i.id] })) },
     { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: d.special ? hasExtra(p, `cake:${d.id}`) : p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
     { id: 'cakeDeco', cells: DECO.filter((d) => d.id !== 'none').map((d) => ({ key: decoKey(d), got: ownsDeco(p, d), art: <DecoThumb item={d} design={p.stack.design} size={44} />, label: t.stack.deco[d.slot][d.id] })) },
-    { id: 'instruments', cells: SONGS.map((s) => ({ key: s.id, got: p.rhythm.cleared.includes(s.id), art: <ArtIcon id={s.instrument} size={44} />, label: t.rhythm.instruments[s.instrument] })) },
+    { id: 'instruments', cells: [
+      ...RHYTHM_ITEMS.filter((i) => i.slot.startsWith('pad')).map((i) => ({ key: rhythmKey(i), got: ownsRhythmItem(p, i), art: <ArtIcon id={i.id} size={44} />, label: t.rhythm.instruments[i.id] })),
+      { key: 'balloon', got: p.rhythm.cleared.includes('festival'), art: <ArtIcon id="balloon" size={44} />, label: t.rhythm.instruments.balloon },
+    ] },
+    { id: 'bandStudio', cells: RHYTHM_ITEMS.filter((i) => !i.slot.startsWith('pad')).map((i) => ({ key: rhythmKey(i), got: ownsRhythmItem(p, i), art: <RhythmThumb item={i} size={44} />, label: t.rhythm.items[i.slot][i.id] })) },
     { id: 'keepsakes', cells: LOCATIONS.map((l) => ({ key: l.id, got: !!p.locations[l.id], art: <ArtIcon id={l.keepsake} size={44} />, label: t.world2.places[l.id].name })) },
   ];
   return (

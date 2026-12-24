@@ -14,6 +14,7 @@
  * touchend / click / keydown). Nothing ever plays before that.
  */
 
+import type { SongOut } from './songVoices';
 import type { AudioCategory, Settings } from './progress';
 
 export type SfxName =
@@ -778,19 +779,48 @@ class AudioEngine {
     });
   }
 
-  // ---------------- rhythm-game song voices ----------------
-  /** schedule one musical note of a rhythm song at an exact audio-clock time (sfx channel) */
-  songNote(kind: 'lead' | 'bass' | 'kick' | 'hat' | 'clap' | 'chord', midi: number, when: number, dur = 0.2, gain = 1) {
-    if (!this.ctx || !this.ch.sfx.on || this.ctx.state !== 'running') return;
-    const out = this.bus.sfx;
-    switch (kind) {
-      case 'lead': this.bell(NOTE(midi), when, 0.1 * gain, out, Math.max(0.35, dur * 2)); break;
-      case 'bass': this.osc(NOTE(midi), when, dur, 'triangle', 0.13 * gain, out, 0.01, 0.1); break;
-      case 'chord': this.osc(NOTE(midi), when, dur, 'sine', 0.035 * gain, out, 0.05, 0.3); break;
-      case 'kick': this.osc(120, when, 0.12, 'sine', 0.22 * gain, out, 0.002, 0.08, 50); break;
-      case 'hat': this.noise(when, 0.04, 8000, 0.05 * gain, 'highpass', undefined, out); break;
-      case 'clap': this.noise(when, 0.1, 1500, 0.1 * gain, 'bandpass', undefined, out, 0.8); break;
+  // ---------------- rhythm-game band ----------------
+  private songBus: GainNode | null = null;
+  private songDelay: DelayNode | null = null;
+
+  /** output of the rhythm game's band, or null while sound is off or still locked */
+  songOut(): SongOut | null {
+    const ctx = this.ctx;
+    if (!ctx || !this.noiseBuf || !this.ch.sfx.on || ctx.state !== 'running') return null;
+    if (!this.songBus) {
+      this.songBus = ctx.createGain();
+      // small speakers rattle below this
+      const cut = ctx.createBiquadFilter();
+      cut.type = 'highpass';
+      cut.frequency.value = 90;
+      this.songBus.connect(cut).connect(this.bus.sfx);
+      this.songDelay = ctx.createDelay(1);
+      const wet = ctx.createGain();
+      wet.gain.value = 0.16;
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'bandpass';
+      tone.frequency.value = 1500;
+      tone.Q.value = 0.5;
+      cut.connect(this.songDelay).connect(tone).connect(wet).connect(this.bus.sfx);
     }
+    return { ctx, out: this.songBus, noise: this.noiseBuf };
+  }
+
+  songStart(bpm: number) {
+    const o = this.songOut();
+    if (!o || !this.songBus) return;
+    this.songBus.gain.cancelScheduledValues(o.ctx.currentTime);
+    this.songBus.gain.setValueAtTime(1, o.ctx.currentTime);
+    this.songDelay!.delayTime.setValueAtTime(Math.min(0.9, 45 / bpm), o.ctx.currentTime);
+  }
+
+  /** fade out whatever is still ringing or already scheduled */
+  songStop() {
+    if (!this.ctx || !this.songBus) return;
+    const g = this.songBus.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + 0.18);
   }
 }
 

@@ -3,6 +3,7 @@ import { artWorld } from './artWorld';
 import { artSpecial } from './artSpecial';
 import { artPet } from './artPet';
 import { artCafe } from './artCafe';
+import { artBand } from './artBand';
 
 /**
  * Original illustration library for Yumori's Little World.
@@ -481,7 +482,7 @@ const art: Record<string, () => ReactElement> = {
   ),
 };
 
-Object.assign(art, artWorld, artSpecial, artPet, artCafe);
+Object.assign(art, artWorld, artSpecial, artPet, artCafe, artBand);
 
 export type ArtId = keyof typeof art;
 export const ART_IDS = Object.keys(art);

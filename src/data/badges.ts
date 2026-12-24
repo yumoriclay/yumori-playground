@@ -2,7 +2,7 @@ import type { Progress } from '../services/progress';
 import { FOODS, FOOD_COMBOS } from './foods';
 import { SCENES } from '../games/stars/scenes';
 import { ALL_EXPRESSIONS } from '../components/Yumori';
-import { FIRST_SONGS, SONGS } from '../games/rhythm/songs';
+import { FIRST_SONGS, PARADE_SONGS, SONGS } from '../games/rhythm/songs';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
 import { PACKS, codePacks } from './specials';
 
@@ -67,7 +67,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
   { id: 'puzzleTwister', art: 'puzzlePiece', color: '#e7dcff', check: (p) => (p.puzzle.spinDone ?? 0) >= 3, progress: (p) => pr(p.puzzle.spinDone ?? 0, 3) },
-  { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
+  { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => PARADE_SONGS.every((s) => p.rhythm.cleared.includes(s)), progress: (p) => pr(PARADE_SONGS.filter((s) => p.rhythm.cleared.includes(s)).length, PARADE_SONGS.length) },
+  { id: 'encore', art: 'pixelBox', color: '#ffe3d6', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
   { id: 'paradeLeader', art: 'drum', color: '#fff0a8', check: (p) => (p.rhythm.parades ?? 0) >= 1 },
   { id: 'secretChef', art: 'drinkStrawberry', color: '#ffe0ec', check: (p) => FOOD_COMBOS.every((c) => (p.feed.combos ?? []).includes(c.id)), progress: (p) => pr((p.feed.combos ?? []).length, FOOD_COMBOS.length) },
   { id: 'gardenWisher', art: 'treeSakura', color: '#ffe0ec', check: (p) => (p.garden.wishes ?? 0) >= 3, progress: (p) => pr(p.garden.wishes ?? 0, 3) },

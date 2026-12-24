@@ -121,7 +121,9 @@ export interface Progress {
   room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; wishes?: number; acts?: string[]; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
   stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[]; berries?: number; tallest?: number; look?: Partial<Record<'cream' | 'sprinkle' | 'topper' | 'plate' | 'scene', string>>; decoOwned?: string[] };
   seek: { cleared: Record<string, number>; found: string[]; yumoriFound: number; bestTime: Record<string, number> };
-  rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number; parades: number };
+  rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number; parades: number;
+    /** instruments, note shape, stage and marchers the player chose */
+    look?: Partial<Record<'pad0' | 'pad1' | 'pad2' | 'note' | 'stage' | 'march', string>>; owned?: string[] };
   /** exclusive items from packaging codes and seasonal events */
   extras: {
     /** unlocked item keys such as 'dress:bunnyEars', 'cake:mochi', 'basket:royal', 'theme:snowy' */
