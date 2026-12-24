@@ -191,7 +191,7 @@ const labEn = {
     },
     book: {
       title: 'Recipe book',
-      cats: { all: 'All', cakes: 'Cakes', drinks: 'Drinks', desserts: 'Desserts', bakery: 'Bakery', japanese: 'Japanese', seasonal: 'Seasonal', experimental: 'Experiments', favorites: 'Favourites' } as Record<string, string>,
+      cats: { all: 'All', patisserie: 'Patisserie', coffee: 'Coffee & milk', cakes: 'Cakes', drinks: 'Drinks', desserts: 'Desserts', bakery: 'Bakery', japanese: 'Japanese', seasonal: 'Seasonal', experimental: 'Experiments', favorites: 'Favourites' } as Record<string, string>,
       station: { cake: 'Cake station', drink: 'Drink station', dessert: 'Dessert station', japanese: 'Onigiri station' } as Record<string, string>,
       steps: 'How it’s made',
       practice: 'Practise it',
@@ -208,7 +208,7 @@ const labEn = {
       unfav: 'Remove from favourites',
       orDiscover: 'or a secret discovery in the test kitchen',
       unlocked: (name: string) => `New café recipe: ${name}!`,
-      quickCook: 'Quick steps',
+      byHand: 'By hand',
     },
     kitchen: {
       tile: 'Test kitchen',

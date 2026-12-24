@@ -8,7 +8,8 @@ import { costOf, masteryOf, starsFor, type CafeRecipe } from './cafeRecipes';
 import { GUESTS, PACE, guestsPerDay, type Guest } from './cafeWorld';
 import type { DayResult } from './cafeSave';
 import type { CafeStore } from './useCafeStore';
-import CookStation from './cook/CookStation';
+import KitchenStation from './kitchen/KitchenStation';
+import { KITCHEN, PREP } from './kitchen/menu';
 import CakeBench from './lab/CakeBench';
 import type { BenchOutcome } from './lab/benchKit';
 import { judgeTaste, type Mood } from './lab/guestTaste';
@@ -38,6 +39,9 @@ interface Served {
   ing?: string;
 }
 
+/** a dish made to the recipe, for the guest's own taste to judge */
+const plainDish = (r: CafeRecipe, quality: number) => ({ quality, creation: { ings: r.ings, flavors: [] }, matchesOrder: true, harmony: { clash: [] } }) as unknown as BenchOutcome;
+
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /** choose today's next guest and what they would like */
@@ -52,11 +56,12 @@ function nextVisit(store: CafeStore, n: number, lastGuest: string | null): Visit
   if (favs.length && Math.random() < favChance) recipe = pick(favs);
   else {
     const easy = n < 2 ? recipes.filter((r) => r.difficulty <= 2) : recipes;
-    const weighted = easy.flatMap((r) => (r.kind === guest.likes ? [r, r] : [r]));
+    // a guest asks for the flavours they enjoy, and never for one they dislike
+    const weighted = easy.filter((r) => !r.ings.some((i) => guest.dislikes.includes(i))).flatMap((r) => Array(1 + (r.kind === guest.likes ? 1 : 0) + (r.ings.some((i) => guest.loves.includes(i)) ? 1 : 0)).fill(r) as CafeRecipe[]);
     recipe = pick(weighted.length ? weighted : recipes);
   }
   const pace = PACE[cafe.pace];
-  const patience = (pace.base + pace.perStep * (recipe.bench === 'cake' ? 14 : recipe.bench ? 9 : recipe.steps.length)) * guest.patience * (cafe.upgrades.includes('seats') ? 1.2 : 1);
+  const patience = (pace.base + pace.perStep * ((recipe.bench === 'cake' ? 14 : recipe.bench ? 9 : 0) + ((KITCHEN[recipe.id] ?? PREP[recipe.id])?.length ?? 0) * 1.25)) * guest.patience * (cafe.upgrades.includes('seats') ? 1.2 : 1);
   return { guest, recipe, favorite: recipe.id === guest.favFood || recipe.id === guest.favDrink, patience };
 }
 
@@ -72,6 +77,8 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
   const [reaction, setReaction] = useState<Served | null>(null);
   const [seated, setSeated] = useState<string[]>([]);
   const [leave, setLeave] = useState(false);
+  /** how well the preparation went, before a free-style station */
+  const [prepped, setPrepped] = useState<number | null>(null);
   const results = useRef<Served[]>([]);
   const xpGained = useRef(0);
   const autoCooks = useRef(0);
@@ -192,7 +199,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
   const serve = useCallback(
     (rawQuality: number, auto = false, dish?: BenchOutcome) => {
       const r = visit.recipe;
-      const taste = dish ? judgeTaste(visit.guest, dish, r.price) : null;
+      const taste = dish ? judgeTaste(visit.guest, dish, r.price) : auto ? null : judgeTaste(visit.guest, plainDish(r, rawQuality), r.price);
       const quality = taste?.quality ?? rawQuality;
       const stars = starsFor(quality);
       const speed = left.current;
@@ -286,7 +293,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
               <div>
                 <strong>{t.cafe2.recipes[visit.recipe.id]?.[0]}</strong>
                 {visit.favorite && <small className="c2-fav">♥ {cafe.guests[g.id]?.knowsFav ? t.cafe2.favorite : t.cafe2.favoriteNew}</small>}
-                {(cafe.guests[g.id]?.tastes ?? []).length > 0 && visit.recipe.bench && (
+                {(cafe.guests[g.id]?.tastes ?? []).length > 0 && (
                   <small className="c2-tastes">
                     {(cafe.guests[g.id]?.tastes ?? []).map((x) => <span key={x} className={x[0] === '+' ? 'love' : 'nope'}>{x[0] === '+' ? '♥' : '✕'} {t.cafe2.ing[x.slice(1)] ?? x.slice(1)}</span>)}
                   </small>
@@ -313,7 +320,7 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
         {phase === 'order' && (
           <>
             <p className="muted-text center">{t.cafe2.wants(gName)}</p>
-            <button className="btn btn-primary btn-big" onClick={() => { sfx('start'); chef.say('stir', 800); setPhase('cook'); }}>
+            <button className="btn btn-primary btn-big" onClick={() => { sfx('start'); chef.say('stir', 800); setPrepped(null); setPhase('cook'); }}>
               🍳 {t.cafe2.cookIt}
             </button>
             {mastered && (
@@ -332,13 +339,13 @@ export default function CafeDay({ store, onClose }: { store: CafeStore; onClose:
             <ArtIcon id={g.art} size={34} />
             <div className={`patience ${low ? 'low' : ''}`}><span ref={barRef} /></div>
           </div>
-          {visit.recipe.bench ? (
+          {visit.recipe.bench && (prepped !== null || !PREP[visit.recipe.id]) ? (
             (() => {
               const Bench = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench, japanese: RiceBench }[visit.recipe.bench];
-              return <Bench mode="order" recipe={visit.recipe} store={store} onFinish={(o) => serve(o.quality, false, o)} onCancel={() => setPhase('order')} />;
+              return <Bench mode="order" recipe={visit.recipe} store={store} onFinish={(o) => { const q = prepped === null ? o.quality : o.quality * 0.72 + prepped * 0.28; serve(q, false, { ...o, quality: q }); }} onCancel={() => setPhase('order')} />;
             })()
           ) : (
-            <CookStation recipe={visit.recipe} upgrades={cafe.upgrades} onFinish={(q) => serve(q)} onCancel={() => setPhase('order')} />
+            <KitchenStation recipe={visit.recipe} steps={KITCHEN[visit.recipe.id] ?? PREP[visit.recipe.id]} prep={!KITCHEN[visit.recipe.id]} upgrades={cafe.upgrades} onFinish={(q) => (KITCHEN[visit.recipe.id] ? serve(q) : setPrepped(q))} onCancel={() => setPhase('order')} />
           )}
         </div>
       )}

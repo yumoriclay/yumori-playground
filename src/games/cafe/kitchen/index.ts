@@ -1,0 +1,88 @@
+/** Every cooking gesture the café knows, described as plain data in the recipes. */
+import type { Host, Scene } from './scene';
+import { Add, Crack, Knead, Mix, Roll, Slice, Stamp, Whip, type MixOpt, type SliceWhat } from './prep';
+import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
+import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
+import { Dip, Dust, Garnish, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
+import type { TopKind } from './draw';
+
+/** say: which short instruction to show (defaults to the gesture's own) */
+type S<K extends string, O = object> = { k: K; say?: string } & O;
+export type KStep =
+  | S<'add', { items: string[]; base?: string }>
+  | S<'crack', { n: number; base?: string; sep?: boolean }>
+  | S<'mix', MixOpt>
+  | S<'whip', { color: string; from?: string }>
+  | S<'knead', { color: string; need?: number }>
+  | S<'roll', { color: string }>
+  | S<'stamp', { color: string; n: number; shape: 'round' | 'ring' | 'heart' }>
+  | S<'slice', { what: SliceWhat; n: number; color?: string; inner?: string }>
+  | S<'bake', { item: BakeItem; n: number; temp: number; raw: string; gold: string }>
+  | S<'stove', { from: string; to: string; kind?: 'bubbles' | 'pearls' | 'dough' | 'chunks'; pieces?: string; tool?: 'spoon' | 'spatula' | 'whisk'; need?: number }>
+  | S<'crepe', { n: number; color: string; thick?: boolean; gold?: string }>
+  | S<'fry', { n: number; kind: 'donut' | 'toast' | 'fish'; raw: string; gold: string; oil?: boolean }>
+  | S<'torch', { on: 'ramekin' | 'tart'; color: string; sugar?: string }>
+  | S<'fill', { vessel: Vessel; layers: Layer[]; ice?: number; foam?: string; pearls?: boolean; start?: { c: string; to: number } }>
+  | S<'espresso'>
+  | S<'steam'>
+  | S<'latte', { art: Art; base?: string; ink?: string }>
+  | S<'ice', { n: number; color?: string; level?: number; pearls?: boolean }>
+  | S<'shake', { color: string }>
+  | S<'pipe', { shape: PipeShape; color: string; n?: number; on?: TopKind; base?: string; base2?: string }>
+  | S<'spread', { color: string; base: string; on: TopKind }>
+  | S<'stack', { n: number; colors: string[]; kind: 'crepe' | 'macaron' | 'puff' | 'dorayaki' | 'cake' }>
+  | S<'dip', { n: number; color: string; raw: string; kind: 'finger' | 'donut' | 'eclair' }>
+  | S<'dust', { color: string; on: TopKind; base: string; base2?: string; deco?: { id?: string; cream?: string; n: number } }>
+  | S<'garnish', { items: string[]; on: TopKind; base: string; base2?: string; need?: number; cream?: string }>
+  | S<'laminate', { color: string }>
+  | S<'rollup', { color: string; inner: string; kind: 'sheet' | 'triangle'; n?: number; dots?: string }>
+  | S<'wrap', { color: string; fill: string[] }>;
+
+export function makeScene(s: KStep, h: Host): Scene {
+  switch (s.k) {
+    case 'add': return new Add(h, s);
+    case 'crack': return new Crack(h, s);
+    case 'mix': return new Mix(h, s);
+    case 'whip': return new Whip(h, s);
+    case 'knead': return new Knead(h, s);
+    case 'roll': return new Roll(h, s);
+    case 'stamp': return new Stamp(h, s);
+    case 'slice': return new Slice(h, s);
+    case 'bake': return new Bake(h, s);
+    case 'stove': return new Stove(h, s);
+    case 'crepe': return new Crepe(h, s);
+    case 'fry': return new Fry(h, s);
+    case 'torch': return new Torch(h, s);
+    case 'fill': return new Fill(h, s);
+    case 'espresso': return new Espresso(h);
+    case 'steam': return new SteamMilk(h);
+    case 'latte': return new LatteArt(h, s);
+    case 'ice': return new Ice(h, s);
+    case 'shake': return new Shake(h, s);
+    case 'pipe': return new Pipe(h, s);
+    case 'spread': return new Spread(h, s);
+    case 'stack': return new Stack(h, s);
+    case 'dip': return new Dip(h, s);
+    case 'dust': return new Dust(h, s);
+    case 'garnish': return new Garnish(h, s);
+    case 'laminate': return new Laminate(h, s);
+    case 'rollup': return new RollUp(h, s);
+    case 'wrap': return new Wrap(h, s);
+  }
+}
+
+/** the illustrations a step paints */
+export function spritesOf(s: KStep): string[] {
+  const out: string[] = [];
+  if (s.k === 'add' || s.k === 'garnish') out.push(...s.items);
+  if (s.k === 'crack') out.push('egg');
+  if (s.k === 'mix' && s.chunks) out.push(s.chunks);
+  if (s.k === 'stove' && s.pieces) out.push(s.pieces);
+  if (s.k === 'fill') s.layers.forEach((l) => l.id && !l.id.includes(':') && out.push(l.id));
+  if (s.k === 'dust' && s.deco?.id) out.push(s.deco.id);
+  if (s.k === 'rollup' && s.dots) out.push(s.dots);
+  if (s.k === 'wrap') out.push(...s.fill);
+  const r = out.map((i) => 'ing:' + i);
+  if (s.k === 'shake') r.push('art:yumoriMini');
+  return [...new Set(r)];
+}

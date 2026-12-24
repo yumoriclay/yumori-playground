@@ -232,6 +232,30 @@ export function IngredientShape({ shape, color, color2 = color }: { shape: strin
           <path d="M6 4 L30 -12 L30 16 L6 32Z" fill={color2} opacity={0.6} />
         </g>
       );
+    case 'banana':
+      return (
+        <g>
+          <path d="M-32 -18 C -30 14 8 34 34 12 C 38 8 34 2 28 4 C 10 10 -10 2 -20 -24 L-24 -32 L-32 -30Z" fill={color} {...S} />
+          <path d="M-26 -14 C -20 10 6 22 26 12" fill="none" stroke={color2} strokeWidth={3} strokeLinecap="round" />
+          <path d="M-32 -30 L-24 -32" stroke={O} strokeWidth={6} strokeLinecap="round" />
+        </g>
+      );
+    case 'slice':
+      return (
+        <g>
+          <circle cx={0} cy={0} r={32} fill={color2} {...S} />
+          <circle cx={0} cy={0} r={26} fill="#fffdf0" />
+          {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} d="M0 -4 L-10 -20 Q0 -27 10 -20Z" fill={color} stroke={color2} strokeWidth={1.5} strokeLinejoin="round" transform={`rotate(${a})`} />)}
+        </g>
+      );
+    case 'nut':
+      return (
+        <g>
+          <path d="M0 -32 C 8 -24 32 -18 30 6 C 28 28 12 32 0 32 C -12 32 -28 28 -30 6 C -32 -18 -8 -24 0 -32Z" fill={color} {...S} />
+          <path d="M-29 12 C -14 4 14 4 29 12 C 26 28 12 32 0 32 C -12 32 -26 28 -29 12Z" fill="#ecd0a8" {...S} strokeWidth={2} />
+          <path d="M-16 -10 C -13 -16 -8 -18 -4 -20" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.6} />
+        </g>
+      );
     case 'bean':
       return (
         <g>

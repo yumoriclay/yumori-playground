@@ -1,5 +1,5 @@
 /** Yumori's Little Café — guests, shop items, upgrades, story and achievements. */
-import type { DishKind } from './cafeRecipes';
+import { RECIPES, type DishKind } from './cafeRecipes';
 
 export interface Guest {
   id: string;
@@ -168,7 +168,7 @@ export const CAFE_ACHIEVEMENTS: CafeAchievement[] = [
   { id: 'perfect10', art: 'star', goal: 10, coins: 30, value: (c) => c.counters.perfect },
   { id: 'perfectDay', art: 'starHeart', goal: 1, coins: 40, value: (c) => c.counters.perfectDays },
   { id: 'recipes10', art: 'memoryBook', goal: 10, coins: 40, value: (c) => c.recipes },
-  { id: 'recipesAll', art: 'crown', goal: 23, coins: 150, value: (c) => c.recipes },
+  { id: 'recipesAll', art: 'crown', goal: RECIPES.length, coins: 150, value: (c) => c.recipes },
   { id: 'signature', art: 'ribbon', goal: 1, coins: 40, value: (c) => c.mastered },
   { id: 'friends4', art: 'heart', goal: 4, coins: 30, value: (c) => c.guests },
   { id: 'regular', art: 'heart', goal: 10, coins: 50, value: (c) => c.maxVisits },

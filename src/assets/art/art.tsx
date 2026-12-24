@@ -3,6 +3,7 @@ import { artWorld } from './artWorld';
 import { artSpecial } from './artSpecial';
 import { artPet } from './artPet';
 import { artCafe } from './artCafe';
+import { artMenu } from './artMenu';
 import { artBand } from './artBand';
 
 /**
@@ -482,7 +483,7 @@ const art: Record<string, () => ReactElement> = {
   ),
 };
 
-Object.assign(art, artWorld, artSpecial, artPet, artCafe, artBand);
+Object.assign(art, artWorld, artSpecial, artPet, artCafe, artMenu, artBand);
 
 export type ArtId = keyof typeof art;
 export const ART_IDS = Object.keys(art);

@@ -4,6 +4,8 @@ import { useApp } from '../../../context/AppContext';
 import GameHeader from '../../../components/GameHeader';
 import { ConfirmModal } from '../../../components/Modal';
 import type { CafeStore } from '../useCafeStore';
+import KitchenStation from '../kitchen/KitchenStation';
+import { KITCHEN, PREP } from '../kitchen/menu';
 import type { CafeRecipe } from '../cafeRecipes';
 import CakeBench from './CakeBench';
 import DrinkBench from './DrinkBench';
@@ -20,9 +22,19 @@ export const BENCH = { cake: CakeBench, drink: DrinkBench, dessert: DessertBench
 export const stationOf = (kind: Special['kind']): Station => (kind === 'pancake' ? 'dessert' : kind);
 
 /** a station opened for free practice (from the test kitchen or the recipe book) */
-export function StationOverlay({ station, recipe, store, onDone }: { station: Station; recipe?: CafeRecipe; store: CafeStore; onDone: () => void }) {
+export function StationOverlay({ station, recipe, store, onDone }: { station: Station | null; recipe?: CafeRecipe; store: CafeStore; onDone: () => void }) {
   const { sfx } = useApp();
-  const Bench = BENCH[station];
+  const [prepped, setPrepped] = useState<number | null>(null);
+  const steps = recipe && (KITCHEN[recipe.id] ?? (prepped === null ? PREP[recipe.id] : undefined));
+  if (recipe && steps) {
+    const whole = !!KITCHEN[recipe.id];
+    return (
+      <div className="cook-overlay solo">
+        <KitchenStation recipe={recipe} steps={steps} upgrades={store.cafe.upgrades} practice prep={!whole} onFinish={(q) => { if (whole) { onDone(); sfx('confirm'); } else setPrepped(q); }} onCancel={() => { onDone(); sfx('select'); }} />
+      </div>
+    );
+  }
+  const Bench = BENCH[station ?? 'cake'];
   return (
     <div className="cook-overlay solo">
       <Bench mode="free" recipe={recipe} store={store} onFinish={() => { onDone(); sfx('confirm'); }} onCancel={() => { onDone(); sfx('select'); }} />

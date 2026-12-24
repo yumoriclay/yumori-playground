@@ -193,7 +193,7 @@ const labId: LabTranslation = {
     },
     book: {
       title: 'Buku resep',
-      cats: { all: 'Semua', cakes: 'Kue', drinks: 'Minuman', desserts: 'Dessert', bakery: 'Roti & Kue Kering', japanese: 'Jepang', seasonal: 'Musiman', experimental: 'Eksperimen', favorites: 'Favorit' },
+      cats: { all: 'Semua', patisserie: 'Patiseri', coffee: 'Kopi & susu', cakes: 'Kue', drinks: 'Minuman', desserts: 'Dessert', bakery: 'Roti & Kue Kering', japanese: 'Jepang', seasonal: 'Musiman', experimental: 'Eksperimen', favorites: 'Favorit' },
       station: { cake: 'Meja kue', drink: 'Meja minuman', dessert: 'Meja dessert', japanese: 'Meja onigiri' },
       steps: 'Cara membuat',
       practice: 'Latihan',
@@ -210,7 +210,7 @@ const labId: LabTranslation = {
       unfav: 'Hapus dari favorit',
       orDiscover: 'atau penemuan rahasia di Dapur Eksperimen',
       unlocked: (name: string) => `Resep kafe baru: ${name}!`,
-      quickCook: 'Langkah cepat',
+      byHand: 'Dibuat tangan',
     },
     kitchen: {
       tile: 'Dapur eksperimen',

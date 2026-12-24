@@ -8,13 +8,14 @@ import { activeEvents } from '../../../data/events';
 import { MASTERY, RECIPES, costOf, masteryOf, type CafeRecipe } from '../cafeRecipes';
 import { GUESTS } from '../cafeWorld';
 import type { CafeStore } from '../useCafeStore';
+import { KITCHEN, PREP } from '../kitchen/menu';
 import IngIcon from '../cook/IngIcon';
 import CreationView, { dishName } from './CreationView';
 import { SPECIALS, type Special } from './flavors';
 import { stationOf, type Station } from './TestKitchen';
 
-export type BookCat = 'all' | 'cakes' | 'drinks' | 'desserts' | 'bakery' | 'japanese' | 'seasonal' | 'experimental' | 'favorites';
-const CATS: BookCat[] = ['all', 'cakes', 'drinks', 'desserts', 'bakery', 'japanese', 'seasonal', 'experimental', 'favorites'];
+export type BookCat = 'all' | 'patisserie' | 'coffee' | 'cakes' | 'drinks' | 'desserts' | 'bakery' | 'japanese' | 'seasonal' | 'experimental' | 'favorites';
+const CATS: BookCat[] = ['all', 'patisserie', 'coffee', 'cakes', 'drinks', 'desserts', 'bakery', 'japanese', 'seasonal', 'experimental', 'favorites'];
 const STATION_STEPS: Record<Station, string[]> = {
   cake: ['bowl', 'mix', 'mold', 'oven', 'cream', 'decorate'],
   drink: ['cup', 'base', 'syrup', 'ice', 'mix', 'top'],
@@ -25,6 +26,7 @@ const ICON: Record<Station, string> = { cake: '🎂', drink: '🥤', dessert: '�
 
 /** which page of the book a café recipe belongs on */
 export function bookCat(r: CafeRecipe): BookCat {
+  if (r.page) return r.page;
   if (r.bench === 'cake') return 'cakes';
   if (r.kind === 'drink') return 'drinks';
   if (r.kind === 'dessert' || r.base) return 'desserts';
@@ -42,7 +44,7 @@ export default function CookBook({ open, onClose, store, onCook }: {
   open: boolean;
   onClose: () => void;
   store: CafeStore;
-  onCook: (station: Station, recipe?: CafeRecipe) => void;
+  onCook: (station: Station | null, recipe?: CafeRecipe) => void;
 }) {
   const { t, lang, sfx } = useApp();
   const L = t.lab;
@@ -61,7 +63,7 @@ export default function CookBook({ open, onClose, store, onCook }: {
   };
   const favGuests = (id: string) => GUESTS.filter((g) => (g.favFood === id || g.favDrink === id) && cafe.guests[g.id]?.knowsFav);
   const toggle = (id: string) => { sfx('tap'); setOpenId((x) => (x === id ? null : id)); };
-  const cook = (station: Station, recipe?: CafeRecipe) => { sfx('start'); onCook(station, recipe); };
+  const cook = (station: Station | null, recipe?: CafeRecipe) => { sfx('start'); onCook(station, recipe); };
 
   const recipes = RECIPES.filter((r) => cat === 'all' || bookCat(r) === cat);
   const seasonal = SPECIALS.filter((s) => s.event);
@@ -146,9 +148,8 @@ export default function CookBook({ open, onClose, store, onCook }: {
             const got = unlocked.has(r.id);
             const st = cafe.recipes[r.id];
             const m = masteryOf(st?.perfect ?? 0);
-            const ings = r.wants?.length
-              ? r.wants
-              : [...new Set(r.steps.flatMap((s) => (s.t === 'pick' || s.t === 'top' ? s.items : s.t === 'pour' && s.what !== 'batter' ? [s.what] : s.t === 'tap' ? [s.what] : [])))];
+            const ings = r.ings;
+            const gestures = KITCHEN[r.id] ?? PREP[r.id] ?? [];
             const expanded = openId === r.id && got;
             const station = r.bench as Station | undefined;
             return (
@@ -173,15 +174,14 @@ export default function CookBook({ open, onClose, store, onCook }: {
                     <em>{t.cafe2.recipes[r.id]?.[1]}</em>
                     <small className="bench-label">{B.ingredients}</small>
                     <span className="c2r-ings">{ings.map((i) => <span key={i} title={t.cafe2.ing[i]}><IngIcon id={i} size={28} /><small>{t.cafe2.ing[i]}</small></span>)}</span>
-                    <small className="bench-label">{station ? `${B.steps} · ${B.station[station]}` : `${B.steps} · ${B.quickCook}`}</small>
+                    <small className="bench-label">{station ? `${B.steps} · ${B.station[station]}` : `${B.steps} · ${B.byHand}`}</small>
                     <ol className="c2r-steps">
-                      {station
-                        ? STATION_STEPS[station].map((k) => <li key={k}>{(station === 'cake' ? L.stages : station === 'drink' ? L.drinkStages : station === 'dessert' ? L.dessertStages : L.riceStages)[k]}</li>)
-                        : r.steps.map((s, k) => <li key={k}>{t.cafe2.cook.stepNames[s.t]}</li>)}
+                      {gestures.map((s, k) => <li key={`k${k}`}>{(t.kitchen.steps[s.say ?? s.k] ?? t.kitchen.steps[s.k])[0]}</li>)}
+                      {station && STATION_STEPS[station].map((k) => <li key={k}>{(station === 'cake' ? L.stages : station === 'drink' ? L.drinkStages : station === 'dessert' ? L.dessertStages : L.riceStages)[k]}</li>)}
                     </ol>
                     <small>{t.cafe2.cooked(st?.cooked ?? 0)} · {t.cafe2.costLine(costOf(r))}</small>
                     {favGuests(r.id).length > 0 && <small className="c2-fav">♥ {favGuests(r.id).map((g) => t.cafe2.guests[g.id]?.name).join(', ')}</small>}
-                    {station && <button className="btn btn-primary sm" onClick={() => cook(station, r)}>{ICON[station]} {B.practice}</button>}
+                    <button className="btn btn-primary sm" onClick={() => cook(station ?? null, r)}>{station ? ICON[station] : '🥣'} {B.practice}</button>
                   </span>
                 )}
               </motion.div>

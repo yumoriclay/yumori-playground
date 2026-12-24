@@ -1,0 +1,35 @@
+.kt { display: flex; flex-direction: column; gap: 6px; }
+.kt-stage { position: relative; align-self: center; width: min(100%, 440px, calc((100dvh - 262px) * 0.9)); min-width: 260px; }
+.kt.compact .kt-stage { width: min(100%, 400px, calc((100dvh - 290px) * 0.9)); }
+.kt-canvas { display: block; width: 100%; aspect-ratio: 360 / 400; border-radius: 28px; border: 4px solid #fff; box-shadow: var(--shadow-lg); touch-action: none; cursor: grab; background: #fdeef4; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.kt-canvas:active { cursor: grabbing; }
+.kt-canvas:focus-visible { outline: 3px solid #ff9fbd; outline-offset: 2px; }
+.kt-card { position: absolute; left: 0; right: 0; top: 34%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 18px; text-align: center; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 14%, rgba(255, 255, 255, .96) 86%, rgba(255, 255, 255, 0)); animation: ktCard 1.5s ease both; }
+.kt-card strong { font-family: var(--display); font-size: 2rem; line-height: 1.1; color: #e8628d; }
+.kt-card span { font-weight: 800; font-size: 1rem; color: var(--ink); max-width: 270px; }
+@keyframes ktCard { 0% { opacity: 0; transform: translateX(-60px); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(60px); } }
+.kt-bar { align-self: center; width: min(100%, 440px); height: 12px; border-radius: 99px; background: #efe5f6; border: 2px solid #fff; overflow: hidden; box-shadow: var(--shadow-sm); }
+.kt-bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffb3c8, #ffd36b); }
+.kt-tip { margin: 0; text-align: center; font-weight: 800; min-height: 2.5em; display: grid; place-items: center; line-height: 1.25; }
+.kt-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 48px; align-items: center; }
+.kt-hold { position: relative; }
+.kt-chef { width: 78px; flex: none; display: grid; place-items: center; height: 58px; position: relative; z-index: 3; }
+.kt-steps { display: flex; justify-content: center; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.kt-steps li { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 900; background: #f1e9f8; color: #8d7590; border: 2px solid #fff; box-shadow: var(--shadow-sm); }
+.kt-steps li.now { background: #ffc2d6; color: var(--ink); transform: scale(1.15); }
+.kt-steps li.gold, .kt-medal.gold { background: linear-gradient(160deg, #fff0a8, #ffcf4d); color: #8a5a12; }
+.kt-steps li.silver, .kt-medal.silver { background: linear-gradient(160deg, #ffffff, #cfd8e8); color: #56637d; }
+.kt-steps li.bronze, .kt-medal.bronze { background: linear-gradient(160deg, #ffe0c2, #e8a672); color: #7a4522; }
+.kt-medal { position: absolute; left: calc(50% - 84px); top: 26%; width: 168px; height: 168px; border-radius: 50%; border: 7px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); pointer-events: none; z-index: 4; }
+.kt-medal b { font-size: 3.4rem; line-height: 1; }
+.kt-medal strong { font-family: var(--display); font-size: 1.35rem; }
+.kt-dish { position: relative; width: 210px; height: 190px; display: grid; place-items: center; }
+.kt-dish > span:last-child { position: relative; z-index: 1; }
+.kt-plated .btn-big { position: sticky; bottom: 8px; }
+.kt-sum { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 420px; }
+.kt-sum li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 6px 10px; box-shadow: var(--shadow-sm); font-weight: 800; font-size: .88rem; }
+.kt-sum li b { grid-row: span 2; font-size: 1.4rem; color: #ffcf4d; }
+.kt-sum li.silver b { color: #b3bfd4; }
+.kt-sum li.bronze b { color: #dc9a66; }
+.kt-sum small { color: var(--ink-soft); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .kt-card { animation: none; } }

@@ -46,27 +46,6 @@ export const BowlFront = memo(function BowlFront({ level, color }: { level: numb
   );
 });
 
-/* ───────────── the bowl from above, while stirring ───────────── */
-export const BowlTop = memo(function BowlTop({ color, angle, lumps, progress }: { color: string; angle: number; lumps: number; progress: number }) {
-  const swirl = `M150 105 m-4 0 a 4 4 0 1 1 8 0 a 12 12 0 1 1 -24 0 a 22 22 0 1 1 44 0 a 34 34 0 1 1 -68 0 a 46 46 0 1 1 92 0`;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
-      <circle cx={150} cy={108} r={96} fill="#e9d6f0" opacity={0.5} />
-      <circle cx={150} cy={105} r={94} fill="#f4eefe" {...S} />
-      <circle cx={150} cy={105} r={80} fill="#dcd2f3" stroke="#e6dcf7" strokeWidth={4} />
-      <circle cx={150} cy={105} r={74} fill={color} />
-      <g transform={`rotate(${(angle * 180) / Math.PI} 150 105)`} opacity={0.35 + progress * 0.4}>
-        <path d={swirl} fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" />
-      </g>
-      {Array.from({ length: 9 }, (_, i) => {
-        const a = i * 2.4 + angle * 0.6;
-        const r = 18 + (i % 4) * 14;
-        return <circle key={i} cx={150 + Math.cos(a) * r} cy={105 + Math.sin(a) * r} r={4 + (i % 3)} fill={blend(color, '#fff8ea', 0.6)} stroke={blend(color, O, 0.25)} strokeWidth={1.5} opacity={lumps} />;
-      })}
-    </svg>
-  );
-});
-
 /* ───────────── pouring batter into the tin ───────────── */
 export const MoldPour = memo(function MoldPour({ level, pouring, color, target }: { level: number; pouring: boolean; color: string; target: number }) {
   const l = Math.max(0, Math.min(1, level));

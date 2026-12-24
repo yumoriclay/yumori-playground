@@ -6,7 +6,9 @@ import type { Creation } from '../cafeSave';
 import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
 import IngIcon from '../cook/IngIcon';
-import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
+import type { KStep } from '../kitchen';
+import KitchenStage from '../kitchen/KitchenStage';
+import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, weighQuality, type BenchOutcome } from './benchKit';
 import { blend, W } from './CakeArt';
 import { GlassView } from './drinkArt';
 import { dishName } from './CreationView';
@@ -21,7 +23,6 @@ const TOPS = ['cream', 'tapioca', 'sakura', 'cherry', 'mint', 'strawberry', 'cho
 const POUR_TARGET = 0.78;
 const PUMP = 0.06;
 const ICE_TARGET: Record<DrinkLook['cup'], number> = { S: 2, M: 3, L: 4 };
-const MIX_NEED = 1;
 
 export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: {
   mode: 'order' | 'free';
@@ -51,12 +52,9 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
   const [ice, setIce] = useState(0);
   /* mix */
   const [mixWay, setMixWay] = useState<'stir' | 'shake'>('stir');
-  const [mixP, setMixP] = useState(0);
   const [mixed, setMixed] = useState<'stir' | 'shake' | null>(null);
   const [layered, setLayered] = useState(false);
   const [fizz, setFizz] = useState(false);
-  const [shakeA, setShakeA] = useState(0);
-  const gest = useRef<{ a: number; y: number; dir: number; travel: number } | null>(null);
   /* top */
   const [tops, setTops] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<BenchOutcome | null>(null);
@@ -151,15 +149,14 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
   const iceScore = () => (ice === 0 ? 0.9 : clamp(1 - Math.abs(ice - ICE_TARGET[cup]) * 0.2, 0.4));
 
   /* ── mix: stir in circles or shake up and down ── */
-  const bump = (amount: number, way: 'stir' | 'shake') => {
-    setMixP((p) => {
-      const n = Math.min(MIX_NEED, p + amount);
-      if (Math.floor(n * 6) > Math.floor(p * 6)) sfx(way === 'stir' ? 'bubble' : 'rustle', { pitch: 0.9 + n * 0.3 });
-      if (n >= MIX_NEED && p < MIX_NEED) window.setTimeout(() => doneMixing(way), 200);
-      return n;
-    });
-  };
-  const doneMixing = (way: 'stir' | 'shake') => {
+  const mixStep = useMemo<KStep>(() => {
+    const colors = [...layers.map((l) => l.color), ...syrups.map((x) => SYRUPS[x.id])];
+    let to = colors[0] ?? '#fbf8ff';
+    colors.slice(1).forEach((c, i) => { to = blend(to, c, 1 / (i + 2)); });
+    return mixWay === 'shake' ? { k: 'shake', color: to } : { k: 'mix', from: colors.length > 1 ? colors : [to, blend(to, '#ffffff', 0.5)], to, tool: 'spoon', gentle: true };
+  }, [layers, syrups, mixWay]);
+  const doneMixing = (q: number) => {
+    const way = mixWay;
     setMixed(way);
     if (way === 'shake' && kinds.has('soda')) {
       setFizz(true);
@@ -168,33 +165,11 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
       say('oops', D.fizz, 2000);
       scores.current.mix = 0.55;
     } else {
-      scores.current.mix = 1;
+      scores.current.mix = q;
       sfx('correct');
       say('cheer', L.yumori.deco, 1200);
     }
-    window.setTimeout(() => go('top'), reduce ? 300 : 900);
-  };
-  const mixMove = (e: React.PointerEvent) => {
-    if (stage !== 'mix' || mixed || !e.buttons) return;
-    const p = sceneXY(e, stageRef.current);
-    const g = gest.current;
-    if (!g) { gest.current = { a: Math.atan2(p.y - 140, p.x - 150), y: p.y, dir: 0, travel: 0 }; return; }
-    if (mixWay === 'stir') {
-      const a = Math.atan2(p.y - 140, p.x - 150);
-      let da = a - g.a;
-      if (da > Math.PI) da -= Math.PI * 2;
-      if (da < -Math.PI) da += Math.PI * 2;
-      g.a = a;
-      bump(Math.abs(da) / (Math.PI * 2 * 3), 'stir');
-    } else {
-      const dy = p.y - g.y;
-      g.y = p.y;
-      const dir = Math.sign(dy);
-      g.travel += Math.abs(dy);
-      setShakeA((s) => s + dy * 0.08);
-      if (dir && dir !== g.dir && g.travel > 14) { g.dir = dir; g.travel = 0; bump(1 / 10, 'shake'); }
-      else if (dir && !g.dir) g.dir = dir;
-    }
+    window.setTimeout(() => { go('top'); if (way === 'shake' && kinds.has('soda')) setNote(D.fizz); }, reduce ? 300 : 900);
   };
   useEffect(() => { if (stage === 'mix') say('stir', L.yumori.mix, 1500); }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -239,16 +214,14 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
   return (
     <div className="bench" role="dialog" aria-label={labels[stage]}>
       <BenchHead stages={STAGES} current={stage} labels={labels} chef={chef} />
-      {stage !== 'result' && (
+      {stage === 'mix' && <KitchenStage key={mixWay} step={mixStep} upgrades={store.cafe.upgrades} onDone={doneMixing} compact />}
+      {stage !== 'result' && stage !== 'mix' && (
         <div
           className={`bench-stage drink-stage stage-${stage}`}
           ref={stageRef}
-          onPointerDown={(e) => { if (stage === 'mix') { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); gest.current = null; } }}
-          onPointerMove={mixMove}
-          onPointerUp={() => { gest.current = null; }}
         >
           <motion.div className="drink-glass" animate={fizz && !reduce ? { y: [0, -3, 0] } : {}} transition={{ repeat: 2, duration: 0.25 }}>
-            <GlassView look={look} pourColor={pouring ? DRINK_BASES[baseSel] : null} shake={mixWay === 'shake' && stage === 'mix' ? shakeA : 0} />
+            <GlassView look={look} pourColor={pouring ? DRINK_BASES[baseSel] : null} shake={0} />
           </motion.div>
           <AnimatePresence>
             {drops.map((d) => (
@@ -338,15 +311,13 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
             <p className="cook-hint">{D.mix}</p>
             <div className="chip-row" role="radiogroup">
               {(['stir', 'shake'] as const).map((w) => (
-                <button key={w} role="radio" aria-checked={mixWay === w} disabled={!!mixed} className={`chip ${mixWay === w ? 'on' : ''}`} onClick={() => { setMixWay(w); setMixP(0); sfx('select'); }}>
+                <button key={w} role="radio" aria-checked={mixWay === w} disabled={!!mixed} className={`chip ${mixWay === w ? 'on' : ''}`} onClick={() => { setMixWay(w); sfx('select'); }}>
                   {w === 'stir' ? '🥄' : '🫨'} {D[w]}
                 </button>
               ))}
             </div>
-            <div className="cook-progress"><span style={{ width: `${(mixP / MIX_NEED) * 100}%` }} /></div>
             <div className="bench-row">
-              <button className="btn grow" disabled={!!mixed} onClick={() => { if (mixWay === 'shake') setShakeA((s) => s + 6); bump(1 / 8, mixWay); }}>{mixWay === 'stir' ? `🥄 ${D.stir}` : `🫨 ${D.shake}`}</button>
-              <button className="btn btn-ghost" disabled={!!mixed || mixP > 0} onClick={() => { setLayered(true); scores.current.mix = 0.9; sfx('select'); go('top'); }}>{D.layered}</button>
+              <button className="btn btn-ghost" disabled={!!mixed} onClick={() => { setLayered(true); scores.current.mix = 0.9; sfx('select'); go('top'); }}>{D.layered}</button>
             </div>
           </>
         )}

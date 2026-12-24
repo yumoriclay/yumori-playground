@@ -48,7 +48,7 @@ export default function CafeHome() {
   const { cafe, lvl } = store;
   const [open, setOpen] = useState(false);
   const [lab, setLab] = useState(false);
-  const [practice, setPractice] = useState<{ station: Station; recipe?: CafeRecipe } | null>(null);
+  const [practice, setPractice] = useState<{ station: Station | null; recipe?: CafeRecipe } | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [story, setStory] = useState<{ lines: StoryLine[]; title: string; id?: string } | null>(null);
   const [end, setEnd] = useState<DayEnd | null>(null);
