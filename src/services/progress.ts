@@ -116,7 +116,7 @@ export interface Progress {
   dress: { owned: string[]; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[]; shows?: number; showBest?: number; showWins?: number };
   cafe: { served: number; perfect: number; cafeStars: number; customers: string[]; recipes: string[]; bestShift: number; shifts: number; happy: number };
   room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; wishes?: number; acts?: string[]; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
-  stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[]; berries?: number; tallest?: number };
+  stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[]; berries?: number; tallest?: number; look?: Partial<Record<'cream' | 'sprinkle' | 'topper' | 'plate' | 'scene', string>>; decoOwned?: string[] };
   seek: { cleared: Record<string, number>; found: string[]; yumoriFound: number; bestTime: Record<string, number> };
   rhythm: { best: Record<string, RhythmBest>; cleared: string[]; fullCombos: number; parades: number };
   /** exclusive items from packaging codes and seasonal events */

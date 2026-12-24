@@ -15,6 +15,7 @@ import { ROOM_ITEMS } from '../games/room/roomData';
 import { PUZZLES } from '../games/puzzle/puzzles';
 import { SEEK_LOCATIONS } from '../games/seek/seekData';
 import { DESIGNS, CakePreview } from '../games/stack/designs';
+import { DECO, DecoThumb, decoKey, ownsDeco } from '../games/stack/deco';
 import { SONGS } from '../games/rhythm/songs';
 import { LOCATIONS } from '../data/world';
 import { PACKS, hasExtra } from '../data/specials';
@@ -188,6 +189,7 @@ function Treasures() {
     { id: 'hidden', cells: hidden.map((a) => ({ key: a, got: p.seek.found.includes(a), art: <ArtIcon id={a} size={40} />, label: '✓' })) },
     { id: 'special', cells: ['starRainbow', 'starMoon', 'starHeart'].map((k) => ({ key: k, got: (p.catcher.special[k] ?? 0) > 0, art: <ArtIcon id={k} size={44} />, label: `×${p.catcher.special[k] ?? 0}` })) },
     { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: d.special ? hasExtra(p, `cake:${d.id}`) : p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
+    { id: 'cakeDeco', cells: DECO.filter((d) => d.id !== 'none').map((d) => ({ key: decoKey(d), got: ownsDeco(p, d), art: <DecoThumb item={d} design={p.stack.design} size={44} />, label: t.stack.deco[d.slot][d.id] })) },
     { id: 'instruments', cells: SONGS.map((s) => ({ key: s.id, got: p.rhythm.cleared.includes(s.id), art: <ArtIcon id={s.instrument} size={44} />, label: t.rhythm.instruments[s.instrument] })) },
     { id: 'keepsakes', cells: LOCATIONS.map((l) => ({ key: l.id, got: !!p.locations[l.id], art: <ArtIcon id={l.keepsake} size={44} />, label: t.world2.places[l.id].name })) },
   ];

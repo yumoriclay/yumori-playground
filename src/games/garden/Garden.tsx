@@ -1,3 +1,4 @@
+import { saveSvgPhoto } from '../../services/photo';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
@@ -105,48 +106,8 @@ function GardenList({ onNew, onEdit, onView }: { onNew: () => void; onEdit: (g: 
 /* ------------------------------------------------------------------ */
 async function exportPng(svg: SVGSVGElement, name: string) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute('width', String(GW * 3));
-  clone.setAttribute('height', String(GH * 3));
   clone.querySelectorAll('.sel-ring').forEach((n) => n.remove());
-  const xml = new XMLSerializer().serializeToString(clone);
-  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
-  try {
-    const img = new Image();
-    await new Promise<void>((res, rej) => {
-      img.onload = () => res();
-      img.onerror = () => rej(new Error('img'));
-      img.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = GW * 3;
-    canvas.height = GH * 3 + 120;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#fff8ef';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, GW * 3, GH * 3);
-    ctx.fillStyle = '#6b4a5a';
-    ctx.font = '600 44px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(name, canvas.width / 2, GH * 3 + 58);
-    ctx.font = '500 26px Fredoka, sans-serif';
-    ctx.fillStyle = '#a88fe0';
-    ctx.fillText("Yumori's Little World · YUMORI CLAY", canvas.width / 2, GH * 3 + 98);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
-    if (!blob) return;
-    const file = new File([blob], `${name.replace(/[^\w\- ]+/g, '').trim() || 'yumori-garden'}.png`, { type: 'image/png' });
-    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-    if (nav.canShare?.({ files: [file] }) && /android|iphone|ipad/i.test(navigator.userAgent)) {
-      await navigator.share({ files: [file], title: name }).catch(() => undefined);
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = file.name;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  await saveSvgPhoto(clone, { w: GW, h: GH, name, fallback: 'yumori-garden' });
 }
 
 const FRIEND_TYPES = new Set(CATEGORIES.find((c) => c.id === 'friends')!.items);

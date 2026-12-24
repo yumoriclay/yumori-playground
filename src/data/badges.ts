@@ -70,6 +70,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'gardenWisher', art: 'treeSakura', color: '#ffe0ec', check: (p) => (p.garden.wishes ?? 0) >= 3, progress: (p) => pr(p.garden.wishes ?? 0, 3) },
   { id: 'greenThumb', art: 'pond', color: '#d8f5e7', check: (p) => (p.garden.watered ?? 0) >= 5, progress: (p) => pr(p.garden.watered ?? 0, 5) },
   { id: 'cloudBaker', art: 'cloud', color: '#d6ecff', check: (p) => (p.stack.tallest ?? p.stack.best) >= 25, progress: (p) => pr(p.stack.tallest ?? p.stack.best, 25) },
+  { id: 'cakeArtist', art: 'palette', color: '#ffe8d2', check: (p) => (p.stack.decoOwned ?? []).length >= 5, progress: (p) => pr((p.stack.decoOwned ?? []).length, 5) },
   { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
   { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },
   { id: 'homebody', art: 'bed', color: '#e7dcff', check: (p) => (p.room.acts ?? []).length >= 10, progress: (p) => pr((p.room.acts ?? []).length, 10) },

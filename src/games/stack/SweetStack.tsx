@@ -6,17 +6,15 @@ import GameHeader from '../../components/GameHeader';
 import WinScreen from '../../components/WinScreen';
 import Yumori from '../../components/Yumori';
 import { IconLock } from '../../components/Icons';
+import '../catcher/catcher.css'; // shared item grid (.sc-baskets, .sc-best)
 import './stack.css';
-import { DESIGNS, CakePreview } from './designs';
-import { hasExtra } from '../../data/specials';
-import { openSpecial, SpecialTag } from '../../components/SpecialLock';
+import CakeStudio from './CakeStudio';
+import { LH, LayerSkin, MittIcon, PlateArt, SceneArt, SHOW_LAYERS, TopperArt, TowerArt, fullLook } from './deco';
+import { saveSvgPhoto } from '../../services/photo';
+import { DESIGNS } from './designs';
 import Celebration from '../../components/Celebration';
 import { ArtIcon } from '../../assets/art/art';
 import { todayKey } from '../../services/progress';
-export { DESIGNS, CakePreview };
-
-
-
 export const CHALLENGES = [
   { id: 'tiny', goal: 10, width: 0.36, speed: 1, needBest: 8 },
   { id: 'speedy', goal: 12, width: 0.6, speed: 1.6, needBest: 0 },
@@ -40,7 +38,12 @@ const MAX_BERRIES = 3;
 type ChallengeId = (typeof CHALLENGES)[number]['id'];
 type Mode = 'classic' | ChallengeId;
 
-const LH = 26; // layer height (px)
+/** items that help in Classic: they ride on a layer, landing it catches them */
+const HELPERS = ['cream', 'clock', 'glove'] as const;
+type Helper = (typeof HELPERS)[number];
+const NO_HELPERS: Record<Helper, boolean> = { cream: false, clock: false, glove: false };
+const CLOCK_SECS = 6;
+const HelperIcon = ({ id, size }: { id: Helper; size: number }) => (id === 'glove' ? <MittIcon size={size} /> : <ArtIcon id={id} size={size} />);
 
 interface Layer {
   x: number; // left (px)
@@ -58,7 +61,15 @@ interface Chunk {
 }
 
 function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (again?: boolean) => void }) {
-  const { t, sfx, voice, update, awardStars, track, progress, claimReward } = useApp();
+  const { t, sfx, voice, update, awardStars, track, progress, claimReward, pushToast } = useApp();
+  const look = fullLook(progress.stack.look);
+  const photoRef = useRef<SVGSVGElement>(null);
+  const [finale, setFinale] = useState(false);
+  const [rider, setRider] = useState<Helper | null>(null);
+  const [held, setHeld] = useState(NO_HELPERS);
+  const [slow, setSlow] = useState(0);
+  const helperAt = useRef(4 + Math.floor(Math.random() * 3));
+  const slowUntil = useRef(0);
   const fieldRef = useRef<HTMLDivElement>(null);
   const moverRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
@@ -103,7 +114,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       if (m.running) {
         // windy: gusts push the layer faster and slower
         const gust = mode === 'windy' ? 0.45 + 0.95 * (0.5 + 0.5 * Math.sin(now / 330)) : 1;
-        m.x += m.dir * m.speed * gust * dt;
+        // slow clock: half speed for a few seconds
+        const calm = now < slowUntil.current ? 0.5 : 1;
+        m.x += m.dir * m.speed * gust * calm * dt;
         if (m.x + m.w > W) {
           m.x = W - m.w;
           m.dir = -1;
@@ -125,6 +138,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       if (m.ended) return;
       m.ended = true;
       m.running = false;
+      slowUntil.current = 0;
+      setSlow(0);
+      setFinale(true);
       const prevBest = progress.stack.best;
       const best = mode === 'classic' && height > prevBest;
       let earned = Math.floor(height / 5) + (m.bestStreak >= 3 ? 1 : 0) + (best && prevBest > 0 ? 1 : 0) + (height > 0 ? 1 : 0);
@@ -171,12 +187,25 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     const overlap = right - left;
     const k = layers.length;
     const yFromBottom = k * LH;
+    if (overlap <= 4 && held.glove) {
+      // the oven glove catches the layer: try again from the edge
+      setHeld((h) => ({ ...h, glove: false }));
+      m.streak = 0;
+      setStreak(0);
+      m.dir = x < top.x ? 1 : -1;
+      m.x = m.dir === 1 ? 0 : W - m.w;
+      sfx('boing');
+      voice('happy');
+      setFlash({ k, text: t.stack.helperUsed.glove });
+      return;
+    }
     if (overlap <= 4) {
       // missed: the layer tumbles down
       m.running = false;
       setChunks((c) => [...c, { id: ++chunkId.current, x, y: yFromBottom, w, k, dir: x < top.x ? -1 : 1 }]);
       setFalling(true);
       setBerryOn(false);
+      setRider(null);
       sfx('collapse');
       voice('surprise');
       end(layers.length - 1, false);
@@ -219,6 +248,13 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       window.setTimeout(() => sfx('bonus'), 90);
       setFlash({ k, text: t.stack.berry });
     }
+    // a helper was riding on this layer
+    if (rider) {
+      setHeld((h) => ({ ...h, [rider]: true }));
+      setRider(null);
+      window.setTimeout(() => sfx('bonus'), 90);
+      setFlash({ k, text: t.stack.helperGot[rider] });
+    }
     const height0 = k;
     if (height0 % 10 === 0) {
       setParty((x) => x + 1);
@@ -246,6 +282,12 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     if (berries.current.got + (berryOn ? 1 : 0) < MAX_BERRIES && k + 1 >= berries.current.next) {
       berries.current.next = k + 1 + 6 + Math.floor(Math.random() * 4);
       setBerryOn(true);
+    } else if (mode === 'classic' && k + 1 >= helperAt.current) {
+      const free = HELPERS.filter((h) => !held[h] && h !== rider);
+      if (free.length) {
+        helperAt.current = k + 1 + 5 + Math.floor(Math.random() * 4);
+        setRider(free[Math.floor(Math.random() * free.length)]);
+      }
     }
     if (nw < 6) {
       m.running = false;
@@ -253,11 +295,49 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       sfx('collapse');
       end(height, false);
     }
-  }, [W, ch, end, layers, sfx, t, voice, berryOn]);
+  }, [W, ch, end, layers, sfx, t, voice, berryOn, rider, held, mode]);
+
+  const applyHelper = (id: Helper) => {
+    const m = mv.current;
+    if (!held[id] || !m.running || m.ended || id === 'glove') return;
+    const k = layers.length - 1;
+    if (id === 'cream') {
+      const top = layers[k];
+      const base = W * (ch?.width ?? 0.6);
+      if (top.w >= base - 1) {
+        sfx('select');
+        setFlash({ k, text: t.stack.creamFull });
+        return;
+      }
+      const w = Math.min(base, top.w + W * 0.14);
+      const x = Math.max(0, Math.min(W - w, top.x - (w - top.w) / 2));
+      setLayers([...layers.slice(0, k), { ...top, x, w }]);
+      m.w = w;
+      m.x = Math.min(m.x, W - w);
+      sfx('bubble');
+    } else {
+      slowUntil.current = performance.now() + CLOCK_SECS * 1000;
+      setSlow((n) => n + 1);
+      sfx('twinkle');
+    }
+    setHeld((h) => ({ ...h, [id]: false }));
+    setFlash({ k, text: t.stack.helperUsed[id] });
+  };
+  const helperRef = useRef(applyHelper);
+  helperRef.current = applyHelper;
+
+  useEffect(() => {
+    if (!slow) return;
+    const id = window.setTimeout(() => setSlow(0), CLOCK_SECS * 1000);
+    return () => window.clearTimeout(id);
+  }, [slow]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'Enter') {
+      if (mv.current.ended) return;
+      if (e.key === '1') return helperRef.current('cream');
+      if (e.key === '2') return helperRef.current('clock');
+      if ((e.key === ' ' || e.key === 'Enter') && !(e.target as HTMLElement)?.closest?.('button')) {
         e.preventDefault();
         drop();
       }
@@ -268,7 +348,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
 
   useEffect(() => {
     if (!flash) return;
-    const id = window.setTimeout(() => setFlash(null), 700);
+    const id = window.setTimeout(() => setFlash(null), 1000);
     return () => window.clearTimeout(id);
   }, [flash]);
 
@@ -280,6 +360,18 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const wobbly = topW > 0 && topW < W * 0.12;
   const zone = zoneFor(height);
   const goal = mode === 'classic' ? dailyGoal() : 0;
+  const savePhoto = async () => {
+    sfx('tap');
+    const svg = photoRef.current?.cloneNode(true) as SVGSVGElement | undefined;
+    if (!svg) return;
+    try {
+      await saveSvgPhoto(svg, { w: 360, h: 480, name: t.stack.photoTitle(height), fallback: 'yumori-tower' });
+    } catch {
+      pushToast({ kind: 'info', text: t.stack.photoFail, art: 'cake' });
+    }
+  };
+  const skin = (l: { w: number; k: number }) => <LayerSkin w={l.w} k={l.k} cream={look.cream} stripe={d.cream} sprinkles={look.sprinkle} />;
+  const topLayer = layers[layers.length - 1];
   const dailyDone = !!progress.claimed?.[`stackDaily:${todayKey()}`];
 
   return (
@@ -289,7 +381,8 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
         <span className="stat"><small>{ch ? t.stack.goal : t.explore.best}</small><b>{ch ? (ch.id === 'perfect5' ? `${streak}/${ch.goal}` : `${height}/${ch.goal}`) : Math.max(progress.stack.best, height)}</b></span>
       </GameHeader>
       {party > 0 && <Celebration key={party} count={22} />}
-      <div className={`stk-field zone-${zone}`} ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
+      <div className="stk-wrap">
+      <div className={`stk-field zone-${zone} scene-${look.scene} ${slow ? 'slowed' : ''}`} ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
         <div className="stk-sky" aria-hidden="true">
           {ZONES.map((z) => <div key={z.id} className={`stk-sky-layer sky-${z.id} ${zone === z.id ? 'on' : ''}`} />)}
           <div className={`stk-sky-deco ${zone}`}>
@@ -304,17 +397,33 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           </div>
         )}
         <div className="stk-world" style={{ transform: `translateY(${camera}px)` }}>
+          {look.scene !== 'kitchen' && W > 0 && (
+            <svg className="stk-scene" viewBox="0 0 360 480" width={W} height={(W * 480) / 360} aria-hidden="true"><SceneArt id={look.scene} /></svg>
+          )}
           <div className={`stk-tower ${wobbly || falling ? 'wobble' : ''}`}>
-            <div className="stk-plate" style={{ left: W * 0.12, width: W * 0.76, bottom: baseY - 14 }} />
+            {W > 0 && <svg className="stk-plate-art" style={{ left: W * 0.12, bottom: baseY - 18 }} width={W * 0.76} height={24} viewBox={`0 0 ${W * 0.76} 24`} aria-hidden="true"><PlateArt id={look.plate} w={W * 0.76} /></svg>}
             {layers.map((l, i) => (
-              <div key={i} className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH, background: color(i), ['--cream' as string]: d.cream }}>
-                {i === layers.length - 1 && i > 0 && <span className="stk-cherry" style={{ background: d.top }} />}
+              <div key={i} className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH, background: color(i) }}>
+                {skin(l)}
+                {i === layers.length - 1 && i > 0 && !finale && <span className="stk-cherry" style={{ background: d.top }} />}
               </div>
             ))}
             {mv.current.running && !over && W > 0 && (
-              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH, background: color(layers.length), ['--cream' as string]: d.cream }}>
+              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH, background: color(layers.length) }}>
+                {skin({ w: mv.current.w, k: layers.length })}
+                {rider && <span className="stk-berry stk-rider"><HelperIcon id={rider} size={30} /></span>}
                 {berryOn && <span className="stk-berry"><ArtIcon id="strawberry" size={26} /></span>}
               </div>
+            )}
+            {finale && topLayer && layers.length > 1 && (
+              <motion.svg
+                className="stk-topper" viewBox="-32 -56 64 60" width={64} height={60}
+                style={{ left: topLayer.x + topLayer.w / 2 - 32, bottom: baseY + layers.length * LH - 5 }}
+                initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 13, delay: 0.25 }}
+                aria-hidden="true"
+              >
+                <TopperArt id={look.topper} color={d.top} />
+              </motion.svg>
             )}
           </div>
           <AnimatePresence>
@@ -322,11 +431,13 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
               <motion.div
                 key={c.id}
                 className="stk-layer chunk"
-                style={{ left: c.x, width: c.w, bottom: baseY + c.y, background: color(c.k), ['--cream' as string]: d.cream }}
+                style={{ left: c.x, width: c.w, bottom: baseY + c.y, background: color(c.k) }}
                 initial={{ y: 0, rotate: 0, opacity: 1 }}
                 animate={{ y: 420, rotate: c.dir * 50, x: c.dir * 40, opacity: 0 }}
                 transition={{ duration: 1.1, ease: 'easeIn' }}
-              />
+              >
+                {skin(c)}
+              </motion.div>
             ))}
           </AnimatePresence>
           {flash && (
@@ -338,12 +449,37 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
         <div className="stk-yumori"><Yumori expression={falling ? 'surprised' : streak >= 2 ? 'excited' : wobbly ? 'sour' : 'happy'} size={74} alive={false} /></div>
         {height === 0 && !over && <div className="stk-tap">{t.stack.tapHint}</div>}
       </div>
+        {mode === 'classic' && !finale && (
+          <div className="stk-helpers">
+            {HELPERS.filter((h) => held[h]).map((h) => (
+              <motion.button
+                key={h} className={`stk-helper ${h === 'glove' ? 'passive' : ''}`} initial={{ scale: 0 }} animate={{ scale: 1 }}
+                onClick={() => (h === 'glove' ? setFlash({ k: layers.length - 1, text: t.stack.helperGot.glove }) : applyHelper(h))}
+                aria-label={t.stack.helpers[h]}
+              >
+                <HelperIcon id={h} size={34} />
+                <small>{t.stack.helpers[h]}</small>
+              </motion.button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <WinScreen
         open={!!over}
         title={over?.cleared ? t.stack.challengeDone : over?.best ? t.catcher.newRecord : t.stack.toppled}
         body={over ? t.stack.result(over.height, over.bestStreak) : ''}
-        extra={extras.length ? <ul className="stk-extras">{extras.map((x) => <li key={x}>{x}</li>)}</ul> : undefined}
+        extra={over ? (
+          <>
+            {extras.length > 0 && <ul className="stk-extras">{extras.map((x) => <li key={x}>{x}</li>)}</ul>}
+            {over.height > 0 && (
+              <div className="stk-photo">
+                <TowerArt svgRef={photoRef} layers={layers} fieldW={W} design={design} look={look} zone={zone} />
+                <button className="btn btn-soft btn-small" onClick={savePhoto}>📷 {t.stack.savePhoto}</button>
+              </div>
+            )}
+          </>
+        ) : undefined}
         earned={over?.earned}
         expression={over?.cleared || over?.best ? 'sparkle' : 'giggle'}
         primary={{ label: t.common.playAgain, onClick: () => onExit(true) }}
@@ -355,7 +491,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
 
 
 export default function SweetStack() {
-  const { t, progress, update, sfx, markPlayed } = useApp();
+  const { t, progress, sfx, markPlayed } = useApp();
   const [mode, setMode] = useState<Mode | null>(null);
   const [round, setRound] = useState(0);
   const s = progress.stack;
@@ -390,7 +526,7 @@ export default function SweetStack() {
       <div className="stk-menu">
         <motion.div className="stk-hero" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           <Yumori expression="yum" size={96} />
-          <CakePreview design={s.design} size={110} />
+          <TowerArt className="stk-hero-cake" layers={SHOW_LAYERS} fieldW={300} design={s.design} look={s.look} crop={270} />
         </motion.div>
         <div className="sc-best card">
           <span>{t.explore.best}: <b>{s.best}</b></span>
@@ -405,6 +541,8 @@ export default function SweetStack() {
           {!progress.claimed?.[`stackDaily:${todayKey()}`] && <em>+2 ★</em>}
         </div>
         <button className="btn btn-primary btn-big" onClick={() => start('classic')}>{t.stack.classic} ▸</button>
+        <p className="muted-text center stk-helphint">{t.stack.helpersHint}</p>
+        <CakeStudio />
         <h2 className="section-title">{t.stack.challenges}</h2>
         <div className="stk-challenges">
           {CHALLENGES.map((c, i) => {
@@ -415,31 +553,6 @@ export default function SweetStack() {
                 <strong>{t.stack.ch[c.id].name}</strong>
                 <small>{open ? t.stack.ch[c.id].desc : <><IconLock size={12} /> {i === 0 ? t.stack.needBest(c.needBest) : t.stack.needPrev}</>}</small>
                 {done && <span className="pz-done">✓</span>}
-              </button>
-            );
-          })}
-        </div>
-        <h2 className="section-title">{t.stack.designs}</h2>
-        <div className="sc-baskets">
-          {DESIGNS.map((dd) => {
-            const open = dd.special ? hasExtra(progress, `cake:${dd.id}`) : s.best >= dd.need;
-            return (
-              <button
-                key={dd.id}
-                className={`sc-basket ${s.design === dd.id ? 'on' : ''} ${open ? '' : 'locked'}`}
-                onClick={() => {
-                  if (!open) {
-                    if (dd.special) return openSpecial({ pack: dd.special, label: t.stack.designNames[dd.id], art: <CakePreview design={dd.id} size={110} /> });
-                    return sfx('wrong');
-                  }
-                  sfx('equip');
-                  update((p) => ({ ...p, stack: { ...p.stack, design: dd.id } }));
-                }}
-                aria-pressed={s.design === dd.id}
-                aria-label={`${t.stack.designNames[dd.id]}${open ? '' : dd.special ? ` — ${t.special.exclusive}` : ` — ${t.stack.needBest(dd.need)}`}`}
-              >
-                <CakePreview design={dd.id} size={58} />
-                <small>{open ? t.stack.designNames[dd.id] : dd.special ? <SpecialTag pack={dd.special} /> : <><IconLock size={12} /> {dd.need}</>}</small>
               </button>
             );
           })}

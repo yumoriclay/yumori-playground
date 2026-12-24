@@ -1,6 +1,6 @@
 .stack-game { display: flex; flex-direction: column; min-height: 100dvh; }
 .stk-field {
-  position: relative; flex: 1; min-height: 440px; max-height: calc(100dvh - 120px); margin: 6px 12px 16px; border-radius: 26px; overflow: hidden;
+  position: relative; flex: 1; min-height: 440px; margin: 6px 12px 16px; border-radius: 26px; overflow: hidden;
   background: linear-gradient(180deg, #ffe0ec 0%, #fff0d6 60%, #d8f5e7 100%); box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.6);
   touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer;
 }
@@ -8,16 +8,16 @@
 .stk-tower { position: absolute; inset: 0; transform-origin: 50% 100%; }
 .stk-tower.wobble { animation: stk-wobble 1.2s ease-in-out infinite; }
 @keyframes stk-wobble { 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
-.stk-plate { position: absolute; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #6b4a5a; }
+.stk-plate-art { position: absolute; overflow: visible; }
 .stk-layer {
   position: absolute; height: 26px; border: 2.5px solid #6b4a5a; border-radius: 8px; box-sizing: border-box;
   box-shadow: inset 0 -4px 0 rgba(107, 74, 90, 0.1);
 }
-.stk-layer::before { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; height: 6px; border-radius: 6px; background: var(--cream, #fff); }
+.stk-skin { position: absolute; left: -2.5px; top: -2.5px; display: block; pointer-events: none; }
 .stk-layer.base { border-radius: 10px; }
 .stk-layer.moving { will-change: transform; }
 .stk-cherry { position: absolute; left: 50%; top: -15px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2.5px solid #6b4a5a; }
-.stk-flash { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--display); font-size: 1.3rem; color: #ff6f9b; text-shadow: 0 2px 0 #fff; white-space: nowrap; pointer-events: none; }
+.stk-flash { position: absolute; left: 12px; right: 12px; text-align: center; line-height: 1.15; font-family: var(--display); font-size: 1.3rem; color: #ff6f9b; text-shadow: 0 2px 0 #fff; pointer-events: none; }
 .stk-yumori { position: absolute; right: 8px; bottom: 6px; pointer-events: none; }
 .stk-tap { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-family: var(--display); font-size: 1.2rem; color: #a274d8; animation: bob 2s ease-in-out infinite; pointer-events: none; }
 .stk-menu { padding: 4px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
@@ -59,3 +59,42 @@
 .stk-daily-icon { font-size: 1.5rem; }
 .stk-daily.done { opacity: 0.8; }
 .stk-flash { z-index: 3; }
+
+/* ---- cake studio, places, helpers, photo ---- */
+.stk-wrap { position: relative; flex: 1; display: flex; flex-direction: column; max-height: calc(100dvh - 98px); }
+.stk-scene { position: absolute; left: 0; bottom: 0; display: block; }
+.stk-topper { position: absolute; overflow: visible; z-index: 2; }
+.scene-bakery .sky-kitchen { background: linear-gradient(180deg, #ffe9d6 0%, #fff3e2 60%, #ffe0ec 100%); }
+.scene-picnic .sky-kitchen { background: linear-gradient(180deg, #c4e8ff 0%, #eaf7ff 60%, #eafbe0 100%); }
+.scene-night .sky-kitchen { background: linear-gradient(180deg, #4a4287 0%, #6f63b0 55%, #a996de 100%); }
+.scene-night .sky-clouds { background: linear-gradient(180deg, #3d3778 0%, #5b4f9a 60%, #8d7fcb 100%); }
+.scene-night .sky-sunset { background: linear-gradient(180deg, #5b3f8c 0%, #a86aa8 55%, #f0a9b8 100%); }
+.scene-night .stk-flash { color: #ffe27a; text-shadow: 0 2px 0 #4a4287; }
+.scene-night .stk-tap { color: #fff; }
+.stk-field::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 5px #b9a3f5, inset 0 0 60px rgba(150, 120, 240, 0.5); transition: opacity 0.4s; }
+.stk-field.slowed::after { opacity: 1; }
+.stk-rider { top: -28px; margin-left: -15px; filter: drop-shadow(0 0 6px #b9a3f5) drop-shadow(0 0 2px #fff); }
+.stk-helpers { position: absolute; left: 22px; bottom: 26px; z-index: 5; display: flex; gap: 8px; pointer-events: none; }
+.stk-helper { pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 68px; min-height: 64px; padding: 5px 3px; border-radius: 20px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 3px #d9c9ff, var(--shadow-sm); touch-action: manipulation; }
+.stk-helper small { font-size: 0.64rem; font-weight: 800; line-height: 1.1; color: var(--ink-soft); }
+.stk-helper.passive { box-shadow: 0 0 0 3px #ffd6e4, var(--shadow-sm); }
+.stk-helphint { margin: -4px 0 0; }
+.stk-hero-cake { width: 150px; border-radius: 22px; box-shadow: var(--shadow-sm); }
+.stk-studio { display: flex; flex-direction: column; gap: 10px; padding: 14px; min-width: 0; }
+.stk-studio-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.stk-studio-head .section-title { margin: 0; }
+.stk-studio-head small { color: var(--ink-soft); font-weight: 700; }
+.stk-balance { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: #fff6d6; font-weight: 800; }
+.stk-studio-view { position: relative; }
+.stk-studio-view svg { display: block; width: 100%; border-radius: 20px; }
+.stk-studio-view .btn { position: absolute; right: 10px; top: 10px; min-height: 44px; }
+.stk-studio .chip { padding: 7px 14px; }
+.stk-studio .sc-baskets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stk-item small { text-align: center; line-height: 1.15; }
+.stk-item-art { display: grid; place-items: center; height: 62px; width: 100%; }
+.stk-item-lock { display: inline-flex; align-items: center; gap: 3px; font-size: 0.76rem; font-weight: 800; color: #a07400; }
+.stk-scene-thumb { display: block; height: 62px; width: auto; border-radius: 12px; }
+.stk-buy-art { width: 220px; border-radius: 20px; }
+.stk-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.stk-photo svg { width: 150px; border-radius: 16px; border: 4px solid #fff; box-shadow: var(--shadow-sm); rotate: -2deg; }
+.buy-sheet .btn-primary { white-space: nowrap; }
