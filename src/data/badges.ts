@@ -21,6 +21,9 @@ export const BADGE_STARS = 2;
 const pr = (cur: number, goal: number): [number, number] => [Math.min(cur, goal), goal];
 const GAME_IDS = ['memory', 'stars', 'feed', 'garden', 'puzzle', 'catcher', 'dress', 'cafe', 'room', 'stack', 'seek', 'rhythm'];
 
+/** dyed pieces in a saved outfit */
+const tintsIn = (items: Record<string, string | null>) => Object.entries(items).filter(([k, v]) => v && k.startsWith('tint:')).length;
+
 export const BADGES: BadgeDef[] = [
   // --- original 13 (ids and conditions unchanged) ---
   { id: 'firstStar', art: 'sparkle', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 1 },
@@ -44,7 +47,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'puzzleMaster', art: 'puzzlePiece', color: '#ffe3d6', check: (p) => p.puzzle.hardDone >= 1 },
   { id: 'starCatcher', art: 'basket', color: '#e7dcff', check: (p) => p.catcher.best >= 100, progress: (p) => pr(p.catcher.best, 100) },
   { id: 'littleChef', art: 'chefHat', color: '#fff0d6', check: (p) => p.cafe.served >= 20, progress: (p) => pr(p.cafe.served, 20) },
-  { id: 'fashionStar', art: 'ribbon', color: '#ffd6e4', check: (p) => p.dress.saved.some((o) => Object.values(o.items).filter(Boolean).length >= 3) },
+  { id: 'fashionStar', art: 'ribbon', color: '#ffd6e4', check: (p) => p.dress.saved.some((o) => Object.entries(o.items).filter(([k, v]) => v && !k.startsWith('tint:')).length >= 3) },
   { id: 'roomDesigner', art: 'sofa', color: '#ffe8dc', check: (p) => p.room.maxItems >= 12, progress: (p) => pr(p.room.maxItems, 12) },
   { id: 'creativeSoul', art: 'palette', color: '#e7dcff', check: (p) => p.garden.saves + p.room.saves + p.dress.saved.length >= 5, progress: (p) => pr(p.garden.saves + p.room.saves + p.dress.saved.length, 5) },
   { id: 'perfectTiming', art: 'cake', color: '#ffe0ec', check: (p) => p.stack.bestStreak >= 5, progress: (p) => pr(p.stack.bestStreak, 5) },
@@ -70,6 +73,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'gardenWisher', art: 'treeSakura', color: '#ffe0ec', check: (p) => (p.garden.wishes ?? 0) >= 3, progress: (p) => pr(p.garden.wishes ?? 0, 3) },
   { id: 'greenThumb', art: 'pond', color: '#d8f5e7', check: (p) => (p.garden.watered ?? 0) >= 5, progress: (p) => pr(p.garden.watered ?? 0, 5) },
   { id: 'cloudBaker', art: 'cloud', color: '#d6ecff', check: (p) => (p.stack.tallest ?? p.stack.best) >= 25, progress: (p) => pr(p.stack.tallest ?? p.stack.best, 25) },
+  { id: 'colorStylist', art: 'palette', color: '#e4d9ff', check: (p) => p.dress.saved.some((o) => tintsIn(o.items) >= 3), progress: (p) => pr(Math.max(0, ...p.dress.saved.map((o) => tintsIn(o.items))), 3) },
   { id: 'cakeArtist', art: 'palette', color: '#ffe8d2', check: (p) => (p.stack.decoOwned ?? []).length >= 5, progress: (p) => pr((p.stack.decoOwned ?? []).length, 5) },
   { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
   { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },

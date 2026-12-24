@@ -10,6 +10,7 @@ import { IconLock, IconStar, IconTrash, IconRefresh, IconHeart } from '../../com
 import { ArtIcon } from '../../assets/art/art';
 import { DRESS_ITEMS, OutfitLayers, SLOTS, type DressItem, type Slot } from './outfit';
 import { ownsItem } from './shop';
+import { canDye, dyedPieces, DYES, DyePot, ownColor, ownsDye, tintKey, type Dye } from './dye';
 import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { uid, type Outfit } from '../../services/progress';
 import FashionShow, { SHOW_GOAL, themeForDay } from './fashionShow';
@@ -40,6 +41,7 @@ export default function DressUp() {
   const { t, progress, update, sfx, voice, spendStars, balance, track, markPlayed, pushToast } = useApp();
   const [slot, setSlot] = useState<Slot | 'saved' | 'bg'>('hat');
   const [buy, setBuy] = useState<DressItem | { id: string; cost: number; bg: true } | null>(null);
+  const [buyDye, setBuyDye] = useState<Dye | null>(null);
   const [locked, setLocked] = useState<DressItem | null>(null);
   const [del, setDel] = useState<Outfit | null>(null);
   const [pose, setPose] = useState<Expression>('happy');
@@ -55,6 +57,56 @@ export default function DressUp() {
 
   const setCur = (next: Record<string, string | null>) => update((p) => ({ ...p, dress: { ...p.dress, current: next } }));
 
+  const tints = progress.dress.tints ?? {};
+  // the piece being coloured: whatever Yumori wears in the open tab
+  const dyeSlot = slot !== 'saved' && slot !== 'bg' && canDye(cur[slot]) ? slot : null;
+
+  /** dye one slot, or every worn piece, and remember the colour for each piece */
+  const paint = (slots: Slot[], dye: string | null) =>
+    update((p) => {
+      const current = { ...p.dress.current };
+      const nextTints = { ...p.dress.tints };
+      slots.forEach((s) => {
+        const id = current[s];
+        if (!id || !canDye(id)) return;
+        current[tintKey(s)] = dye;
+        if (dye) nextTints[id] = dye;
+        else delete nextTints[id];
+      });
+      return { ...p, dress: { ...p.dress, current, tints: nextTints } };
+    });
+
+  const pickDye = (d: Dye | null) => {
+    if (!dyeSlot) return;
+    if (d && !ownsDye(progress, d)) {
+      if (d.special) openSpecial({ pack: d.special, label: t.dress.dyes[d.id], art: <DyePot dye={d} size={110} /> });
+      else {
+        sfx('select');
+        setBuyDye(d);
+      }
+      return;
+    }
+    if ((cur[tintKey(dyeSlot)] ?? null) === (d?.id ?? null)) return;
+    sfx('pop');
+    paint([dyeSlot], d?.id ?? null);
+  };
+
+  const confirmDye = () => {
+    if (!buyDye || !dyeSlot) return;
+    if (!spendStars(buyDye.cost)) {
+      sfx('wrong');
+      setBuyDye(null);
+      return;
+    }
+    const id = buyDye.id;
+    update((p) => ({ ...p, dress: { ...p.dress, owned: p.dress.owned.includes(`dye:${id}`) ? p.dress.owned : [...p.dress.owned, `dye:${id}`] } }));
+    paint([dyeSlot], id);
+    sfx('unlock');
+    voice('excited');
+    setParty((x) => x + 1);
+    setBuyDye(null);
+  };
+
   const wear = (item: DressItem) => {
     if (!ownsItem(progress, item)) {
       if (item.special) {
@@ -69,7 +121,7 @@ export default function DressUp() {
       return;
     }
     const on = cur[item.slot] === item.id;
-    setCur({ ...cur, [item.slot]: on ? null : item.id });
+    setCur({ ...cur, [item.slot]: on ? null : item.id, [tintKey(item.slot)]: on ? null : tints[item.id] ?? null });
     if (on) sfx('remove');
     else {
       sfx(item.slot === 'body' || item.slot === 'neck' || item.slot === 'back' ? 'rustle' : 'equip');
@@ -94,7 +146,7 @@ export default function DressUp() {
       update((p) => ({ ...p, dress: { ...p.dress, owned: [...p.dress.owned, `bg:${buy.id}`], current: { ...p.dress.current, bg: buy.id } } }));
     } else {
       const item = buy;
-      update((p) => ({ ...p, dress: { ...p.dress, owned: [...p.dress.owned, item.id], current: { ...p.dress.current, [item.slot]: item.id }, tried: p.dress.tried.includes(item.id) ? p.dress.tried : [...p.dress.tried, item.id] } }));
+      update((p) => ({ ...p, dress: { ...p.dress, owned: [...p.dress.owned, item.id], current: { ...p.dress.current, [item.slot]: item.id, [tintKey(item.slot)]: null }, tried: p.dress.tried.includes(item.id) ? p.dress.tried : [...p.dress.tried, item.id] } }));
       track('dress');
     }
     setParty((x) => x + 1);
@@ -153,9 +205,11 @@ export default function DressUp() {
             className="icon-btn"
             onClick={() => {
               const next: Record<string, string | null> = { bg: cur.bg ?? null };
+              const dyes = DYES.filter((d) => ownsDye(progress, d));
               SLOTS.forEach((s) => {
                 const owned = DRESS_ITEMS.filter((i) => i.slot === s && ownsItem(progress, i));
                 next[s] = owned.length && Math.random() < 0.7 ? owned[Math.floor(Math.random() * owned.length)].id : null;
+                next[tintKey(s)] = canDye(next[s]) && Math.random() < 0.6 ? dyes[Math.floor(Math.random() * dyes.length)].id : null;
               });
               setCur(next);
               sfx('rustle');
@@ -209,6 +263,33 @@ export default function DressUp() {
         </button>
       </div>
 
+      {dyeSlot && (
+        <section className="dye-panel" aria-label={t.dress.dye}>
+          <div className="dye-head">
+            <b>{t.dress.dye}: {cur[tintKey(dyeSlot)] ? t.dress.dyes[cur[tintKey(dyeSlot)]!] : t.dress.dyeOriginal}</b>
+            {cur[tintKey(dyeSlot)] && worn > 1 && (
+              <button className="dye-all" onClick={() => { sfx('sparkle'); paint(SLOTS, cur[tintKey(dyeSlot)]!); setPose('sparkle'); }}>✨ {t.dress.dyeAll}</button>
+            )}
+          </div>
+          <div className="dye-row">
+            <button className={`dye-dot ${cur[tintKey(dyeSlot)] ? '' : 'on'}`} aria-pressed={!cur[tintKey(dyeSlot)]} aria-label={t.dress.dyeOriginal} onClick={() => pickDye(null)}>
+              <i style={{ background: ownColor(cur[dyeSlot]!) }}>↺</i>
+            </button>
+            {DYES.map((d) => {
+              const own = ownsDye(progress, d);
+              const on = cur[tintKey(dyeSlot)] === d.id;
+              return (
+                <button key={d.id} className={`dye-dot ${on ? 'on' : ''} ${own ? '' : 'locked'}`} aria-pressed={on} onClick={() => pickDye(d)} aria-label={`${t.dress.dyes[d.id]}${own ? '' : d.special ? ` — ${t.special.exclusive}` : ` — ${d.cost} ${t.common.stars}`}`}>
+                  <i style={{ background: `linear-gradient(135deg, ${d.light} 0 28%, ${d.main} 28%)` }} />
+                  {!own && <small>{d.special ? <IconLock size={11} /> : <><IconStar size={11} />{d.cost}</>}</small>}
+                </button>
+              );
+            })}
+          </div>
+          {worn >= 3 && dyedPieces(cur, SLOTS) < 3 && <p className="dye-tip">{t.dress.dyeTip}</p>}
+        </section>
+      )}
+
       <AnimatePresence mode="wait">
         <motion.div key={slot} className="dress-grid" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
           {items.map((item) => {
@@ -216,7 +297,7 @@ export default function DressUp() {
             const on = cur[item.slot] === item.id;
             return (
               <button key={item.id} className={`dress-item ${on ? 'on' : ''} ${own ? '' : 'locked'}`} onClick={() => wear(item)} aria-pressed={on} aria-label={`${t.dress.items[item.id]}${own ? '' : item.special ? ` — ${t.special.exclusive}` : item.badge ? ` — ${t.collection.locked}` : ` — ${item.cost} ${t.common.stars}`}`}>
-                <Yumori expression="idle" size={64} alive={false} {...OutfitLayers({ [item.slot]: item.id })} />
+                <Yumori expression="idle" size={64} alive={false} {...OutfitLayers({ [item.slot]: item.id, [tintKey(item.slot)]: on ? cur[tintKey(item.slot)] : tints[item.id] })} />
                 <span className="di-name">{t.dress.items[item.id]}</span>
                 {!own && (item.special ? <SpecialTag pack={item.special} /> : item.badge ? <span className="di-tag badge"><IconLock size={12} /></span> : <span className="di-tag"><IconStar size={12} />{item.cost}</span>)}
                 {on && <span className="di-check">✓</span>}
@@ -299,6 +380,20 @@ export default function DressUp() {
               </button>
             </div>
             {balance < buy.cost && <p className="muted-text center">{t.dress.earnMore}</p>}
+          </div>
+        )}
+      </Modal>
+      <Modal open={!!buyDye} onClose={() => setBuyDye(null)} labelledBy="dye-title">
+        {buyDye && dyeSlot && (
+          <div className="buy-sheet">
+            <Yumori expression="sparkle" size={130} alive={false} {...OutfitLayers({ ...cur, [tintKey(dyeSlot)]: buyDye.id })} />
+            <h2 id="dye-title" className="modal-title">{t.dress.dyes[buyDye.id]}</h2>
+            <p className="modal-body">{t.dress.dyeBuy(buyDye.cost, balance)}</p>
+            <div className="modal-actions">
+              <button className="btn btn-soft" onClick={() => setBuyDye(null)}>{t.common.cancel}</button>
+              <button className="btn btn-primary" onClick={confirmDye} disabled={balance < buyDye.cost}><IconStar size={16} /> {buyDye.cost} · {t.dress.buy}</button>
+            </div>
+            {balance < buyDye.cost && <p className="muted-text center">{t.dress.earnMore}</p>}
           </div>
         )}
       </Modal>

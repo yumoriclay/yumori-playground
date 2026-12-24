@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { dyed, tintKey } from './dye';
 
 /**
  * Dress-up wardrobe. Every piece is drawn as a separate SVG layer in the
@@ -346,15 +347,16 @@ export const DRESS_ITEMS: DressItem[] = [
 
 export const itemById = (id: string | null | undefined) => (id ? DRESS_ITEMS.find((i) => i.id === id) : undefined);
 
-/** turn an outfit (slot -> item id) into Yumori's layer props */
+/** turn an outfit (slot -> item id, plus optional `tint:<slot>` dyes) into Yumori's layer props */
 export function OutfitLayers(items: Record<string, string | null | undefined>): { hat?: ReactNode; over?: ReactNode; under?: ReactNode } {
   const get = (s: Slot) => itemById(items[s] ?? null);
+  const art = (i: DressItem) => dyed(i.id, i.draw, items[tintKey(i.slot)]);
   const hat = get('hat');
   const back = get('back');
   const overParts = (['body', 'neck', 'face', 'hand'] as Slot[]).map((s) => get(s)).filter(Boolean) as DressItem[];
   return {
-    hat: hat ? <g key="hat">{hat.draw()}</g> : undefined,
-    under: back ? <g key="back">{back.draw()}</g> : undefined,
-    over: overParts.length ? <g key="over">{overParts.map((i) => <g key={i.id}>{i.draw()}</g>)}</g> : undefined,
+    hat: hat ? <g key="hat">{art(hat)}</g> : undefined,
+    under: back ? <g key="back">{art(back)}</g> : undefined,
+    over: overParts.length ? <g key="over">{overParts.map((i) => <g key={i.id}>{art(i)}</g>)}</g> : undefined,
   };
 }

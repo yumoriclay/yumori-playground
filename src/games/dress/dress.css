@@ -61,3 +61,18 @@
 .fs-result h3 { margin: 0; font-family: var(--display); font-size: 1.35rem; }
 .fs-total { margin: 0; font-weight: 800; color: #a0527a; }
 .fs-reward { margin: 0; font-weight: 900; color: #c08a00; font-size: 1.2rem; }
+
+/* ---- dye pots ---- */
+.dye-panel { margin: 2px 14px 4px; padding: 10px 0 8px; border-radius: 20px; background: rgba(255, 255, 255, 0.85); box-shadow: var(--shadow-sm); }
+.dye-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 14px; font-size: 0.86rem; }
+.dye-all { min-height: 36px; padding: 0 12px; border-radius: 999px; background: #efe5ff; color: var(--ink); font-weight: 800; font-size: 0.78rem; white-space: nowrap; }
+.dye-row { display: flex; gap: 4px; overflow-x: auto; padding: 4px 10px 6px; scrollbar-width: none; }
+.dye-row::-webkit-scrollbar { display: none; }
+.dye-dot { position: relative; flex: none; width: 48px; height: 54px; display: flex; justify-content: center; align-items: flex-start; padding-top: 5px; }
+.dye-dot i { width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid #6b4a5a; display: grid; place-items: center; font-style: normal; font-weight: 900; color: #6b4a5a; transition: transform 0.2s; }
+.dye-dot.on i { transform: scale(1.06); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff8fb1; }
+.dye-dot.locked i { opacity: 0.6; }
+.dye-dot small { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 1px; padding: 1px 6px; border-radius: 999px; background: #fff3c4; font-weight: 900; font-size: 0.68rem; line-height: 1.3; box-shadow: var(--shadow-sm); }
+.dye-tip { margin: 2px 14px 0; font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); }
+.fs-match { margin: 0; font-weight: 800; color: #8a5fc7; }
+@media (min-width: 700px) { .dye-row { flex-wrap: wrap; } }

@@ -1,6 +1,7 @@
 import { useApp } from '../context/AppContext';
 import Yumori from './Yumori';
 import { OutfitLayers, DRESS_ITEMS } from '../games/dress/outfit';
+import { dyeById, DyePot } from '../games/dress/dye';
 import { CakePreview } from '../games/stack/designs';
 import { DECO, DecoThumb } from '../games/stack/deco';
 import { BasketSvg } from '../games/catcher/baskets';
@@ -16,6 +17,10 @@ export function SpecialItemArt({ itemKey, withLabel = false, size = 64 }: { item
     const it = DRESS_ITEMS.find((d) => d.id === id);
     if (it) art = <Yumori expression="happy" size={size} alive={false} {...OutfitLayers({ [it.slot]: it.id })} />;
     label = t.dress.items[id] ?? id;
+  } else if (kind === 'dye') {
+    const d = dyeById(id);
+    if (d) art = <DyePot dye={d} size={size * 0.85} />;
+    label = t.dress.dyes[id] ?? id;
   } else if (kind === 'cake') {
     art = <CakePreview design={id} size={size * 0.85} />;
     label = t.stack.designNames[id] ?? id;
@@ -31,7 +36,7 @@ export function SpecialItemArt({ itemKey, withLabel = false, size = 64 }: { item
     if (th) art = <span className="theme-swatch mini" style={{ background: `linear-gradient(180deg, ${th.wall} 0 60%, ${th.floor} 60%)` }} />;
     label = t.room.themeNames[id] ?? id;
   }
-  const where = { dress: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, theme: t.games.room.name }[kind as 'dress'];
+  const where = { dress: t.games.dress.name, dye: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, theme: t.games.room.name }[kind as 'dress'];
   return (
     <div className="special-item" title={label}>
       <span className="si-art">{art}</span>

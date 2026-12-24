@@ -47,7 +47,7 @@ export interface SavedRoom {
 
 export interface Outfit {
   id: string;
-  /** slot -> item id */
+  /** slot -> item id, `tint:<slot>` -> dye id, bg -> backdrop id */
   items: Record<string, string | null>;
   createdAt: number;
 }
@@ -113,7 +113,7 @@ export interface Progress {
     /** finished with spinning pieces / without the preview picture */
     spinDone: number; blindDone: number };
   catcher: { best: number; plays: number; totalCaught: number; special: Record<string, number>; basket: string };
-  dress: { owned: string[]; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[]; shows?: number; showBest?: number; showWins?: number };
+  dress: { owned: string[]; /** last dye used on each piece */ tints?: Record<string, string>; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[]; shows?: number; showBest?: number; showWins?: number };
   cafe: { served: number; perfect: number; cafeStars: number; customers: string[]; recipes: string[]; bestShift: number; shifts: number; happy: number };
   room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; wishes?: number; acts?: string[]; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
   stack: { best: number; bestStreak: number; plays: number; design: string; challenges: string[]; berries?: number; tallest?: number; look?: Partial<Record<'cream' | 'sprinkle' | 'topper' | 'plate' | 'scene', string>>; decoOwned?: string[] };

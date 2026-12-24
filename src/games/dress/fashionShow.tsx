@@ -5,6 +5,7 @@ import Yumori from '../../components/Yumori';
 import Celebration from '../../components/Celebration';
 import { ArtIcon } from '../../assets/art/art';
 import { OutfitLayers, SLOTS } from './outfit';
+import { matchingDye } from './dye';
 import { todayKey } from '../../services/progress';
 
 /** Daily fashion-show themes: items that fit the theme, and the backdrops that suit it. */
@@ -25,10 +26,12 @@ export function judge(outfit: Record<string, string | null>, theme: (typeof THEM
   const worn = SLOTS.filter((s) => outfit[s]).length;
   const hits = SLOTS.filter((s) => outfit[s] && (theme.items as readonly string[]).includes(outfit[s]!)).length;
   const bgOk = (theme.bgs as readonly string[]).includes(outfit.bg ?? 'meadow');
-  const style = Math.max(1, Math.min(5, Math.round(1 + (worn * 4) / 6)));
+  // three pieces in the same dye count as a matching set: one extra heart for style
+  const match = matchingDye(outfit, SLOTS);
+  const style = Math.max(1, Math.min(5, Math.round(1 + (worn * 4) / 6) + (match ? 1 : 0)));
   const themeScore = Math.max(1, Math.min(5, 1 + Math.round(hits * 1.4)));
   const stage = Math.min(5, (bgOk ? 4 : 2) + (hits >= 2 ? 1 : 0));
-  return { scores: [style, themeScore, stage], total: style + themeScore + stage, hits, worn, bgOk };
+  return { scores: [style, themeScore, stage], total: style + themeScore + stage, hits, worn, bgOk, match };
 }
 export const SHOW_GOAL = 12;
 
@@ -120,6 +123,7 @@ export default function FashionShow({
           <motion.div className="fs-result card" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <h3>{win ? t.dress.showWin : t.dress.showTry}</h3>
             <p className="fs-total">{t.dress.showScore(result.total)}</p>
+            {result.match && <p className="fs-match">{t.dress.matchSet(t.dress.dyes[result.match])}</p>}
             {rewarded && <p className="fs-reward">+2 ★</p>}
             {!win && <p className="muted-text">{t.dress.showTips(result.hits, result.bgOk)}</p>}
             <button className="btn btn-primary" onClick={() => { sfx('tap'); onClose(); }}>{t.common.done}</button>

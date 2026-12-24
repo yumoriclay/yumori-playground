@@ -9,6 +9,7 @@ import Modal from '../components/Modal';
 import { MESSAGES } from '../data/messages';
 import { getQuery } from '../hooks/useHashRoute';
 import { DRESS_ITEMS, OutfitLayers } from '../games/dress/outfit';
+import { DYES, DyePot, ownsDye } from '../games/dress/dye';
 import { ownsItem } from '../games/dress/shop';
 import { RECIPES } from '../games/cafe/cafeRecipes';
 import { ROOM_ITEMS } from '../games/room/roomData';
@@ -183,6 +184,7 @@ function Treasures() {
     { id: 'exclusive', cells: PACKS.map((k) => ({ key: k.id, got: !!p.extras.packs[k.id], art: <ArtIcon id={k.art} size={44} />, label: t.special.packs[k.id].name })) },
     { id: 'expressions', cells: ALL_EXPRESSIONS.map((e) => ({ key: e, got: p.feed.expressions.includes(e), art: <Yumori expression={p.feed.expressions.includes(e) ? e : 'idle'} size={46} alive={false} />, label: t.feed.expressions[e] })) },
     { id: 'outfits', cells: DRESS_ITEMS.map((it) => ({ key: it.id, got: ownsItem(p, it), art: <Yumori expression="happy" size={50} alive={false} {...OutfitLayers({ [it.slot]: it.id })} />, label: t.dress.items[it.id] })) },
+    { id: 'dyes', cells: DYES.map((d) => ({ key: d.id, got: ownsDye(p, d), art: <DyePot dye={d} size={46} />, label: t.dress.dyes[d.id] })) },
     { id: 'recipes', cells: RECIPES.map((r) => ({ key: r.id, got: p.cafe.recipes.includes(r.id) || p.cafe.recipes.includes(OLD_RECIPE[r.id] ?? '-'), art: <ArtIcon id={r.art} size={44} />, label: t.cafe2.recipes[r.id]?.[0] ?? r.id })) },
     { id: 'furniture', cells: ROOM_ITEMS.map((it) => ({ key: it.id, got: it.cost === 0 || p.room.owned.includes(it.id), art: <ArtIcon id={it.id} size={44} />, label: t.room.names[it.id] })) },
     { id: 'puzzles', cells: PUZZLES.map((z) => ({ key: z.id, got: p.puzzle.done.includes(z.id), art: <ArtIcon id={z.thumb} size={44} />, label: t.puzzle.pictures[z.id] })) },
