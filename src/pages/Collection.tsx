@@ -9,6 +9,8 @@ import Modal from '../components/Modal';
 import { MESSAGES } from '../data/messages';
 import { getQuery } from '../hooks/useHashRoute';
 import { DRESS_ITEMS, OutfitLayers } from '../games/dress/outfit';
+import { CATCHER_ITEMS, Sky, itemKey, ownsCatcherItem, type SkyId } from '../games/catcher/skyData';
+import { TrailThumb } from '../games/catcher/CatcherStudio';
 import { DYES, DyePot, ownsDye } from '../games/dress/dye';
 import { ownsItem } from '../games/dress/shop';
 import { RECIPES } from '../games/cafe/cafeRecipes';
@@ -190,6 +192,7 @@ function Treasures() {
     { id: 'puzzles', cells: PUZZLES.map((z) => ({ key: z.id, got: p.puzzle.done.includes(z.id), art: <ArtIcon id={z.thumb} size={44} />, label: t.puzzle.pictures[z.id] })) },
     { id: 'hidden', cells: hidden.map((a) => ({ key: a, got: p.seek.found.includes(a), art: <ArtIcon id={a} size={40} />, label: '✓' })) },
     { id: 'special', cells: ['starRainbow', 'starMoon', 'starHeart'].map((k) => ({ key: k, got: (p.catcher.special[k] ?? 0) > 0, art: <ArtIcon id={k} size={44} />, label: `×${p.catcher.special[k] ?? 0}` })) },
+    { id: 'skyStudio', cells: CATCHER_ITEMS.filter((i) => i.id !== 'none').map((i) => ({ key: itemKey(i), got: ownsCatcherItem(p, i), art: i.slot === 'trail' ? <TrailThumb id={i.id} size={46} /> : <span className="sc-sky-thumb" style={{ width: 42, height: 46 }}><Sky id={i.id as SkyId} /></span>, label: t.catcher.sky.items[i.slot][i.id] })) },
     { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: d.special ? hasExtra(p, `cake:${d.id}`) : p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
     { id: 'cakeDeco', cells: DECO.filter((d) => d.id !== 'none').map((d) => ({ key: decoKey(d), got: ownsDeco(p, d), art: <DecoThumb item={d} design={p.stack.design} size={44} />, label: t.stack.deco[d.slot][d.id] })) },
     { id: 'instruments', cells: SONGS.map((s) => ({ key: s.id, got: p.rhythm.cleared.includes(s.id), art: <ArtIcon id={s.instrument} size={44} />, label: t.rhythm.instruments[s.instrument] })) },

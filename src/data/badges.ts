@@ -74,6 +74,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'greenThumb', art: 'pond', color: '#d8f5e7', check: (p) => (p.garden.watered ?? 0) >= 5, progress: (p) => pr(p.garden.watered ?? 0, 5) },
   { id: 'cloudBaker', art: 'cloud', color: '#d6ecff', check: (p) => (p.stack.tallest ?? p.stack.best) >= 25, progress: (p) => pr(p.stack.tallest ?? p.stack.best, 25) },
   { id: 'colorStylist', art: 'palette', color: '#e4d9ff', check: (p) => p.dress.saved.some((o) => tintsIn(o.items) >= 3), progress: (p) => pr(Math.max(0, ...p.dress.saved.map((o) => tintsIn(o.items))), 3) },
+  { id: 'skyFriend', art: 'cloud', color: '#cfe8ff', check: (p) => (p.catcher.journey?.wins ?? 0) >= 1 },
+  { id: 'wordCatcher', art: 'starRainbow', color: '#fff0a8', check: (p) => (p.catcher.journey?.words ?? 0) >= 1 },
   { id: 'cakeArtist', art: 'palette', color: '#ffe8d2', check: (p) => (p.stack.decoOwned ?? []).length >= 5, progress: (p) => pr((p.stack.decoOwned ?? []).length, 5) },
   { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
   { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },
