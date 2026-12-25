@@ -6,7 +6,9 @@ export type PetMood =
   | 'idle' | 'happy' | 'veryHappy' | 'shy' | 'curious' | 'sleepy' | 'sleeping' | 'waking' | 'hungry' | 'sad' | 'grumpy'
   | 'excited' | 'dizzy' | 'surprised' | 'loved' | 'eating' | 'drinking' | 'playing' | 'sneezing' | 'laughing' | 'fainted'
   | 'recovering' | 'relaxed' | 'carried' | 'pinched' | 'yawning' | 'waving' | 'stretching' | 'sitting' | 'scratching'
-  | 'walking' | 'dancing' | 'sour';
+  | 'walking' | 'dancing' | 'sour'
+  // the house: waiting for a bite, teeth, being wet, bouncing, swinging
+  | 'opening' | 'brushing' | 'shivering' | 'bouncing' | 'swinging' | 'listening';
 
 export interface Step {
   mood: PetMood;

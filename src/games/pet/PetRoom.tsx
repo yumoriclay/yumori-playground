@@ -12,8 +12,6 @@ const SLOT_POS: Record<SlotId, { left?: string; right?: string; top?: string; bo
   rug: { left: '22%', bottom: '0%', w: '56%', z: 0 },
 };
 
-export const BED_X = 22;
-
 interface Props {
   wall: string;
   floor: string;
@@ -53,9 +51,6 @@ function PetRoom({ wall, floor, slots, night, snowy, focus }: Props) {
           </span>
         );
       })}
-      <span className="pet-bed" style={{ left: '1%', bottom: '9%', width: '34%' }}>
-        <ArtIcon id="bed" size="100%" />
-      </span>
       {night && <div className="pet-night" />}
     </div>
   );

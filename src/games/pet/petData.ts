@@ -192,6 +192,18 @@ export const MEMORIES: { id: string; art: string; hidden?: boolean }[] = [
   { id: 'wishGranted', art: 'starHeart' },
   { id: 'missedYou', art: 'heart' },
   { id: 'nightOwl', art: 'starMoon' },
+  { id: 'houseTour', art: 'mushroomHouse' },
+  { id: 'messyCheeks', art: 'cookie' },
+  { id: 'cleanTeeth', art: 'sparkle' },
+  { id: 'fluffyBath', art: 'bubble' },
+  { id: 'bedtimeStory', art: 'memoryBook' },
+  { id: 'cozyNight', art: 'pillow' },
+  { id: 'ballPal', art: 'ball' },
+  { id: 'balloonTen', art: 'balloon' },
+  { id: 'highJump', art: 'star' },
+  { id: 'highSwing', art: 'swing' },
+  { id: 'firstBloom', art: 'tulip' },
+  { id: 'butterflyFriend', art: 'butterfly' },
   { id: 'soloDance', art: 'musicNote', hidden: true },
   { id: 'sleepGiggle', art: 'moon', hidden: true },
   { id: 'dreamHand', art: 'heart', hidden: true },
@@ -203,6 +215,8 @@ export interface PetCounters {
   pats: number; pinches: number; tickles: number; hands: number; strokes: number; carries: number;
   taps: number; feeds: number; drinks: number; baths: number; naps: number; sneezes: number; faints: number;
   activities: number; wishes: number;
+  // the house
+  brushes: number; stories: number; blooms: number; highJumps: number; kicks: number;
 }
 
 export interface PetAchievementDef {
@@ -221,6 +235,10 @@ export const PET_ACHIEVEMENTS: PetAchievementDef[] = [
   { id: 'squeaky', art: 'soap', goal: 10, care: 15, value: (s) => s.counters.baths },
   { id: 'sweetDreams', art: 'moon', goal: 5, care: 15, value: (s) => s.counters.naps },
   { id: 'playPal', art: 'ball', goal: 15, care: 20, value: (s) => s.counters.activities },
+  { id: 'toothFairy', art: 'sparkle', goal: 10, care: 15, value: (s) => s.counters.brushes ?? 0 },
+  { id: 'storyteller', art: 'memoryBook', goal: 5, care: 15, value: (s) => s.counters.stories ?? 0 },
+  { id: 'greenThumb', art: 'tulip', goal: 6, care: 20, value: (s) => s.counters.blooms ?? 0 },
+  { id: 'skyJumper', art: 'star', goal: 5, care: 20, value: (s) => s.counters.highJumps ?? 0 },
   { id: 'decorator', art: 'lamp', goal: 6, care: 20, value: (s) => s.owned.length },
   { id: 'memoryKeeper', art: 'memoryBook', goal: 15, care: 25, value: (s) => s.memories },
   { id: 'bestFriends', art: 'crown', goal: 10, care: 30, value: (s) => s.level },

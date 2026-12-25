@@ -36,7 +36,9 @@ export type Expression =
   | 'sad'
   | 'grumpy'
   | 'sneeze'
-  | 'chew';
+  | 'chew'
+  | 'aah'
+  | 'brush';
 
 export const ALL_EXPRESSIONS: Expression[] = [
   'idle', 'happy', 'love', 'yum', 'surprised', 'sleepy',
@@ -70,6 +72,7 @@ function Eyes({ e }: { e: Expression }) {
     case 'happy':
     case 'yum':
     case 'cozy':
+    case 'brush':
       return (
         <g fill="none" {...stroke} strokeWidth={5}>
           <path d={`M${L - 10} ${Y + 3} Q${L} ${Y - 9} ${L + 10} ${Y + 3}`} />
@@ -269,6 +272,15 @@ function Mouth({ e }: { e: Expression }) {
           <path d={`M101 ${Y + 6} Q106 ${Y + 15} 111 ${Y + 6}`} fill="#ff8aa6" />
         </g>
       );
+    case 'aah':
+    case 'brush':
+      return (
+        <g {...stroke} strokeWidth={3.5}>
+          <ellipse cx={100} cy={Y + 6} rx={14} ry={13} fill="#d9607f" />
+          {e === 'brush' ? <rect x={90} y={Y - 5} width={20} height={6} rx={3} fill="#fff" stroke="none" /> : null}
+          <path d={`M90 ${Y + 13} Q100 ${Y + 6} 110 ${Y + 13} Q100 ${Y + 22} 90 ${Y + 13}Z`} fill="#ffb3c6" stroke="none" />
+        </g>
+      );
     case 'surprised':
       return <ellipse cx={100} cy={Y + 4} rx={7} ry={9} fill="#ff8aa6" {...stroke} strokeWidth={3.5} />;
     case 'sleepy':
@@ -340,17 +352,17 @@ function Yumori({ expression = 'idle', size = 160, className = '', alive = true,
       role="img"
       aria-label={title ?? 'Yumori'}
     >
-      <ellipse cx="100" cy="210" rx="58" ry="8" fill="#6b4a5a" opacity="0.12" />
+      <ellipse className="yu-shadow" cx="100" cy="210" rx="58" ry="8" fill="#6b4a5a" opacity="0.12" />
       {under}
       <g className="yu-body">
         {/* feet */}
-        <ellipse cx="78" cy="200" rx="16" ry="9" fill="#fbe3c8" {...stroke} />
-        <ellipse cx="122" cy="200" rx="16" ry="9" fill="#fbe3c8" {...stroke} />
+        <g className="yu-foot-l"><ellipse cx="78" cy="200" rx="16" ry="9" fill="#fbe3c8" {...stroke} /></g>
+        <g className="yu-foot-r"><ellipse cx="122" cy="200" rx="16" ry="9" fill="#fbe3c8" {...stroke} /></g>
         {/* arms */}
         <g className={wave ? 'yu-wave' : ''} style={{ transformOrigin: '150px 160px' }}>
-          <ellipse cx="160" cy="160" rx="11" ry="16" fill="#fff4e3" {...stroke} transform="rotate(-30 160 160)" />
+          <g className="yu-arm-r"><ellipse cx="160" cy="160" rx="11" ry="16" fill="#fff4e3" {...stroke} transform="rotate(-30 160 160)" /></g>
         </g>
-        <ellipse cx="40" cy="162" rx="11" ry="16" fill="#fff4e3" {...stroke} transform="rotate(30 40 162)" />
+        <g className="yu-arm-l"><ellipse cx="40" cy="162" rx="11" ry="16" fill="#fff4e3" {...stroke} transform="rotate(30 40 162)" /></g>
         {/* body (mushroom stem) */}
         <path
           d="M52 112 C 44 140 42 172 56 190 C 70 206 130 206 144 190 C 158 172 156 140 148 112 Z"
@@ -359,12 +371,14 @@ function Yumori({ expression = 'idle', size = 160, className = '', alive = true,
         />
         <path d="M60 180 C 70 194 130 194 140 180" fill="none" stroke="#f3d9bd" strokeWidth={6} strokeLinecap="round" />
         {/* face */}
+        <g className="yu-face">
         <g transform={lx || ly ? `translate(${lx} ${ly})` : undefined} style={{ transition: 'transform 0.35s ease' }}>
           <Eyes e={e} />
         </g>
         <ellipse cx="62" cy="156" rx={blushStrong ? 13 : 10} ry={blushStrong ? 8 : 6} fill="#ff9fbd" opacity={blushStrong ? 0.95 : 0.7} />
         <ellipse cx="138" cy="156" rx={blushStrong ? 13 : 10} ry={blushStrong ? 8 : 6} fill="#ff9fbd" opacity={blushStrong ? 0.95 : 0.7} />
-        <Mouth e={e} />
+        <g className="yu-mouth"><Mouth e={e} /></g>
+        </g>
         {/* mushroom cap hat */}
         <g className="yu-cap">
           <path

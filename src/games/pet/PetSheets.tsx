@@ -255,13 +255,3 @@ export function MemoryBook({ open, onClose, pet, level }: { open: boolean; onClo
     </Modal>
   );
 }
-
-export function WishBubble({ food }: { food: string }) {
-  const { t } = useApp();
-  return (
-    <motion.div className="pet-wish" initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }} aria-label={`${t.pet.wishLabel} ${t.pet.food.names[food] ?? food}`}>
-      <ArtIcon id={PET_FOODS.find((f) => f.id === food)?.art ?? food} size={40} />
-    </motion.div>
-  );
-}
-

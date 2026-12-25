@@ -1,4 +1,7 @@
 import { memo, useEffect, useRef, type PointerEvent as RPE } from 'react';
+import type { PetBody } from './petBody';
+import { pajamaLayers } from './HouseArt';
+import type { Suds } from './house';
 import { motion, useAnimationControls, useReducedMotion, type TargetAndTransition } from 'framer-motion';
 import Yumori, { type Expression } from '../../components/Yumori';
 import type { PetMood } from './usePetBrain';
@@ -16,8 +19,7 @@ export type Gesture =
   | { kind: 'tiltEnd' }
   | { kind: 'carryStart' }
   | { kind: 'carryMove'; clientX: number; clientY: number }
-  | { kind: 'carryEnd' }
-  | { kind: 'rub'; clientX: number; clientY: number; dist: number };
+  | { kind: 'carryEnd' };
 
 export const FACE: Record<PetMood, Expression> = {
   idle: 'idle', happy: 'happy', veryHappy: 'sparkle', shy: 'shy', curious: 'curious', sleepy: 'sleepy', sleeping: 'asleep',
@@ -25,43 +27,41 @@ export const FACE: Record<PetMood, Expression> = {
   loved: 'love', eating: 'chew', drinking: 'cozy', playing: 'laugh', sneezing: 'sneeze', laughing: 'laugh', fainted: 'fainted',
   recovering: 'sparkle', relaxed: 'cozy', carried: 'giggle', pinched: 'blush', yawning: 'yawn', waving: 'happy',
   stretching: 'yawn', sitting: 'cozy', scratching: 'curious', walking: 'idle', dancing: 'happy', sour: 'sour',
+  opening: 'aah', brushing: 'brush', shivering: 'sour', bouncing: 'excited', swinging: 'laugh', listening: 'cozy',
 };
 
 const spring = { type: 'spring' as const, stiffness: 170, damping: 15 };
+/** poses on top of the physics body (jumps, steps, arms and breath live in petBody) */
+const REST = { rotate: 0, scaleX: 1, scaleY: 1, y: 0 };
+const pose = (o: TargetAndTransition, transition: TargetAndTransition['transition'] = spring): TargetAndTransition => ({ ...REST, ...o, transition });
 const ANIM: Record<PetMood, TargetAndTransition> = {
-  idle: { y: 0, rotate: 0, scaleX: 1, scaleY: 1, transition: spring },
-  happy: { y: [0, -26, 0, -8, 0], scaleY: [1, 0.9, 1.06, 0.97, 1], scaleX: [1, 1.06, 0.96, 1.02, 1], rotate: 0, transition: { duration: 0.75 } },
-  veryHappy: { y: [0, -34, 0, -22, 0, -10, 0], scaleY: [1, 0.88, 1.08, 0.9, 1.05, 0.95, 1], rotate: [0, -6, 6, -4, 4, 0, 0], transition: { duration: 1.2 } },
-  excited: { y: [0, -24, 0, -24, 0, -18, 0], scaleY: [1, 0.88, 1.05, 0.88, 1.05, 0.9, 1], rotate: [0, -4, 4, -4, 4, 0, 0], transition: { duration: 1 } },
-  laughing: { rotate: [0, -6, 6, -5, 5, -3, 3, 0], y: [0, -6, 0, -6, 0, -4, 0, 0], transition: { duration: 0.9 } },
-  playing: { rotate: [0, -8, 8, -8, 8, 0], y: [0, -12, 0, -12, 0, 0], transition: { duration: 1 } },
-  surprised: { y: [0, -18, 0], scaleY: [1, 1.1, 1], scaleX: [1, 0.94, 1], rotate: 0, transition: { duration: 0.45 } },
-  curious: { rotate: 9, y: 0, scaleX: 1, scaleY: 1, transition: spring },
-  scratching: { rotate: [6, 10, 6, 10, 6], y: 0, transition: { duration: 1.2 } },
-  shy: { rotate: -7, y: 2, scaleY: 0.97, transition: spring },
-  pinched: { scaleX: [1, 1.14, 0.95, 1.06, 1], scaleY: [1, 0.9, 1.04, 0.98, 1], rotate: 0, y: 0, transition: { duration: 0.6 } },
-  loved: { scale: [1, 1.06, 1, 1.05, 1], rotate: [0, 3, 0, 3, 0], y: 0, transition: { duration: 1.6, repeat: Infinity } },
-  relaxed: { rotate: -4, y: 3, scaleY: 0.97, scaleX: 1.02, transition: { duration: 1.2 } },
-  sitting: { y: 8, scaleY: 0.9, scaleX: 1.06, rotate: 0, transition: spring },
-  sleepy: { rotate: -4, y: 4, scaleY: 0.97, transition: { duration: 1.4 } },
-  sleeping: { rotate: -10, y: [10, 13, 10], scaleY: [0.95, 0.92, 0.95], scaleX: 1.02, transition: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' } },
-  waking: { rotate: [-10, 0, 0, 0], y: [10, 0, -4, 0], scaleY: [0.95, 1, 1.12, 1], scaleX: [1, 1, 0.93, 1], transition: { duration: 1.4 } },
-  stretching: { scaleY: [1, 1.14, 1.14, 1], scaleX: [1, 0.92, 0.92, 1], y: [0, -6, -6, 0], rotate: 0, transition: { duration: 1.3 } },
-  yawning: { scaleY: [1, 1.06, 1], rotate: [0, -3, 0], y: 0, transition: { duration: 1.2 } },
-  hungry: { rotate: [0, -3, 3, 0], y: 0, transition: { duration: 2.2, repeat: Infinity } },
-  sad: { rotate: -3, y: 4, scaleY: 0.96, transition: { duration: 1.2 } },
-  grumpy: { rotate: [0, -2, 0], scaleX: 1.03, scaleY: 0.97, y: 2, transition: { duration: 1 } },
-  dizzy: { rotate: [-9, 9, -9], y: 0, transition: { duration: 0.65, repeat: Infinity, ease: 'easeInOut' } },
-  fainted: { rotate: -26, y: 20, scaleY: 0.88, scaleX: 1.08, transition: { type: 'spring', stiffness: 80, damping: 11 } },
-  recovering: { rotate: [-20, 0, -6, 6, 0], y: [16, -10, 0, 0, 0], scaleY: [0.9, 1.06, 1, 1, 1], scaleX: [1.06, 0.96, 1, 1, 1], transition: { duration: 1 } },
-  eating: { scaleY: [1, 0.94, 1, 0.94, 1, 0.94, 1], scaleX: [1, 1.04, 1, 1.04, 1, 1.04, 1], rotate: 0, y: 0, transition: { duration: 1.3 } },
-  drinking: { rotate: [0, -8, -8, 0], y: [0, -3, -3, 0], transition: { duration: 1.3 } },
-  sneezing: { scaleY: [1, 1.08, 1.1, 0.86, 1], rotate: [0, -4, -6, 10, 0], y: [0, -2, -4, 6, 0], transition: { duration: 0.9, times: [0, 0.3, 0.6, 0.75, 1] } },
-  carried: { rotate: [-6, 6, -6], y: 0, scaleY: 1.04, transition: { duration: 0.8, repeat: Infinity } },
-  waving: { rotate: [0, 3, 0], y: [0, -6, 0], transition: { duration: 0.8 } },
-  walking: { y: [0, -10, 0, -10, 0], rotate: [0, -4, 0, 4, 0], transition: { duration: 0.8 } },
-  sour: { scaleX: [1, 0.9, 1.05, 0.95, 1], scaleY: [1, 1.08, 0.95, 1.03, 1], rotate: [0, -5, 5, -3, 0], y: 0, transition: { duration: 0.8 } },
-  dancing: { rotate: [0, -14, 14, -14, 14, 0], y: [0, -16, 0, -16, 0, 0], scaleY: [1, 1.05, 0.95, 1.05, 0.95, 1], transition: { duration: 1.4 } },
+  idle: pose({}), happy: pose({}), veryHappy: pose({ rotate: [0, -5, 5, -3, 3, 0] }, { duration: 1.2 }), excited: pose({ rotate: [0, -4, 4, -4, 4, 0] }, { duration: 1 }),
+  laughing: pose({ rotate: [0, -5, 5, -5, 5, -3, 3, 0], scaleY: [1, 0.96, 1, 0.96, 1, 0.97, 1, 1] }, { duration: 0.95 }),
+  playing: pose({ rotate: [0, -8, 8, -8, 8, 0] }, { duration: 1 }), surprised: pose({}), curious: pose({ rotate: 9 }),
+  scratching: pose({ rotate: 6 }), shy: pose({ rotate: -7, y: 2, scaleY: 0.97 }),
+  pinched: pose({ scaleX: [1, 1.14, 0.95, 1.06, 1], scaleY: [1, 0.9, 1.04, 0.98, 1] }, { duration: 0.6 }),
+  loved: pose({ rotate: [0, 4, 0, -4, 0] }, { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }),
+  relaxed: pose({ rotate: -4, y: 3, scaleY: 0.97, scaleX: 1.02 }, { duration: 1.2 }), listening: pose({ rotate: 3 }, { duration: 1 }),
+  sitting: pose({ y: 8, scaleY: 0.9, scaleX: 1.06 }), sleepy: pose({ rotate: [-2, -6, -2], y: 3, scaleY: 0.97 }, { duration: 3, repeat: Infinity, ease: 'easeInOut' }),
+  sleeping: pose({ rotate: -8, scaleY: 0.96, scaleX: 1.02 }, { duration: 0.8 }),
+  waking: pose({ rotate: [-8, 0, 0], scaleY: [0.96, 1.1, 1], scaleX: [1, 0.94, 1] }, { duration: 1.3 }),
+  stretching: pose({ scaleY: [1, 1.14, 1.14, 1], scaleX: [1, 0.92, 0.92, 1] }, { duration: 1.3 }),
+  yawning: pose({ scaleY: [1, 1.07, 1.07, 1], rotate: [0, -4, -4, 0] }, { duration: 1.3 }),
+  hungry: pose({ rotate: [0, -3, 3, 0] }, { duration: 2.2, repeat: Infinity }), sad: pose({ rotate: -3, y: 4, scaleY: 0.96 }, { duration: 1.2 }),
+  grumpy: pose({ rotate: [0, -3, 0], scaleX: 1.03, scaleY: 0.97 }, { duration: 1 }),
+  dizzy: pose({ rotate: [-9, 9, -9] }, { duration: 0.9, repeat: Infinity, ease: 'easeInOut' }),
+  fainted: pose({ rotate: -74, y: -30, scaleY: 0.96 }, { type: 'spring', stiffness: 60, damping: 9 }),
+  recovering: pose({ y: [-30, -10, 0, 0, 0], rotate: [-74, -20, 6, -3, 0], scaleY: [0.95, 0.92, 1.06, 1, 1] }, { duration: 1 }),
+  eating: pose({}), opening: pose({ rotate: -3, scaleY: 1.03 }), brushing: pose({ rotate: -3 }),
+  drinking: pose({ rotate: [0, -9, -9, 0] }, { duration: 0.6 }),
+  sneezing: pose({ scaleY: [1, 1.08, 1.1, 0.86, 1], rotate: [0, -4, -7, 13, 0] }, { duration: 0.9, times: [0, 0.3, 0.6, 0.75, 1] }),
+  carried: pose({ scaleY: 1.04 }), waving: pose({ rotate: -3 }), walking: pose({}), bouncing: pose({}), swinging: pose({}), shivering: pose({ scaleX: 0.97 }),
+  sour: pose({ scaleX: [1, 0.9, 1.05, 0.95, 1], scaleY: [1, 1.08, 0.95, 1.03, 1], rotate: [0, -5, 5, -3, 0] }, { duration: 0.8 }),
+  dancing: pose({ rotate: [0, -13, 0, 13, 0] }, { duration: 1.5, repeat: 1, ease: 'easeInOut' }),
+};
+/** a real little jump for some moods: speed, and how many bounces follow */
+const LEAP: Partial<Record<PetMood, [number, number]>> = {
+  happy: [330, 1], veryHappy: [470, 2], excited: [400, 2], surprised: [300, 0], playing: [330, 1], dancing: [260, 3], sour: [240, 0],
 };
 
 /** where on Yumori (in the 200×220 drawing) a point is */
@@ -75,19 +75,24 @@ function zoneAt(vx: number, vy: number): Zone {
 }
 
 interface Props {
+  body: PetBody;
   mood: PetMood;
   bump: number;
   size: number;
-  look?: { x: number; y: number };
   tilt: number;
   /** 0..100 — below ~45 Yumori looks a little messy */
   clean: number;
-  bathing?: boolean;
+  suds: Suds[];
+  wet: number;
+  mess: number;
+  pajama: boolean;
+  /** Yumori may jump about (standing free, not in the tub or in bed) */
+  free: boolean;
   onGesture: (g: Gesture) => void;
   ariaLabel: string;
 }
 
-function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture, ariaLabel }: Props) {
+function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pajama, free, onGesture, ariaLabel }: Props) {
   const reduced = useReducedMotion();
   const controls = useAnimationControls();
   const svgWrap = useRef<HTMLDivElement>(null);
@@ -95,14 +100,24 @@ function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture,
     id: number; zone: Zone; x0: number; y0: number; lx: number; ly: number; t0: number; path: number; strokePath: number;
     rev: number; dir: number; mode: 'none' | 'hold' | 'hand' | 'tilt' | 'carry' | 'stroke'; timer: number;
   } | null>(null);
+  const freeRef = useRef(free);
+  freeRef.current = free;
 
   useEffect(() => {
+    body.mood = mood;
     if (reduced) {
-      void controls.start(mood === 'fainted' || mood === 'sleeping' ? { rotate: -12, y: 10, transition: { duration: 0 } } : { rotate: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, transition: { duration: 0 } });
+      void controls.start({ ...REST, ...(mood === 'fainted' ? { rotate: -40 } : {}), transition: { duration: 0 } });
       return;
     }
     void controls.start(ANIM[mood]);
-  }, [mood, bump, controls, reduced]);
+    const jump = LEAP[mood];
+    if (jump && freeRef.current && body.mode === 'stand') {
+      let left = jump[1];
+      body.onLand = () => (left-- > 0 ? jump[0] * 0.72 : 0);
+      body.leap(jump[0]);
+    }
+    if (mood === 'laughing' || mood === 'pinched' || mood === 'eating') body.squash(1.3);
+  }, [mood, bump, controls, reduced, body]);
 
   const toView = (cx: number, cy: number) => {
     const svg = svgWrap.current?.querySelector('svg');
@@ -119,7 +134,6 @@ function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture,
     const zone = zoneAt(vx, vy);
     const st = { id: e.pointerId, zone, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t0: performance.now(), path: 0, strokePath: 0, rev: 0, dir: 0, mode: 'none' as const, timer: 0 };
     g.current = st;
-    if (bathing) return;
     st.timer = window.setTimeout(() => {
       const c = g.current;
       if (!c || c.mode !== 'none' || c.path > 12) return;
@@ -142,10 +156,6 @@ function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture,
     c.lx = e.clientX;
     c.ly = e.clientY;
     c.path += d;
-    if (bathing) {
-      if (d > 2) onGesture({ kind: 'rub', clientX: e.clientX, clientY: e.clientY, dist: d });
-      return;
-    }
     if (Math.abs(dx) > 3) {
       const s = Math.sign(dx);
       if (c.dir && s !== c.dir) c.rev++;
@@ -192,7 +202,6 @@ function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture,
     if (!c || c.id !== e.pointerId) return;
     window.clearTimeout(c.timer);
     g.current = null;
-    if (bathing) return;
     const dur = performance.now() - c.t0;
     if (c.mode === 'hold') onGesture({ kind: 'holdEnd', zone: c.zone });
     else if (c.mode === 'hand') onGesture({ kind: 'handEnd' });
@@ -203,43 +212,70 @@ function PetCharacter({ mood, bump, size, look, tilt, clean, bathing, onGesture,
 
   // a few soft smudges when Yumori needs a bath
   const smudges = clean < 45 ? Math.min(4, Math.ceil((45 - clean) / 9)) : 0;
-  const over = smudges ? (
-    <g opacity={0.5} aria-hidden="true">
-      {[[70, 190, 7], [128, 184, 6], [148, 132, 5], [56, 128, 5]].slice(0, smudges).map(([x, y, r], i) => (
-        <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.7} fill="#b08a76" />
-      ))}
-    </g>
-  ) : undefined;
+  const foam = (list: Suds[]) => list.map((b) => (
+    <g key={b.id} className="pet-sud"><circle cx={b.x} cy={b.y} r={b.r} fill="#fff" stroke="#cfe6f5" strokeWidth={2} /><circle cx={b.x - b.r * 0.3} cy={b.y - b.r * 0.35} r={b.r * 0.24} fill="#dff1ff" /></g>
+  ));
+  const capSuds = suds.filter((b) => b.cap);
+  const bodySuds = suds.filter((b) => !b.cap);
+  const over = (
+    <>
+      {smudges > 0 && (
+        <g opacity={0.5}>
+          {[[70, 190, 7], [128, 184, 6], [148, 132, 5], [56, 128, 5]].slice(0, smudges).map(([x, y, r], i) => (
+            <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.7} fill="#b08a76" />
+          ))}
+        </g>
+      )}
+      {pajama && pajamaLayers.over}
+      {mess > 0 && (
+        <g className="pet-mess" fill="#ff9fb4" stroke="#6b4a5a" strokeWidth={1.500}>
+          {[[78, 170, 5], [124, 171, 6], [70, 160, 3.500], [131, 160, 3.500], [86, 177, 3], [115, 178, 4]].slice(0, mess * 2).map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? '#fff3c4' : '#ff9fb4'} />)}
+        </g>
+      )}
+      {foam(bodySuds)}
+      {wet > 12 && (
+        <g fill="#a8dff5" stroke="#6b4a5a" strokeWidth={1.500}>
+          {[[66, 124], [136, 172], [92, 184], [146, 128], [58, 166], [118, 190]].slice(0, Math.ceil(wet / 17)).map(([x, y], i) => <path key={i} className="pet-wetdrop" style={{ animationDelay: `${i * 0.35}s` }} d={`M${x} ${y} c-6 9 -5 13 0 13 c5 0 6 -4 0 -13Z`} />)}
+        </g>
+      )}
+    </>
+  );
+  const hat = <>{pajama && pajamaLayers.hat}{foam(capSuds)}</>;
 
   return (
-    <div
-      ref={svgWrap}
-      className={`pet-char ${bathing ? 'bathing' : ''}`}
-      style={{ width: size }}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={(e) => end(e, false)}
-      onPointerCancel={(e) => end(e, true)}
-      onLostPointerCapture={(e) => end(e, true)}
-      onContextMenu={(e) => e.preventDefault()}
-      role="img"
-      aria-label={ariaLabel}
-    >
-      <motion.div className="pet-tilt" animate={{ rotate: tilt * 14 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }} style={{ transformOrigin: '50% 95%' }}>
-        <motion.div animate={controls} style={{ transformOrigin: '50% 92%' }}>
-          <Yumori expression={FACE[mood]} size={size} alive={mood !== 'fainted'} wave={mood === 'waving' || mood === 'scratching'} look={look} over={over} />
-          {mood === 'dizzy' && (
-            <div className="dizzy-ring" aria-hidden="true">
-              {[0, 1, 2, 3].map((i) => <span key={i} style={{ animationDelay: `${-i * 0.35}s` }}>★</span>)}
+    <div ref={(el) => { body.pos = el; }} className={`pet-pos ${free ? 'front' : ''}`} style={{ width: size, marginLeft: -size / 2 }}>
+      <div ref={(el) => { body.turn = el; }} className="pet-turn">
+        <div
+          ref={svgWrap}
+          className="pet-char"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={(e) => end(e, false)}
+          onPointerCancel={(e) => end(e, true)}
+          onLostPointerCapture={(e) => end(e, true)}
+          onContextMenu={(e) => e.preventDefault()}
+          role="img"
+          aria-label={ariaLabel}
+        >
+          <motion.div animate={{ rotate: tilt * 14 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }} style={{ transformOrigin: '50% 93%' }}>
+            <motion.div animate={controls} style={{ transformOrigin: '50% 92%' }}>
+              <div ref={(el) => { body.squashEl = el; }} className="pet-squash">
+                <Yumori expression={FACE[mood]} size={size} alive={false} over={over} hat={hat} />
+              </div>
+              {mood === 'dizzy' && (
+                <div className="dizzy-ring" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => <span key={i} style={{ animationDelay: `${-i * 0.35}s` }}>★</span>)}
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+          {(mood === 'sleeping' || mood === 'sleepy') && (
+            <div className="sleep-zs" aria-hidden="true">
+              {[0, 1, 2].map((i) => <span key={i} style={{ animationDelay: `${i * 0.9}s` }}>z</span>)}
             </div>
           )}
-        </motion.div>
-      </motion.div>
-      {(mood === 'sleeping' || mood === 'sleepy') && (
-        <div className="sleep-zs" aria-hidden="true">
-          {[0, 1, 2].map((i) => <span key={i} style={{ animationDelay: `${i * 0.9}s` }}>z</span>)}
         </div>
-      )}
+      </div>
     </div>
   );
 }

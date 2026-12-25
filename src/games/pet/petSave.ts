@@ -1,5 +1,6 @@
 import { loadJSON, mergeDefaults, saveJSON } from '../../services/storage';
 import type { Progress } from '../../services/progress';
+import type { Pot } from './house';
 import { FAVORITES, type ActivityId, type NeedId, type PetCounters, type SlotId, xpAtLevel } from './petData';
 
 /**
@@ -30,11 +31,29 @@ export interface PetSave {
   counters: PetCounters;
   lastVisit: number;
   visits: number;
+  /** the six-room house (added later; older saves get the defaults) */
+  house: HouseSave;
+}
+
+export interface HouseSave {
+  room: number;
+  seen: number[];
+  lamp: boolean;
+  dark: boolean;
+  pajama: boolean;
+  blanket: boolean;
+  story: boolean;
+  /** how clean the teeth are, 0..100 */
+  teeth: number;
+  /** crumbs on the cheeks, 0..3 */
+  mess: number;
+  pots: Pot[];
 }
 
 const ZERO: PetCounters = {
   pats: 0, pinches: 0, tickles: 0, hands: 0, strokes: 0, carries: 0, taps: 0, feeds: 0, drinks: 0,
   baths: 0, naps: 0, sneezes: 0, faints: 0, activities: 0, wishes: 0,
+  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0,
 };
 
 export const defaultPet = (): PetSave => ({
@@ -55,6 +74,7 @@ export const defaultPet = (): PetSave => ({
   counters: { ...ZERO },
   lastVisit: 0,
   visits: 0,
+  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
 });
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 50));
@@ -113,6 +133,11 @@ export function loadPet(progress: Progress): PetSave {
   if (!Array.isArray(s.foods)) s.foods = [];
   if (!Array.isArray(s.favorites)) s.favorites = [];
   if (!Array.isArray(s.owned)) s.owned = defaultPet().owned;
+  const h = s.house;
+  h.room = Number.isInteger(h.room) ? Math.max(0, Math.min(5, h.room)) : 0;
+  h.teeth = clamp(h.teeth);
+  if (!Array.isArray(h.seen)) h.seen = [];
+  if (!Array.isArray(h.pots) || h.pots.length !== 3 || h.pots.some((q) => !q || !Number.isFinite(q.stage) || !Number.isFinite(q.at))) h.pots = defaultPet().house.pots;
   s.version = PET_VERSION;
   return s;
 }

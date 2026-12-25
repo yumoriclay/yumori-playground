@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RME, type ReactNode, type PointerEvent as RPE } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { navigate } from '../../hooks/useHashRoute';
@@ -10,8 +10,14 @@ import { activeEvents } from '../../data/events';
 import { usePetStore } from './usePetStore';
 import { usePetBrain, type PetMood, type Step } from './usePetBrain';
 import PetCharacter, { FACE, type Gesture } from './PetCharacter';
-import PetRoom, { BED_X } from './PetRoom';
-import { FoodTray, MemoryBook, PlayMenu, RoomSheet, WishBubble } from './PetSheets';
+import { PetBody } from './petBody';
+import HouseRooms from './HouseRooms';
+import { Ball, Balloon, Butterfly } from './HouseToys';
+import { BedBar, Bitten, StoryCard, Thought, ToolShelf } from './HouseBars';
+import { ToolArt } from './HouseArt';
+import { BATH_TOOLS, FEET, ROOMS, SEAT, SPOTS, SWEET_TEETH, bathTip, cleanBath, comfort, potReady, roomFor, roomIndex, type RoomId, type SpotId, type Suds, type ToolId } from './house';
+import type { HouseSave } from './petSave';
+import { FoodTray, MemoryBook, PlayMenu, RoomSheet } from './PetSheets';
 import ActivityShell, { activityReward } from './activities/ActivityShell';
 import Peekaboo from './activities/Peekaboo';
 import BubblePop from './activities/BubblePop';
@@ -19,20 +25,24 @@ import CatchStar from './activities/CatchStar';
 import PatRhythm from './activities/PatRhythm';
 import HideSeek from './activities/HideSeek';
 import LittleDance from './activities/LittleDance';
-import { ACTIVITIES, FAVORITES, NEEDS, PET_FOODS, decorById, type ActivityId, type PetFood, type SlotId } from './petData';
+import { ACTIVITIES, FAVORITES, NEEDS, PET_FOODS, decorById, type ActivityId, type NeedId, type PetFood, type SlotId } from './petData';
 import '../../components/living/living.css';
 import './pet.css';
+import './house.css';
 
-type Sheet = null | 'food' | 'play' | 'room' | 'book';
-type Particle = { id: number; kind: 'heart' | 'star' | 'note' | 'crumb' | 'flower' | 'drop'; x: number; y: number };
-type Foam = { id: number; x: number; y: number; s: number };
+type Sheet = null | 'play' | 'room' | 'book';
+type Particle = { id: number; kind: 'heart' | 'star' | 'note' | 'crumb' | 'flower' | 'drop' | 'foam'; x: number; y: number };
+type Held = { food: PetFood; bites: number; x: number; y: number; auto: boolean };
+type Tool = { id: ToolId; x: number; y: number; auto: boolean };
+const BITES = 3;
+/** the little original tune of the record player (semitones above C) */
+const TUNE = [0, 4, 7, null, 9, 7, 4, null, 2, 4, 7, 4, 2, 0, null, null, 0, 4, 7, 12, 9, null, 7, null, 4, 7, 4, 2, 0, null, null, null];
 
 const ACTIVITY_VIEW: Record<ActivityId, typeof Peekaboo> = {
   peekaboo: Peekaboo, bubbles: BubblePop, catch: CatchStar, patRhythm: PatRhythm, hideSeek: HideSeek, dance: LittleDance,
 };
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const YUMORI_SIZE = 168;
 
 export default function PetHome() {
   const { t, sfx, voice, update, markPlayed, track } = useApp();
@@ -45,23 +55,45 @@ export default function PetHome() {
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [activity, setActivity] = useState<ActivityId | null>(null);
-  const [x, setX] = useState(52);
-  const [lift, setLift] = useState(0);
-  const [walkMs, setWalkMs] = useState(0);
   const [tilt, setTilt] = useState(0);
-  const [look, setLook] = useState<{ x: number; y: number } | undefined>(undefined);
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [wish, setWish] = useState<string | null>(null);
-  const [bathing, setBathing] = useState(false);
-  const [foam, setFoam] = useState<Foam[]>([]);
-  const [scrub, setScrub] = useState(0);
-  const [rinsing, setRinsing] = useState(false);
   const [focusSlot, setFocusSlot] = useState<SlotId | null>(null);
-  const [ghost, setGhost] = useState<{ food: PetFood; x: number; y: number; fly?: { tx: number; ty: number } } | null>(null);
+  const [held, setHeld] = useState<Held | null>(null);
+  const [plate, setPlate] = useState<{ food: PetFood; bites: number } | null>(null);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [bath, setBath] = useState(cleanBath);
+  const [room, setRoom] = useState(() => (pet.asleep ? 3 : pet.house.room));
+  const [spot, setSpot] = useState<SpotId | null>(null);
+  const [fridge, setFridge] = useState(false);
+  const [music, setMusicOn] = useState(false);
+  const [story, setStory] = useState<number | null>(null);
+  const [stars, setStars] = useState(0);
+  const [balloonN, setBalloonN] = useState(0);
+  const [wantNeed, setWantNeed] = useState<NeedId | null>(null);
+  const [pouring, setPouring] = useState<number | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0, u: 0, y: 150 });
+  const [body] = useState(() => new PetBody());
 
   const stage = useRef<HTMLDivElement>(null);
-  const yumoriBox = useRef<HTMLDivElement>(null);
+  const roomRef = useRef(room);
+  roomRef.current = room;
+  const spotRef = useRef(spot);
+  spotRef.current = spot;
+  const heldRef = useRef(held);
+  heldRef.current = held;
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
+  const bathRef = useRef(bath);
+  bathRef.current = bath;
+  const lastBite = useRef(0);
+  const tapBoost = useRef(0);
+  const swing = useRef({ a: 0.05, v: 0, el: null as HTMLElement | null, best: 0 });
+  const swipe = useRef<{ id: number; x: number; y: number; t: number; on: boolean } | null>(null);
+  const swiped = useRef(0);
+  const carryPt = useRef({ x: 0, y: 0, edge: 0 });
+  const missed = useRef(0);
   const pid = useRef(1);
   const speechTimer = useRef(0);
   const holdTimers = useRef<number[]>([]);
@@ -72,13 +104,19 @@ export default function PetHome() {
   const strokeStreak = useRef(0);
   const rate = useRef<Record<string, number>>({});
   const eating = useRef(false);
+  const wasClean = useRef(true);
   const carrying = useRef(false);
   const lastFood = useRef<{ id: string; at: number } | null>(null);
   const autoNext = useRef(Date.now() + 6000);
   const petRef = useRef(pet);
   petRef.current = pet;
 
-  const busy = !!activity || bathing || sheet === 'room' || sheet === 'book' || sheet === 'play';
+  const busy = !!activity || !!tool || !!held || story !== null || sheet !== null;
+  const here: RoomId = ROOMS[room].id;
+  const H = pet.house;
+  const setHouse = useCallback((fn: (h: HouseSave) => Partial<HouseSave>) => mutate((p) => ({ ...p, house: { ...p.house, ...fn(p.house) } })), [mutate]);
+  /** is Yumori in the room we are looking at? (it stays in bed while asleep) */
+  const present = () => body.roomOf === roomRef.current;
 
   /** true at most once per `ms` for a given key */
   const every = (key: string, ms: number) => {
@@ -90,7 +128,7 @@ export default function PetHome() {
 
   const say = useCallback((key: string, chance = 1) => {
     if (Math.random() > chance) return;
-    const lines = t.pet.lines[key];
+    const lines = t.house.lines[key] ?? t.pet.lines[key];
     if (!lines?.length) return;
     window.clearTimeout(speechTimer.current);
     setSpeech({ id: pid.current++, text: pick(lines) });
@@ -111,6 +149,211 @@ export default function PetHome() {
   const friend = () => {
     if (every('friend', 4000)) legacy((f) => ({ friendship: f.friendship + 1 }));
   };
+
+  // ---------------- the stage, the body and the camera ----------------
+  const seat = useCallback((id: SpotId) => {
+    const sp = SPOTS[id];
+    const [a, b] = SEAT[id];
+    const u = Math.min(body.W, body.H * 1.02) / 100;
+    return { x: (roomIndex(sp.room) + sp.x) * body.W, y: -(a * body.H + b * u) };
+  }, [body]);
+
+  useLayoutEffect(() => {
+    const el = stage.current!;
+    let first = true;
+    const fit = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const u = Math.min(w, h * 1.02) / 100;
+      const y = Math.round(u * 40);
+      body.resize(w, h, y);
+      if (first) {
+        first = false;
+        if (petRef.current.asleep) {
+          const s = seat('bed');
+          body.place(s.x, s.y);
+          setSpot('bed');
+        } else body.place((roomRef.current + ROOMS[roomRef.current].x) * w);
+        body.snapCam(roomRef.current * w);
+      } else if (spotRef.current && body.mode === 'stand') {
+        const s = seat(spotRef.current);
+        body.place(s.x, s.y);
+      }
+      setSize({ w, h, u, y });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    body.start();
+    return () => {
+      ro.disconnect();
+      body.stopLoop();
+    };
+  }, [body, seat]);
+  useEffect(() => { body.amp = reduced ? 0 : 1; }, [body, reduced]);
+
+  /** hop onto the sofa, into the tub, the bed, the trampoline or the swing */
+  const mount = useCallback((id: SpotId, then?: () => void) => {
+    if (spotRef.current === id && body.mode !== 'walk') {
+      then?.();
+      return;
+    }
+    const s = seat(id);
+    const near = s.x + (body.x > s.x ? 1 : -1) * SPOTS[id].half * body.W * 0.55;
+    setSpot(null);
+    body.walk(near, 0.6, () => body.jumpTo(s.x, s.y, body.size * 0.4, () => {
+      setSpot(id);
+      sfx(id === 'tub' ? 'water' : id === 'tramp' ? 'boing' : 'place');
+      then?.();
+    }));
+  }, [body, seat, sfx]);
+  const leave = useCallback(() => {
+    if (!spotRef.current) return;
+    setSpot(null);
+    body.walk((roomRef.current + (SPOTS[spotRef.current].x > 0.5 ? 0.3 : 0.7)) * body.W, 0.4);
+  }, [body]);
+
+  /** the camera slides over and Yumori walks along */
+  const goRoom = useCallback((to: number, opts: { silent?: boolean; stay?: boolean; then?: () => void } = {}) => {
+    const n = Math.max(0, Math.min(ROOMS.length - 1, to));
+    const from = roomRef.current;
+    body.camDrag = 0;
+    if (n === from) {
+      opts.then?.();
+      return;
+    }
+    const dir = Math.sign(n - from);
+    if (Math.abs(n - from) > 1) body.snapCam((n - dir) * body.W);
+    body.camTarget = n * body.W;
+    roomRef.current = n;
+    setRoom(n);
+    setFridge(false);
+    setSheet(null);
+    setStory(null);
+    setFocusSlot(null);
+    setWantNeed(null);
+    setMusicOn(false);
+    setBalloonN(0);
+    sfx('slide');
+    setHouse((h) => ({ room: n, seen: h.seen.includes(n) ? h.seen : [...h.seen, n] }));
+    if (new Set([...petRef.current.house.seen, n]).size >= ROOMS.length) remember('houseTour');
+    if (petRef.current.asleep || opts.stay) return;
+    setSpot(null);
+    if (body.mode === 'carry') return;
+    if (Math.abs(body.x / body.W - (n + 0.5)) > 1.3 || body.mode === 'air') body.place((n - dir * 0.75 + 0.5) * body.W);
+    body.walk((n + ROOMS[n].x) * body.W, 1.05, () => {
+      if (opts.then) opts.then();
+      else if (!opts.silent) say(ROOMS[n].id, 0.45);
+    });
+  }, [body, remember, say, setHouse, sfx]);
+
+  // the swing keeps its own momentum, with or without a rider
+  const swingGeo = () => {
+    const u = Math.min(body.W, body.H * 1.02) / 100;
+    const top = (0.2 - FEET) * body.H + 73.5 * u;
+    const rest = -seat('swing').y;
+    return { top, L: top - rest, x: seat('swing').x };
+  };
+  useEffect(() => body.tick((dt) => {
+    const w = swing.current;
+    const { L } = swingGeo();
+    w.v += (-(1500 / Math.max(60, L)) * Math.sin(w.a) - w.v * 0.16) * dt;
+    w.a += w.v * dt;
+    if (Math.abs(w.a) < 0.02 && Math.abs(w.v) < 0.05 && body.wind === 0) w.v += 0.02 * dt;
+    if (w.el) w.el.style.transform = `rotate(${(-w.a * 57.3).toFixed(2)}deg)`;
+    // while carried to the edge of the room, the next room slides in
+    if (body.mode === 'carry') {
+      const r = stage.current?.getBoundingClientRect();
+      if (r) {
+        const c = carryPt.current;
+        body.drag(c.x - r.left + body.cam, c.y - (r.bottom - FEET * body.H));
+        const f = (c.x - r.left) / r.width;
+        c.edge = f < 0.07 || f > 0.93 ? c.edge + dt : 0;
+        if (c.edge > 0.5) {
+          c.edge = -0.6;
+          goRoom(roomRef.current + (f < 0.5 ? -1 : 1), { silent: true });
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [body, goRoom]);
+  const pushSwing = () => {
+    const w = swing.current;
+    const dir = Math.abs(w.v) > 0.15 ? Math.sign(w.v) : 1;
+    // the highest swing that still keeps Yumori inside the picture
+    const { L } = swingGeo();
+    const max = Math.max(0.3, Math.min(0.85, Math.asin(Math.min(0.75, (0.28 * body.W) / Math.max(60, L)))));
+    const k = 1500 / Math.max(60, L);
+    const fastest = Math.sqrt(Math.max(0, 2 * k * (Math.cos(w.a) - Math.cos(max))));
+    w.v = dir * Math.min(fastest, Math.abs(w.v) + 0.5);
+    const top = Math.acos(Math.max(-1, Math.min(1, Math.cos(w.a) - (w.v * w.v) / (2 * k)))) / max;
+    sfx('whoosh', { pitch: 1 + top * 0.3 });
+    if (every('swingLine', 2600)) { say('swing', 0.8); voice('laugh'); }
+    gain({ xp: every('xpSwing', 4000) ? 1 : 0, needs: { happy: 2 } });
+    if (top > 0.9) remember('highSwing');
+  };
+  const rideSwing = () => mount('swing', () => {
+    body.ride(() => {
+      const w = swing.current;
+      const g = swingGeo();
+      return { x: g.x + g.L * Math.sin(w.a), y: -(g.top - g.L * Math.cos(w.a)), angle: -w.a * 57.3 };
+    });
+    brain.hold('swinging');
+    pushSwing();
+  });
+
+  /** only a tap on the way down counts; tapping on the way up spoils that jump's timing */
+  const tapTramp = () => {
+    const up = body.vy < -120;
+    tapBoost.current = up ? -1 : tapBoost.current === -1 ? -1 : performance.now();
+  };
+  // trampoline: each landing gives some speed back, a well-timed tap gives more
+  const rideTramp = () => mount('tramp', () => {
+    brain.hold('bouncing');
+    missed.current = 0;
+    const max = Math.sqrt(2 * 2500 * body.H * 0.6);
+    const jump = (hit: number) => {
+      const timed = performance.now() - tapBoost.current < 380;
+      tapBoost.current = 0;
+      missed.current = timed ? 0 : missed.current + 1;
+      const v = Math.max(330, Math.min(max, timed ? hit * 1.1 + 110 : hit * 0.93));
+      const n = Math.min(5, Math.floor((v / max) * 5.02));
+      sfx('boing', { pitch: 0.8 + (v / max) * 0.7 });
+      setStars(n);
+      if (timed) emit('star', 2, 40);
+      if (n >= 5) {
+        window.setTimeout(() => {
+          sfx('special');
+          emit('star', 7, 90);
+          say('topStar');
+          voice('excited');
+        }, (v / 2500) * 1000);
+        remember('highJump');
+        if (every('topStar', 6000)) {
+          count('highJumps');
+          gain({ xp: 6, care: 2, needs: { happy: 8, energy: -3 } });
+        }
+      } else if (every('trampJoy', 3000)) gain({ xp: 1, needs: { happy: 2, energy: -1 } });
+      if (missed.current > 14) {
+        setSpot(null);
+        setStars(0);
+        brain.release();
+        window.setTimeout(() => body.mode === 'air' && body.walk((roomIndex('play') + 0.66) * body.W, 0.4), 0);
+      }
+      return v;
+    };
+    body.onLand = jump;
+    body.leap(430);
+    say('tramp');
+  });
+  useEffect(() => {
+    // whatever held a pose ends when Yumori leaves the spot
+    if (spot === 'swing' || spot === 'tramp') return;
+    setStars(0);
+    if (mood === 'swinging' || mood === 'bouncing') brain.release();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot]);
 
   // ---------------- arrival ----------------
   useEffect(() => {
@@ -179,7 +422,10 @@ export default function PetHome() {
   };
 
   const wake = useCallback((early: boolean) => {
-    mutate((p) => ({ ...p, asleep: false, updatedAt: Date.now() }));
+    const h0 = petRef.current.house;
+    const cozy = comfort({ ...h0, teeth: h0.teeth >= 60 });
+    mutate((p) => ({ ...p, asleep: false, updatedAt: Date.now(), house: { ...p.house, dark: false, blanket: false, story: false } }));
+    if (!early && cozy >= 3) gain({ xp: 4 + cozy, care: cozy - 1, needs: { happy: cozy * 3, love: 4 } });
     remember('firstWake');
     const steps: Step[] = [
       { mood: 'waking', ms: 1300, lock: true, run: () => voice('yawn') },
@@ -188,7 +434,8 @@ export default function PetHome() {
     if (early) steps.push({ mood: 'grumpy', ms: 1300, run: () => { say('wokeEarly'); voice('grumpy'); } });
     else steps.push({ mood: 'happy', ms: 900, run: () => say('woke') });
     brain.play(steps, true);
-  }, [brain, mutate, remember, say, voice]);
+    window.setTimeout(leave, 2600);
+  }, [brain, gain, leave, mutate, remember, say, voice]);
 
   const goSleep = useCallback((auto = false) => {
     const s = petRef.current;
@@ -199,21 +446,23 @@ export default function PetHome() {
       voice('excited');
       return;
     }
-    setSheet(null);
-    setWalkMs(Math.abs(x - BED_X) * 18);
-    setX(BED_X);
-    brain.play([
-      { mood: 'walking', ms: Math.max(300, Math.abs(x - BED_X) * 18) },
+    setStory(null);
+    const settle = () => brain.play([
       { mood: 'yawning', ms: 1200, lock: true, run: () => { voice('yawn'); say('yawn'); } },
       { mood: 'sleepy', ms: 700, lock: true, run: () => {
         mutate((p) => ({ ...p, asleep: true, updatedAt: Date.now() }));
+        const h = petRef.current.house;
+        if (comfort({ ...h, teeth: h.teeth >= 60 }) >= 5) remember('cozyNight');
         count('naps');
         remember('firstNap');
         legacy((f) => ({ naps: f.naps + 1 }));
         sfx('switch');
       } },
     ], true);
-  }, [brain, count, legacy, mutate, remember, say, sfx, voice, x]);
+    const toBed = () => mount('bed', settle);
+    if (roomRef.current === roomIndex('bed')) toBed();
+    else goRoom(roomIndex('bed'), { then: toBed });
+  }, [brain, count, goRoom, legacy, mount, mutate, remember, say, sfx, voice]);
 
   // energy comes back while sleeping; a full rest ends the nap
   useEffect(() => {
@@ -221,19 +470,13 @@ export default function PetHome() {
     const id = window.setInterval(() => {
       const s = petRef.current;
       if (s.needs.energy >= 100) wake(false);
-      else gain({ needs: { energy: 3 } });
+      else gain({ needs: { energy: 2.2 + comfort({ ...s.house, teeth: s.house.teeth >= 60 }) * 0.5 } });
       if (Math.random() < 0.25) voice('snore');
     }, 1500);
     return () => window.clearInterval(id);
   }, [pet.asleep, gain, wake, voice]);
 
   // ---------------- touch ----------------
-  const stageX = (clientX: number) => {
-    const r = stage.current?.getBoundingClientRect();
-    if (!r) return x;
-    return Math.max(24, Math.min(76, ((clientX - r.left) / r.width) * 100));
-  };
-
   const endHold = () => {
     holdTimers.current.forEach((id) => window.clearTimeout(id));
     holdTimers.current = [];
@@ -269,16 +512,45 @@ export default function PetHome() {
     }
     if (g.kind === 'carryEnd') {
       carrying.current = false;
-      setLift(0);
       brain.release();
-      brain.play([{ mood: 'surprised', ms: 350, run: () => sfx('boing') }, { mood: 'happy', ms: 800, run: () => say('drop', 0.6) }]);
+      // let go above the sofa, tub, bed, trampoline or swing: Yumori lands on it
+      const target = (Object.keys(SPOTS) as SpotId[]).find((k) => roomIndex(SPOTS[k].room) === roomRef.current && Math.abs(body.frac - SPOTS[k].x) < SPOTS[k].half * 0.8 && body.y < seat(k).y + 14);
+      if (target) {
+        const at = seat(target);
+        body.jumpTo(at.x, at.y, 8, () => {
+          setSpot(target);
+          sfx(target === 'tub' ? 'water' : 'place');
+          if (target === 'tramp') rideTramp2.current();
+          else if (target === 'swing') rideSwing2.current();
+          else say(target === 'sofa' ? 'sofa' : target === 'tub' ? 'bath' : 'bed', 0.7);
+        });
+        return;
+      }
+      const high = body.y < -body.size * 0.5;
+      body.onLand = (hit) => {
+        sfx(hit > 500 ? 'boing' : 'place', { pitch: 0.9 });
+        if (hit > 500 && every('land', 500)) brain.play([{ mood: 'surprised', ms: 500 }, { mood: 'laughing', ms: 800, run: () => say('drop', 0.6) }]);
+        return hit > 620 ? hit * 0.32 : 0;
+      };
+      body.release();
+      if (high) voice('jump');
       return;
     }
     if (g.kind === 'tiltEnd') {
       setTilt(0);
       return;
     }
-    if (brain.isLocked() || eating.current) return;
+    if (brain.isLocked() || eating.current || heldRef.current || toolRef.current) return;
+    if (g.kind === 'tap' && spotRef.current === 'tramp') {
+      tapTramp();
+      return;
+    }
+    if (g.kind === 'tap' && spotRef.current === 'swing') {
+      pushSwing();
+      return;
+    }
+    if ((spotRef.current === 'tramp' || spotRef.current === 'swing') && g.kind !== 'carryStart' && g.kind !== 'carryMove') return;
+    if (g.kind !== 'tilt' && g.kind !== 'carryMove') body.halt();
 
     // sleeping Yumori: gentle special reactions
     if (s.asleep) {
@@ -458,6 +730,8 @@ export default function PetHome() {
         return;
       case 'carryStart':
         carrying.current = true;
+        setSpot(null);
+        body.grab();
         brain.hold('carried');
         voice('jump');
         say('carry', 0.8);
@@ -465,32 +739,114 @@ export default function PetHome() {
         remember('firstCarry');
         gain({ needs: { happy: 2 } });
         return;
-      case 'carryMove': {
-        setWalkMs(0);
-        setX(stageX(g.clientX));
-        const r = stage.current?.getBoundingClientRect();
-        if (r) setLift(Math.max(-150, Math.min(0, g.clientY - (r.bottom - 70))));
-        return;
-      }
-      case 'rub':
+      case 'carryMove':
+        carryPt.current = { ...carryPt.current, x: g.clientX, y: g.clientY };
         return;
     }
   };
 
-  // ---------------- feeding ----------------
-  const feed = (food: PetFood) => {
+  // ---------------- feeding: held to the mouth, bite by bite ----------------
+  const mouthAt = () => {
+    const r = body.squashEl?.querySelector('svg')?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.76, near: r.width * 0.42 } : { x: innerWidth / 2, y: innerHeight / 2, near: 60 };
+  };
+  const holdFood = (food: PetFood, x: number, y: number, bites = 0) => {
     const s = petRef.current;
     if (s.asleep) {
       say('sleepy');
-      return;
+      return false;
     }
-    if (eating.current || brain.isLocked()) return;
-    const drink = food.cat === 'drink';
-    if (!drink && s.needs.hunger >= 96) {
+    if (eating.current || heldRef.current || brain.isLocked()) return false;
+    if (food.cat !== 'drink' && s.needs.hunger >= 96) {
       brain.play([{ mood: 'sitting', ms: 1500, run: () => { say('full'); voice('yum'); } }]);
       remember('tooFull');
-      return;
+      return false;
     }
+    sfx('pickup');
+    body.halt();
+    setPlate(null);
+    setSheet(null);
+    const h: Held = { food, bites, x, y, auto: false };
+    heldRef.current = h;
+    setHeld(h);
+    lastBite.current = performance.now();
+    if (!s.foods.includes(food.id) && !bites) { voice('curious'); say('new', 0.7); }
+    return true;
+  };
+  const autoFeed = () => {
+    const m = mouthAt();
+    lastBite.current = performance.now() + 60;
+    setHeld((h) => (h ? { ...h, auto: true, x: m.x, y: m.y + 14 } : h));
+  };
+  const pickFood = (food: PetFood, from: DOMRect, bites = 0) => {
+    if (holdFood(food, from.left + from.width / 2, from.top + from.height / 2, bites)) window.setTimeout(autoFeed, 30);
+  };
+  const startDrag = (food: PetFood, e: RPE<HTMLElement>) => {
+    if (!holdFood(food, e.clientX, e.clientY)) return;
+    const mv = (ev: PointerEvent) => setHeld((h) => (h && !h.auto ? { ...h, x: ev.clientX, y: ev.clientY } : h));
+    const up = () => {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      const h = heldRef.current;
+      if (!h || h.auto) return;
+      const m = mouthAt();
+      if (Math.hypot(h.x - m.x, h.y - m.y) < m.near * 1.7) autoFeed();
+      else {
+        // leftovers wait on the plate
+        if (h.bites) setPlate({ food: h.food, bites: h.bites });
+        heldRef.current = null;
+        setHeld(null);
+        brain.release();
+        sfx('drop');
+      }
+    };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  /** while a snack is held: open wide when it is close, bite when it touches */
+  const biteTick = () => {
+    const h = heldRef.current;
+    if (!h) return;
+    const m = mouthAt();
+    const d = Math.hypot(h.x - m.x, h.y - m.y);
+    body.look = { x: (h.x - m.x) / 120, y: (h.y - m.y) / 120 };
+    const now = performance.now();
+    if (d < m.near && now - lastBite.current > 520) {
+      lastBite.current = now;
+      const n = h.bites + 1;
+      const drink = h.food.cat === 'drink';
+      heldRef.current = { ...h, bites: n };
+      setHeld((q) => (q ? { ...q, bites: n } : q));
+      brain.play([{ mood: drink ? 'drinking' : 'eating', ms: 470 }, { mood: 'opening', ms: 4000 }]);
+      sfx(h.food.sound);
+      emit(drink ? 'drop' : 'crumb', 4, 34);
+      if (n >= BITES) {
+        heldRef.current = null;
+        setHeld(null);
+        feed(h.food);
+      }
+    } else if (d < m.near * 2.6 && now - lastBite.current > 480 && mood !== 'opening') {
+      brain.hold('opening');
+      if (every('aah', 1500)) say('more', h.bites ? 0.5 : 0.2);
+    } else if (d >= m.near * 2.6 && mood === 'opening') brain.hold('curious');
+  };
+  const biteRef = useRef(biteTick);
+  biteRef.current = biteTick;
+  useEffect(() => {
+    if (!held) return;
+    const id = window.setInterval(() => biteRef.current(), 90);
+    return () => {
+      window.clearInterval(id);
+      body.look = null;
+    };
+  }, [!held, body]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** the last bite went down: reactions and rewards */
+  const feed = (food: PetFood) => {
+    const s = petRef.current;
+    const drink = food.cat === 'drink';
     eating.current = true;
     const first = !s.foods.includes(food.id);
     const fav = FAVORITES.includes(food.id);
@@ -502,17 +858,7 @@ export default function PetHome() {
 
     const reaction: PetMood = fav ? 'veryHappy' : food.sound === 'sour' ? 'sour' : combo || wished ? 'loved' : 'happy';
     const steps: Step[] = [];
-    if (first && !fav) steps.push({ mood: 'curious', ms: 700, lock: true, run: () => { voice('curious'); say('new'); } });
-    steps.push({ mood: 'surprised', ms: 320, lock: true });
-    steps.push({
-      mood: drink ? 'drinking' : 'eating', ms: 1300, lock: true,
-      run: () => {
-        sfx(food.sound);
-        window.setTimeout(() => sfx(food.sound), 420);
-        if (!drink) window.setTimeout(() => sfx(food.sound), 840);
-        emit(drink ? 'drop' : 'crumb', 5, 30);
-      },
-    });
+    if (!drink) steps.push({ mood: 'eating', ms: 620, lock: true, run: () => sfx(food.sound) });
     steps.push({
       mood: reaction, ms: 1500,
       run: () => {
@@ -528,6 +874,11 @@ export default function PetHome() {
         else if (food.sound === 'sour') say('sour');
         else say(drink ? 'drink' : 'yum', first ? 0 : 0.7);
         eating.current = false;
+        if (!drink) {
+          const messy = Math.min(3, petRef.current.house.mess + (Math.random() < 0.75 ? 1 : 0));
+          setHouse((h) => ({ mess: messy, teeth: Math.max(0, h.teeth - (food.cat === 'sweet' || food.cat === 'magic' || food.cat === 'bakery' ? SWEET_TEETH : 3)) }));
+          if (messy >= 2) remember('messyCheeks');
+        }
 
         // rewards
         const xp = 3 + (first ? 5 : 0) + (fav && !s.favorites.includes(food.id) ? 6 : 0) + (wished ? 4 : 0) + (combo ? 3 : 0);
@@ -560,99 +911,457 @@ export default function PetHome() {
     brain.play(steps, true);
   };
 
-  const yumoriCenter = () => {
-    const r = yumoriBox.current?.getBoundingClientRect();
-    return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.7 } : { x: innerWidth / 2, y: innerHeight / 2 };
+  // ---------------- things to hold: toothbrush, soap, shower, towel … ----------------
+  const useTool = (id: ToolId, cx: number, cy: number, dist: number, dt: number) => {
+    const r = body.squashEl?.querySelector('svg')?.getBoundingClientRect();
+    if (!r) return;
+    const vx = ((cx - r.left) / r.width) * 200;
+    const vy = ((cy - r.top) / r.height) * 220;
+    const over = vx > 0 && vx < 200 && vy > -10 && vy < 215;
+    const b = bathRef.current;
+    const put = (n: Partial<typeof b>) => {
+      bathRef.current = { ...bathRef.current, ...n };
+      setBath(bathRef.current);
+    };
+    if (id === 'brush') {
+      const near = Math.hypot(vx - 100, vy - 164) < 48;
+      if (near && mood !== 'brushing' && !brain.isLocked()) brain.hold('brushing');
+      if (!near || dist < 0.5) return;
+      const n = Math.min(100, b.brush + dist / 6.5);
+      if (every('scrub', 210)) { sfx('rustle', { pitch: 1.5 + Math.random() * 0.3 }); emit('foam', 1, 26); }
+      if (n < 100) { put({ brush: n }); return; }
+      if (b.brush >= 100) return;
+      put({ brush: 100 });
+      stopTool();
+      window.setTimeout(() => put({ brush: 0 }), 900);
+      const fresh = petRef.current.house.teeth < 92;
+      setHouse(() => ({ teeth: 100 }));
+      brain.play([{ mood: 'veryHappy', ms: 1300, run: () => { sfx('sparkle'); emit('star', 5, 50); say('teeth'); voice('happy'); } }]);
+      remember('cleanTeeth');
+      if (fresh) { count('brushes'); gain({ xp: 6, care: 2, needs: { clean: 8 } }); }
+      return;
+    }
+    if (id === 'napkin') {
+      if (Math.hypot(vx - 100, vy - 166) > 60 || dist < 0.5) return;
+      rubbed.current += dist;
+      if (every('wipe', 260)) sfx('rustle');
+      if (mood !== 'pinched' && every('wipeFace', 700)) brain.act('pinched', 600);
+      if (rubbed.current > 90 && petRef.current.house.mess > 0) {
+        rubbed.current = 0;
+        const left = petRef.current.house.mess - 1;
+        setHouse(() => ({ mess: left }));
+        if (left <= 0) {
+          stopTool();
+          brain.play([{ mood: 'happy', ms: 1000, run: () => { sfx('sparkle'); say('wiped'); voice('love'); emit('heart', 3, 40); } }]);
+          gain({ xp: 3, care: 1, needs: { clean: 5, love: 3 } });
+        }
+      }
+      return;
+    }
+    if (!over) { body.wind = 0; return; }
+    if (id === 'soap' || id === 'shampoo') {
+      const cap = vy < 112;
+      if (dist < 0.5) return;
+      if (cap !== (id === 'shampoo')) return;
+      const k: 'hair' | 'body' = cap ? 'hair' : 'body';
+      const n = Math.min(100, b[k] + dist / 7);
+      const next: Partial<typeof b> = { [k]: n };
+      if (Math.random() < 0.4 && b.suds.filter((q) => q.cap === cap).length < 20) {
+        // keep the foam on Yumori, not in the air around it
+        const t0 = Math.max(-1, Math.min(1, (vx - 100) / (cap ? 82 : 46)));
+        const y = cap ? Math.max(104 - Math.sqrt(1 - t0 * t0) * 84, Math.min(100, vy)) : Math.max(118, Math.min(194, vy));
+        const inFace = !cap && y < 178 && Math.abs(t0) < 0.72;
+        next.suds = [...b.suds, { id: pid.current++, x: 100 + t0 * (cap ? 80 : 45), y: inFace ? 182 + Math.random() * 10 : y, r: 7 + Math.random() * 7, cap }];
+        if (every('foam', 150)) sfx('bubble', { pitch: 0.9 + Math.random() * 0.4 });
+      }
+      put(next);
+      if (every('foamLine', 3500)) { say('foam', 0.7); voice(cap ? 'hum' : 'laugh'); }
+      if (!brain.isLocked() && every('foamFace', 1300)) brain.act(cap ? 'relaxed' : 'laughing', 1200);
+      if (n >= 100 && b[k] < 100) { sfx('sparkle'); stopTool(); }
+      return;
+    }
+    if (id === 'shower') {
+      if (every('water', 480)) sfx('water');
+      if (every('dropFx', 160)) emit('drop', 1, 40);
+      const wet = Math.min(100, b.wet + dt * 45);
+      const before = b.suds.length;
+      let suds = b.suds;
+      rinseAcc.current += dt * 9;
+      if (before && rinseAcc.current >= 1) {
+        const n = Math.floor(rinseAcc.current);
+        rinseAcc.current -= n;
+        suds = [...b.suds].sort((p, q) => Math.abs(p.x - vx) - Math.abs(q.x - vx)).slice(n);
+      }
+      put({ wet, suds });
+      if (!brain.isLocked() && every('showerFace', 1400)) brain.act('relaxed', 1300);
+      if (before && !suds.length) {
+        const good = (b.body + b.hair) / 200;
+        const dirty = petRef.current.needs.clean < 90;
+        gain({ xp: dirty ? Math.round(10 * good) : 2, care: dirty && good > 0.6 ? 3 : 0, needs: { clean: Math.round(100 * good), happy: 6 } });
+        setHouse(() => ({ mess: 0 }));
+        if (good > 0.6) { count('baths'); remember('firstBath'); wasClean.current = false; }
+        stopTool();
+        sfx('sparkle');
+        emit('star', 6, 60);
+        say('bathDone');
+        voice('excited');
+      }
+      return;
+    }
+    // towel and dryer
+    if (b.wet <= 0) return;
+    if (id === 'dryer') {
+      body.wind = vx < 100 ? 1 : -1;
+      if (!brain.isLocked() && every('dryFace', 1200)) brain.act('relaxed', 1150);
+    } else {
+      if (dist < 0.5) return;
+      if (every('rub', 260)) { sfx('rustle'); body.nudgeCap(Math.random() < 0.5 ? 90 : -90); }
+      if (!brain.isLocked() && every('rubFace', 1100)) brain.act('laughing', 900);
+    }
+    const wet = Math.max(0, b.wet - (id === 'dryer' ? dt * 34 : dist / 6));
+    put({ wet });
+    if (wet <= 0) {
+      stopTool();
+      put({ body: 0, hair: 0, brush: 0 });
+      if (!wasClean.current) {
+        wasClean.current = true;
+        remember('fluffyBath');
+        gain({ xp: 4, care: 2, needs: { happy: 6, love: 4 } });
+      }
+      brain.play([{ mood: 'veryHappy', ms: 1400, run: () => { sfx('sparkle'); say('fluffy'); voice('happy'); emit('heart', 4, 50); } }]);
+      if (spotRef.current === 'tub') window.setTimeout(leave, 1500);
+    }
   };
+  const rubbed = useRef(0);
+  const rinseAcc = useRef(0);
+  const toolPath = useRef(0);
+  const toolT0 = useRef(0);
+  const useToolRef = useRef(useTool);
+  useToolRef.current = useTool;
+  const stopTool = () => {
+    toolRef.current = null;
+    setTool(null);
+    body.wind = 0;
+    if (mood === 'brushing') brain.release();
+  };
+  /** where a tool goes when it works by itself (after a tap) */
+  const autoPoint = (id: ToolId, time: number) => {
+    const r = body.squashEl?.querySelector('svg')?.getBoundingClientRect();
+    if (!r) return null;
+    const w = Math.sin(time * 9);
+    const P: Partial<Record<ToolId, [number, number]>> = {
+      brush: [100 + w * 20, 164], napkin: [100 + w * 32, 166], shampoo: [100 + w * 66, 52 + Math.cos(time * 5) * 26], soap: [100 + w * 44, 158 + Math.cos(time * 4) * 28],
+      shower: [100 + Math.sin(time * 2.4) * 64, 20], towel: [100 + w * 56, 110 + Math.cos(time * 3) * 62], dryer: [time % 3 < 1.5 ? 12 : 188, 60 + Math.sin(time * 3) * 34],
+    };
+    const [vx, vy] = P[id] ?? [100, 110];
+    return { x: r.left + (vx / 200) * r.width, y: r.top + (vy / 220) * r.height };
+  };
+  useEffect(() => body.tick((dt) => {
+    const tl = toolRef.current;
+    if (!tl) return;
+    const time = (performance.now() - toolT0.current) / 1000;
+    if (tl.auto) {
+      const at = autoPoint(tl.id, time);
+      if (!at || time > 9) { stopRef.current(); return; }
+      const d = Math.hypot(at.x - tl.x, at.y - tl.y);
+      const nx = tl.x + (at.x - tl.x) * Math.min(1, dt * 11);
+      const ny = tl.y + (at.y - tl.y) * Math.min(1, dt * 11);
+      toolPath.current += d < 90 ? Math.hypot(nx - tl.x, ny - tl.y) * 1.35 : 0;
+      toolRef.current = { ...tl, x: nx, y: ny };
+      setTool(toolRef.current);
+    }
+    const dist = toolPath.current;
+    toolPath.current = 0;
+    const c = toolRef.current;
+    if (c) useToolRef.current(c.id, c.x, c.y, dist, dt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [body]);
+  const stopRef = useRef(stopTool);
+  stopRef.current = stopTool;
 
-  const pickFood = (food: PetFood, from: DOMRect) => {
+  const grabTool = (id: ToolId, e: RPE<HTMLButtonElement> | null, from: DOMRect) => {
     if (petRef.current.asleep) {
       say('sleepy');
       return;
     }
-    if (eating.current || ghost) return;
+    if (brain.isLocked() || eating.current || heldRef.current) return;
+    const x0 = e?.clientX ?? from.left + from.width / 2;
+    const y0 = e?.clientY ?? from.top;
     sfx('pickup');
-    const c = yumoriCenter();
-    setGhost({ food, x: from.left + from.width / 2, y: from.top + from.height / 2, fly: { tx: c.x, ty: c.y } });
-  };
-
-  const startDrag = (food: PetFood, e: RPE<HTMLButtonElement>) => {
-    if (eating.current) return;
-    sfx('pickup');
-    setGhost({ food, x: e.clientX, y: e.clientY });
-    const moveFn = (ev: PointerEvent) => setGhost((gh) => (gh && !gh.fly ? { ...gh, x: ev.clientX, y: ev.clientY } : gh));
-    const upFn = (ev: PointerEvent) => {
-      window.removeEventListener('pointermove', moveFn);
-      window.removeEventListener('pointerup', upFn);
-      window.removeEventListener('pointercancel', upFn);
-      const r = yumoriBox.current?.getBoundingClientRect();
-      const hit = r && ev.type === 'pointerup' && ev.clientX > r.left - 20 && ev.clientX < r.right + 20 && ev.clientY > r.top - 20 && ev.clientY < r.bottom + 20;
-      setGhost(null);
-      if (hit) feed(food);
-      else sfx('drop');
+    rubbed.current = 0;
+    toolPath.current = 0;
+    toolT0.current = performance.now();
+    const begin = { id, x: x0, y: y0, auto: false };
+    toolRef.current = begin;
+    setTool(begin);
+    // washing happens in the tub, teeth at the sink — Yumori gets there by itself
+    if (here === 'bath' && id !== 'brush' && id !== 'napkin' && spotRef.current !== 'tub' && !(id === 'towel' || id === 'dryer')) mount('tub');
+    else if (id === 'brush' && spotRef.current !== 'tub') body.walk((roomIndex('bath') + 0.34) * body.W, 0.7);
+    else body.halt();
+    const goAuto = () => {
+      const c = toolRef.current;
+      if (!c) return;
+      toolT0.current = performance.now();
+      toolRef.current = { ...c, auto: true };
+      setTool(toolRef.current);
     };
-    window.addEventListener('pointermove', moveFn);
-    window.addEventListener('pointerup', upFn);
-    window.addEventListener('pointercancel', upFn);
-  };
-
-  // ---------------- bath ----------------
-  const startBath = () => {
-    if (pet.asleep) {
-      say('sleepy');
+    if (!e) {
+      window.setTimeout(goAuto, 60);
       return;
     }
-    setSheet(null);
-    setBathing(true);
-    setScrub(0);
-    setFoam([]);
-    setWalkMs(Math.abs(x - 52) * 14);
-    setX(52);
-    brain.hold('happy');
-    sfx('water');
-    voice('happy');
+    let moved = 0;
+    const mv = (ev: PointerEvent) => {
+      const c = toolRef.current;
+      if (!c || c.auto) return;
+      const d = Math.hypot(ev.clientX - c.x, ev.clientY - c.y);
+      moved += d;
+      toolPath.current += d;
+      toolRef.current = { ...c, x: ev.clientX, y: ev.clientY };
+      setTool(toolRef.current);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!toolRef.current || toolRef.current.auto) return;
+      if (moved < 12) goAuto();
+      else stopRef.current();
+    };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
-  const rub = (clientX: number, clientY: number, dist: number) => {
-    if (rinsing) return;
-    const r = stage.current?.getBoundingClientRect();
-    if (!r) return;
-    setScrub((v) => Math.min(100, v + dist / 7));
-    if (Math.random() < 0.35) {
-      setFoam((f) => [...f.slice(-34), { id: pid.current++, x: clientX - r.left, y: clientY - r.top, s: 14 + Math.random() * 18 }]);
-      if (every('foam', 160)) sfx('bubble', { pitch: 0.9 + Math.random() * 0.4 });
+
+  // foam and water left on Yumori slowly go away by themselves outside the tub
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const b = bathRef.current;
+      if (toolRef.current || spotRef.current === 'tub' || (!b.wet && !b.suds.length)) return;
+      const n = { ...b, wet: Math.max(0, b.wet - 3), suds: b.suds.slice(1) };
+      if (!n.wet && !n.suds.length) Object.assign(n, { body: 0, hair: 0 });
+      bathRef.current = n;
+      setBath(n);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // ---------------- things in the rooms ----------------
+  const wakeOr = (fn: () => void) => {
+    if (petRef.current.asleep) {
+      if (roomRef.current === roomIndex('bed')) say('sleepy');
+      else { store.toast(t.house.hints.browsing, t.house.rooms.bed, 'moon'); }
+      return;
     }
-    if (every('bathGiggle', 1800)) {
-      voice(Math.random() < 0.5 ? 'laugh' : 'happy');
-      brain.hold(Math.random() < 0.5 ? 'laughing' : 'relaxed');
+    if (brain.isLocked() || eating.current || body.mode === 'carry') return;
+    fn();
+  };
+  const doBed = (id: 'pajama' | 'story' | 'blanket' | 'light' | 'sleep') => {
+    const h = petRef.current.house;
+    const asleep = petRef.current.asleep;
+    if (id === 'light') {
+      sfx('switch');
+      setHouse(() => ({ dark: !h.dark }));
+      if (!h.dark && !asleep) {
+        say('dark', 0.8);
+        // tucked in and tired: the dark does the rest
+        if (spotRef.current === 'bed' && petRef.current.needs.energy <= 70) window.setTimeout(() => { if (petRef.current.house.dark && spotRef.current === 'bed') goSleep(false); }, 1500);
+      }
+      return;
+    }
+    if (id === 'sleep') {
+      if (asleep) wake(petRef.current.needs.energy < 50);
+      else goSleep(false);
+      return;
+    }
+    if (id === 'blanket' && asleep) {
+      sfx('rustle');
+      setHouse(() => ({ blanket: !h.blanket }));
+      return;
+    }
+    wakeOr(() => {
+      if (id === 'pajama') {
+        sfx('rustle');
+        body.squash(2.4);
+        const on = !h.pajama;
+        window.setTimeout(() => {
+          setHouse(() => ({ pajama: on }));
+          sfx('equip');
+          emit('star', 4, 50);
+        }, 260);
+        brain.play([{ mood: 'surprised', ms: 320 }, { mood: on ? 'loved' : 'happy', ms: 1300, run: () => { voice('love'); if (on) say('pajama'); } }]);
+      } else if (id === 'story') {
+        mount('bed', () => {
+          setStory(petRef.current.counters.stories ?? 0);
+          brain.hold('listening');
+          sfx('open');
+        });
+      } else {
+        mount('bed', () => {
+          sfx('rustle');
+          setHouse(() => ({ blanket: !h.blanket }));
+          if (!h.blanket) brain.play([{ mood: 'relaxed', ms: 1500, run: () => { say('tuck'); voice('hum'); emit('heart', 2, 30); } }]);
+        });
+      }
+    });
+  };
+  const endStory = () => {
+    setStory(null);
+    setHouse(() => ({ story: true }));
+    count('stories');
+    remember('bedtimeStory');
+    gain({ xp: 6, care: 2, needs: { love: 6, happy: 4 } });
+    sfx('sparkle');
+    brain.play([{ mood: 'yawning', ms: 1300, run: () => voice('yawn') }, { mood: 'sleepy', ms: 2600, run: () => say('yawn') }]);
+  };
+  const doPot = (i: number) => wakeOr(() => {
+    const p = petRef.current.house.pots[i];
+    if (pouring !== null || !p) return;
+    setSpot(null);
+    // afterwards Yumori steps back, so the other pots stay in reach
+    const stepBack = () => window.setTimeout(() => { if (present() && !spotRef.current && !petRef.current.asleep && body.mode === 'stand') body.walk((roomIndex('garden') + 0.68) * body.W, 0.45); }, 1300);
+    body.walk((roomIndex('garden') + 0.12 + i * 0.17 + 0.21) * body.W, 0.6, () => {
+      if (p.stage >= 3) {
+        sfx('harvest');
+        setHouse((h) => ({ pots: h.pots.map((q, k) => (k === i ? { stage: 0, at: 0 } : q)) }));
+        count('blooms');
+        gain({ xp: 6, care: 4, needs: { happy: 6 } });
+        emit('flower', 6, 60);
+        brain.act('loved', 1500);
+        voice('love');
+        say('bloom');
+        stepBack();
+        return;
+      }
+      if (!potReady(p)) {
+        say('potWait');
+        brain.act('curious', 1200);
+        sfx('hint');
+        stepBack();
+        return;
+      }
+      setPouring(i);
+      brain.act('playing', 1300);
+      sfx('water');
+      window.setTimeout(() => sfx('water'), 480);
+      window.setTimeout(() => {
+        setPouring(null);
+        sfx('grow');
+        const st = p.stage + 1;
+        setHouse((h) => ({ pots: h.pots.map((q, k) => (k === i ? { stage: st, at: Date.now() } : q)) }));
+        gain({ xp: 3, needs: { happy: 3 } });
+        if (st >= 3) {
+          remember('firstBloom');
+          brain.act('veryHappy', 1300);
+          voice('excited');
+          say('bloom');
+        } else {
+          brain.act('happy', 900);
+          say('watered', 0.8);
+        }
+        stepBack();
+      }, 1300);
+    });
+  });
+  const act = (id: string) => {
+    if (Date.now() - swiped.current < 350) return;
+    if (id.startsWith('pot')) return doPot(Number(id.slice(3)));
+    switch (id) {
+      case 'lamp': sfx('switch'); setHouse((h) => ({ lamp: !h.lamp })); return;
+      case 'light': return doBed('light');
+      case 'book': sfx('open'); setSheet('book'); return;
+      case 'arcade': return wakeOr(() => { sfx('select'); setSheet('play'); });
+      case 'music':
+        sfx('switch');
+        setMusicOn((m) => !m);
+        if (!music) wakeOr(() => { leave(); brain.play([{ mood: 'dancing', ms: 3000, run: () => { emit('note', 3, 50); say('music'); } }, { mood: 'dancing', ms: 3000 }, { mood: 'happy', ms: 700 }]); gain({ needs: { happy: 4 } }); });
+        return;
+      case 'sofa': return wakeOr(() => (spot === 'sofa' ? leave() : mount('sofa', () => { brain.play([{ mood: 'sitting', ms: 2600, run: () => { say('sofa'); voice('hum'); } }, { mood: 'relaxed', ms: 2600 }]); gain({ needs: { love: 2, energy: 2 } }); })));
+      case 'fridge':
+        sfx(fridge ? 'place' : 'open');
+        setFridge(!fridge);
+        if (!fridge && !petRef.current.asleep) {
+          body.walk((roomIndex('kitchen') + 0.5) * body.W, 0.6);
+          brain.act('excited', 900);
+          voice('happy');
+        }
+        return;
+      case 'plate':
+        if (plate) { const r = stage.current!.getBoundingClientRect(); pickFood(plate.food, new DOMRect(r.left + r.width * 0.84, r.bottom - 80, 20, 20), plate.bites); }
+        return;
+      case 'stove': return wakeOr(() => { sfx('bubble'); body.walk((roomIndex('kitchen') + 0.52) * body.W, 0.6, () => { brain.act('curious', 1300); say('kitchen'); }); });
+      case 'mirror': return wakeOr(() => body.walk((roomIndex('bath') + 0.26) * body.W, 0.6, () => { brain.act(petRef.current.house.pajama ? 'shy' : 'waving', 1400); voice('happy'); }));
+      case 'tub': return wakeOr(() => (spot === 'tub' ? leave() : mount('tub', () => { say('bath'); brain.act('happy', 900); })));
+      case 'bed': return wakeOr(() => (spot === 'bed' ? leave() : mount('bed', () => { say('bed'); brain.act('relaxed', 1600); })));
+      case 'tramp':
+        if (spot === 'tramp') { tapTramp(); return; }
+        return wakeOr(rideTramp);
+      case 'swing':
+        if (spot === 'swing') { pushSwing(); return; }
+        return wakeOr(rideSwing);
     }
   };
-  const rinse = () => {
-    setRinsing(true);
-    sfx('water');
-    window.setTimeout(() => sfx('water'), 500);
-    window.setTimeout(() => {
-      setFoam([]);
-      setRinsing(false);
-      setBathing(false);
-      brain.release();
-      brain.play([{ mood: 'veryHappy', ms: 1400, run: () => { voice('excited'); say('bathDone'); emit('star', 6, 60); sfx('sparkle'); } }]);
-      gain({ xp: 10, care: 3, needs: { clean: 100, happy: 6 } });
-      count('baths');
-      remember('firstBath');
-    }, 1300);
+  const actRef = useRef(act);
+  actRef.current = act;
+  const actStable = useCallback((id: string) => actRef.current(id), []);
+  const rideTramp2 = useRef(rideTramp);
+  rideTramp2.current = rideTramp;
+  const rideSwing2 = useRef(rideSwing);
+  rideSwing2.current = rideSwing;
+
+  // the record player hums its own small tune while we stay in the living room
+  useEffect(() => {
+    if (!music) return;
+    let i = 0;
+    const id = window.setInterval(() => {
+      const n = TUNE[i++ % TUNE.length];
+      if (n !== null) sfx('catch', { pitch: 2 ** (n / 12) });
+      if (i % 8 === 0) emit('note', 1, 30);
+      if (i > TUNE.length * 3) setMusicOn(false);
+    }, 330);
+    return () => window.clearInterval(id);
+  }, [music, emit, sfx]);
+
+  // ---------------- swipe between rooms ----------------
+  const swipeDown = (e: RPE<HTMLDivElement>) => {
+    if ((e.target as Element).closest('.pet-char, .hs-ball, .hs-balloon, .hs-butterfly, .pet-wish, .hs-story')) return;
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), on: false };
   };
-  const stopBath = () => {
-    setBathing(false);
-    setFoam([]);
-    brain.release();
-    if (scrub > 10) gain({ needs: { clean: Math.round(scrub / 2) } });
+  const swipeMove = (e: RPE<HTMLDivElement>) => {
+    onStageMove(e);
+    const w = swipe.current;
+    if (!w || w.id !== e.pointerId) return;
+    const dx = e.clientX - w.x;
+    if (!w.on && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - w.y)) {
+      w.on = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    if (w.on) {
+      const end = (room === 0 && dx > 0) || (room === ROOMS.length - 1 && dx < 0);
+      body.camDrag = -dx * (end ? 0.22 : 1);
+    }
+  };
+  const swipeUp = (e: RPE<HTMLDivElement>) => {
+    const w = swipe.current;
+    if (!w || w.id !== e.pointerId) return;
+    swipe.current = null;
+    if (!w.on) return;
+    swiped.current = Date.now();
+    const dx = e.clientX - w.x;
+    const v = dx / Math.max(1, performance.now() - w.t);
+    body.camDrag = 0;
+    if (e.type !== 'pointercancel' && (Math.abs(dx) > body.W * 0.22 || (Math.abs(v) > 0.45 && Math.abs(dx) > 30))) {
+      const to = room - Math.sign(dx);
+      if (to >= 0 && to < ROOMS.length) {
+        goRoom(to);
+      }
+    }
   };
 
   // ---------------- autonomous life ----------------
   useEffect(() => {
     const id = window.setInterval(() => {
       const s = petRef.current;
-      if (busy || carrying.current || eating.current || brain.isLocked() || ghost) return;
+      if (busy || carrying.current || eating.current || brain.isLocked() || body.mode !== 'stand' || !present()) return;
       if (Date.now() < autoNext.current || brain.idleFor() < 6000) return;
       autoNext.current = Date.now() + 7000 + Math.random() * 8000;
       if (s.asleep) return;
@@ -661,16 +1370,40 @@ export default function PetHome() {
         return;
       }
       // Yumori sometimes thinks of a treat
-      if (!wish && s.needs.hunger < 80 && Math.random() < 0.3) {
+      const low = ([['hunger', 38], ['energy', 34], ['clean', 40], ['happy', 38], ['love', 34]] as [NeedId, number][]).filter(([k, lim]) => s.needs[k] < lim).sort((a, b2) => s.needs[a[0]] - s.needs[b2[0]])[0]?.[0] ?? null;
+      const R = ROOMS[roomRef.current].id;
+      // a need Yumori can take care of itself right here, or ask for politely
+      if (low && Math.random() < 0.6) {
+        if (roomFor(low) === R) {
+          if (low === 'energy') { goSleep(true); return; }
+          if (low === 'hunger') { leave(); body.walk((roomIndex('kitchen') + 0.3) * body.W, 0.45, () => { brain.act('hungry', 2400); voice('hungry'); say('hungry'); }); return; }
+          if (low === 'clean') { mount('tub', () => { brain.act('curious', 1500); say('grumpy'); }); return; }
+          if (low === 'happy') { rideTramp2.current(); return; }
+          if (low === 'love') { mount('sofa', () => { brain.act('shy', 1800); say('living'); }); return; }
+        } else if (!wish && !wantNeed && every('want', 25000)) {
+          setWantNeed(low);
+          say({ hunger: 'wantKitchen', energy: 'wantBed', clean: 'wantBath', happy: 'wantPlay', love: 'wantLiving' }[low]);
+          brain.act(low === 'hunger' ? 'hungry' : low === 'energy' ? 'yawning' : 'curious', 1700);
+          sfx('twinkle');
+          return;
+        }
+      }
+      if (bathRef.current.wet > 25 && spotRef.current !== 'tub') {
+        brain.act('shivering', 1500);
+        say('cold', 0.7);
+        return;
+      }
+      if (!wish && !wantNeed && s.needs.hunger < 80 && Math.random() < 0.25) {
         const options = PET_FOODS.filter((f) => f.level <= level);
         setWish(pick(options).id);
         sfx('twinkle');
       }
+      const seated = !!spotRef.current;
+      const own = R === 'living' && spotRef.current !== 'sofa' ? 1.6 : R === 'play' || R === 'garden' ? 1.6 : 0;
       const choices: [string, number][] = [
-        ['look', 3], ['walk', 3], ['yawn', s.needs.energy < 60 ? 3 : 0.8], ['sneeze', s.needs.clean < 50 ? 2 : 0.4],
-        ['scratch', 1.4], ['wave', 1], ['stretch', 1.4], ['sit', 1.4], ['hungry', s.needs.hunger < 40 ? 3 : 0],
-        ['sad', s.needs.happy < 35 ? 2 : 0], ['grumpy', s.needs.clean < 30 ? 2 : 0], ['toy', pet.room.slots.right ? 1.4 : 0],
-        ['dance', 0.35],
+        ['look', 3], ['walk', seated ? 1 : 3], ['own', own], ['yawn', s.needs.energy < 60 ? 3 : 0.8], ['sneeze', s.needs.clean < 50 ? 2 : 0.4],
+        ['scratch', 1.4], ['wave', 1], ['stretch', 1.4], ['sit', seated ? 2 : 1], ['hungry', s.needs.hunger < 40 ? 3 : 0],
+        ['sad', s.needs.happy < 35 ? 2 : 0], ['grumpy', s.needs.clean < 30 ? 2 : 0], ['dance', seated ? 0 : 0.35],
       ];
       const total = choices.reduce((a, [, w]) => a + w, 0);
       let r = Math.random() * total;
@@ -686,16 +1419,13 @@ export default function PetHome() {
         case 'look': {
           brain.act('curious', 1800);
           const seq = [{ x: -1, y: -0.3 }, { x: 1, y: -0.2 }, { x: 0, y: 0 }];
-          seq.forEach((l, i) => window.setTimeout(() => setLook(l), i * 600));
-          window.setTimeout(() => setLook(undefined), 1900);
+          seq.forEach((l, i) => window.setTimeout(() => { body.look = l; }, i * 600));
+          window.setTimeout(() => { body.look = null; }, 1900);
           break;
         }
         case 'walk': {
-          const nx = 26 + Math.random() * 48;
-          const ms = Math.max(500, Math.abs(nx - x) * 22);
-          setWalkMs(ms);
-          setX(nx);
-          brain.act('walking', ms);
+          setSpot(null);
+          body.walk((roomRef.current + 0.22 + Math.random() * 0.56) * body.W, 0.26 + Math.random() * 0.2);
           break;
         }
         case 'yawn': brain.act('yawning', 1300); voice('yawn'); say('yawn', 0.5); break;
@@ -711,14 +1441,11 @@ export default function PetHome() {
         case 'hungry': brain.act('hungry', 2200); voice('hungry'); say('hungry'); break;
         case 'sad': brain.act('sad', 2000); voice('sad'); say('sad'); break;
         case 'grumpy': brain.act('grumpy', 1800); voice('grumpy'); say('grumpy'); break;
-        case 'toy': {
-          const nx = 70;
-          const ms = Math.max(400, Math.abs(nx - x) * 22);
-          setWalkMs(ms);
-          setX(nx);
-          brain.play([{ mood: 'walking', ms }, { mood: 'playing', ms: 1400, run: () => { voice('laugh'); emit('note', 2, 30); } }]);
+        case 'own':
+          if (R === 'play') rideTramp2.current();
+          else if (R === 'garden') rideSwing2.current();
+          else mount('sofa', () => { brain.act('sitting', 2600); voice('hum'); });
           break;
-        }
         case 'dance':
           brain.play([{ mood: 'dancing', ms: 1400, run: () => { voice('hum'); emit('note', 3, 50); say('dance'); } }, { mood: 'dancing', ms: 1400 }, { mood: 'shy', ms: 900 }]);
           remember('soloDance');
@@ -726,7 +1453,8 @@ export default function PetHome() {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [busy, brain, ghost, goSleep, level, wish, x, pet.room.slots.right, voice, say, emit, sfx, count, remember]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, brain, goSleep, level, wish, wantNeed, voice, say, emit, sfx, count, remember]);
 
   // a wish fades after a while
   useEffect(() => {
@@ -734,6 +1462,11 @@ export default function PetHome() {
     const id = window.setTimeout(() => setWish(null), 25000);
     return () => window.clearTimeout(id);
   }, [wish]);
+  useEffect(() => {
+    if (!wantNeed) return;
+    const id = window.setTimeout(() => setWantNeed(null), 14000);
+    return () => window.clearTimeout(id);
+  }, [wantNeed]);
 
   // ---------------- activities ----------------
   const finishActivity = (id: ActivityId, score: number, max: number) => {
@@ -776,13 +1509,29 @@ export default function PetHome() {
 
   // ---------------- look toward the finger ----------------
   const onStageMove = (e: RPE<HTMLDivElement>) => {
-    if (carrying.current || bathing) return;
-    const c = yumoriCenter();
-    setLook({ x: (e.clientX - c.x) / 160, y: (e.clientY - c.y + 40) / 160 });
+    if (carrying.current || heldRef.current || !stage.current) return;
+    const r = stage.current.getBoundingClientRect();
+    body.look = { x: (e.clientX - r.left - (body.x - body.cam)) / 160, y: (e.clientY - (r.bottom - body.H * FEET + body.y - body.size * 0.6)) / 160 };
   };
 
   const snowy = activeEvents().some((e) => e.def.deco === 'snow');
-  const nightWindow = pet.asleep || new Date().getHours() >= 19 || new Date().getHours() < 6;
+  const nightWindow = new Date().getHours() >= 19 || new Date().getHours() < 6;
+  const houseView = useMemo(() => ({
+    room: pet.room, focus: focusSlot, night: nightWindow, snowy, spot, lamp: H.lamp, music, fridge, stars, pots: H.pots, dark: H.dark, covered: H.blanket,
+    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable,
+  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable]);
+  // the swing's ropes hang from the bar and end at Yumori's seat
+  useLayoutEffect(() => {
+    const el = swing.current.el;
+    if (!el || !size.u) return;
+    const g = swingGeo();
+    const h = (g.L * 200) / 184;
+    Object.assign(el.style, { left: `${SPOTS.swing.x * 100}%`, bottom: `${FEET * size.h + g.top - h}px`, height: `${h}px`, width: `${h / 2}px`, marginLeft: `${-h / 4}px`, transformOrigin: '50% 0' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, room]);
+  const swingRef = useCallback((el: HTMLElement | null) => { swing.current.el = el; }, []);
+  const cozy = comfort({ ...H, teeth: H.teeth >= 60 });
+  const inBath = here === 'bath';
   const ActivityView = activity ? ACTIVITY_VIEW[activity] : null;
 
   return (
@@ -799,102 +1548,139 @@ export default function PetHome() {
         </div>
       </GameHeader>
 
-      <div className="pet-needs" role="list" aria-label="needs">
+      <div className="pet-needs">
         {NEEDS.map((n) => {
           const v = Math.round(pet.needs[n.id]);
           return (
-            <div key={n.id} role="listitem" className={`pet-need ${v < 35 ? 'low' : ''}`} aria-label={`${t.pet.needs[n.id]} ${v}%`} title={t.pet.needs[n.id]}>
+            <button key={n.id} type="button" className={`pet-need ${v < 35 ? 'low' : ''}`} aria-label={`${t.pet.needs[n.id]} ${v}%. ${t.house.goTo(t.house.rooms[roomFor(n.id)])}`} onClick={() => goRoom(roomIndex(roomFor(n.id)))}>
               <span className="pet-need-ring" style={{ background: `conic-gradient(${n.color} ${v * 3.6}deg, rgba(255,255,255,.7) 0)` }}>
                 <span className="pet-need-in"><ArtIcon id={n.art} size={20} /></span>
               </span>
               <small>{t.pet.needs[n.id]}</small>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      <div ref={stage} className={`pet-stage ${pet.asleep ? 'asleep' : ''}`} onPointerMove={onStageMove} onPointerLeave={() => !carrying.current && setLook(undefined)}>
-        <PetRoom wall={pet.room.wall} floor={pet.room.floor} slots={pet.room.slots} night={nightWindow} snowy={snowy} focus={focusSlot} />
+      <div
+        ref={stage}
+        className="pet-stage"
+        style={{ ['--u' as string]: `${size.u}px` }}
+        onPointerDown={swipeDown}
+        onPointerMove={swipeMove}
+        onPointerUp={swipeUp}
+        onPointerCancel={swipeUp}
+        onPointerLeave={() => { if (!carrying.current) body.look = null; }}
+        onClickCapture={(e: RME) => { if (Date.now() - swiped.current < 300) e.stopPropagation(); }}
+      >
+        <div className="hs-track" ref={(el) => { body.track = el; }}>
+          <HouseRooms h={houseView} current={room} swingRef={swingRef} />
 
-        <motion.div
-          className="pet-pos"
-          animate={{ left: `${x}%`, y: lift + (pet.asleep ? -26 : 0), scale: pet.asleep ? 0.8 : 1 }}
-          transition={carrying.current ? { duration: 0 } : lift === 0 && walkMs === 0 ? { type: 'spring', stiffness: 260, damping: 14 } : { duration: reduced ? 0 : walkMs / 1000, ease: 'easeInOut' }}
-        >
-          <AnimatePresence>
-            {speech && (
-              <motion.div key={speech.id} className="speech pet-speech" initial={{ opacity: 0, y: 10, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
-                {speech.text}
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <AnimatePresence>{wish && !pet.asleep && !bathing && <WishBubble key={wish} food={wish} />}</AnimatePresence>
-          <div ref={yumoriBox} className="pet-yumori-box">
-            <PetCharacter
-              mood={mood}
-              bump={brain.bump}
-              size={YUMORI_SIZE}
-              look={mood === 'sleeping' || mood === 'fainted' ? undefined : look}
-              tilt={tilt}
-              clean={pet.needs.clean}
-              bathing={bathing}
-              ariaLabel={`Yumori — ${t.pet.moods[mood] ?? mood}`}
-              onGesture={(g) => (g.kind === 'rub' ? rub(g.clientX, g.clientY, g.dist) : onGesture(g))}
-            />
-            {bathing && <span className="pet-tub" aria-hidden="true"><ArtIcon id="bathTub" size="100%" /></span>}
-          </div>
-          {particles.map((p) => (
-            <motion.span
-              key={p.id}
-              className={`pet-pt pt-${p.kind}`}
-              initial={{ x: p.x * 0.3, y: p.y, opacity: 1, scale: 0.6 }}
-              animate={{ x: p.x, y: p.kind === 'crumb' || p.kind === 'drop' ? 40 : -120, opacity: 0, scale: 1.1 }}
-              transition={{ duration: 1.3, ease: 'easeOut' }}
-              aria-hidden="true"
-            >
-              {p.kind === 'heart' ? '♥' : p.kind === 'star' ? '✦' : p.kind === 'note' ? '♪' : p.kind === 'flower' ? '✿' : ''}
-            </motion.span>
-          ))}
-        </motion.div>
-
-        {foam.map((f) => (
-          <span key={f.id} className="pet-foam" style={{ left: f.x, top: f.y, width: f.s, height: f.s }} aria-hidden="true" />
-        ))}
-        {rinsing && <div className="pet-shower" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <span key={i} style={{ left: `${30 + (i * 37) % 40}%`, animationDelay: `${(i % 5) * 0.12}s` }} />)}</div>}
-
-        {bathing && (
-          <div className="pet-bath-bar">
-            <span>{scrub >= 100 ? t.pet.bath.done : t.pet.bath.help}</span>
-            <span className="progress-bar small"><span style={{ width: `${scrub}%` }} /></span>
-            <div className="pet-bath-actions">
-              <button className="btn btn-small btn-soft" onClick={stopBath}>{t.pet.bath.cancel}</button>
-              <button className="btn btn-small btn-primary" onClick={rinse} disabled={scrub < 100 || rinsing}>{t.pet.bath.rinse}</button>
+          {size.u > 0 && (
+            <div className="hs-toys" style={{ left: `${room * 100}%` }}>
+              {here === 'living' && (
+                <Ball body={body} room={room} label={t.house.props.ball}
+                  willChase={() => !petRef.current.asleep && present() && !spotRef.current && !brain.isLocked() && !busy}
+                  onThrow={() => { if (petRef.current.asleep) return; if (spotRef.current) leave(); say('ball', 0.7); voice('excited'); sfx('whoosh'); }}
+                  onBounce={(v) => sfx('boing', { pitch: 1 + Math.min(0.5, v / 2400) })}
+                  onKick={(n) => { sfx('thud', { pitch: 1.5 }); voice(n % 2 ? 'jump' : 'laugh'); emit('star', 2, 30); count('kicks'); remember('ballPal'); }}
+                  onRest={(n) => { brain.act('happy', 900); gain({ xp: every('xpBall', 9000) ? Math.min(6, n + 1) : 0, care: every('careBall', 30000) ? 1 : 0, needs: { happy: n * 3, energy: -2 } }); }} />
+              )}
+              {here === 'play' && (
+                <Balloon body={body} room={room} label={t.house.props.balloon}
+                  canHelp={() => !petRef.current.asleep && present() && !spotRef.current && !brain.isLocked()}
+                  onHit={(n, by) => { sfx('pop', { pitch: 0.7 + Math.min(0.6, n * 0.04) }); setBalloonN(n); if (by) voice('jump'); if (n === 1) say('balloon'); if (n >= 10) remember('balloonTen'); }}
+                  onEnd={(n) => { setBalloonN(0); if (n >= 3) { brain.act('laughing', 900); voice('laugh'); gain({ xp: every('xpBalloon', 8000) ? Math.min(8, n) : 0, care: n >= 10 && every('careBalloon', 30000) ? 2 : 0, needs: { happy: Math.min(14, n) } }); } }} />
+              )}
+              {here === 'garden' && [0, 1].map((i) => (
+                <Butterfly key={i} body={body} room={room} seed={i} label={t.house.props.butterfly}
+                  onLand={() => { if (petRef.current.asleep || !present()) return; sfx('twinkle'); remember('butterflyFriend'); if (spotRef.current !== 'swing') { brain.act('shy', 2200); say('butterfly', 0.8); } gain({ xp: every('xpFly', 8000) ? 2 : 0, needs: { happy: 4 } }); }} />
+              ))}
+              {balloonN > 1 && <b className="hs-count">{t.house.balloonCount(balloonN)}</b>}
+              {pouring !== null && <span className="hs-can" style={{ left: `${12 + pouring * 17}%` }} aria-hidden="true"><ToolArt id="can" size={size.u * 17} /><i /><i /><i /></span>}
             </div>
-          </div>
-        )}
+          )}
 
+          <div ref={(el) => { body.shadow = el; }} className="pet-ground" style={{ width: size.y * 0.62, marginLeft: -size.y * 0.31 }} aria-hidden="true" />
+          <PetCharacter
+            body={body}
+            mood={mood}
+            bump={brain.bump}
+            size={size.y}
+            tilt={tilt}
+            clean={pet.needs.clean}
+            suds={bath.suds as Suds[]}
+            wet={bath.wet}
+            mess={H.mess}
+            pajama={H.pajama}
+            free={spot === null}
+            ariaLabel={`Yumori — ${t.pet.moods[mood] ?? mood}`}
+            onGesture={onGesture}
+          />
+          <Follow body={body}>
+            <AnimatePresence>
+              {speech && (
+                <motion.div key={speech.id} className="speech pet-speech" initial={{ opacity: 0, y: 10, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
+                  {speech.text}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
+              {(wish || wantNeed) && !pet.asleep && !held && !tool && (
+                <Thought key={wantNeed ?? wish} need={wantNeed} food={wantNeed ? null : wish} onGo={() => { sfx('tap'); const n = wantNeed; setWantNeed(null); if (n) goRoom(roomIndex(roomFor(n))); else goRoom(roomIndex('kitchen'), { then: () => setFridge(true) }); }} />
+              )}
+            </AnimatePresence>
+            {particles.map((p) => (
+              <motion.span
+                key={p.id}
+                className={`pet-pt pt-${p.kind}`}
+                initial={{ x: p.x * 0.3, y: p.y, opacity: 1, scale: 0.6 }}
+                animate={p.kind === 'crumb' || p.kind === 'drop' ? { x: [p.x * 0.3, p.x * 0.8, p.x], y: [p.y, p.y - 14, 62], opacity: [1, 1, 0], scale: 1 } : { x: p.x, y: -120, opacity: 0, scale: 1.1 }}
+                transition={{ duration: p.kind === 'crumb' || p.kind === 'drop' ? 0.75 : 1.3, ease: p.kind === 'crumb' || p.kind === 'drop' ? 'easeIn' : 'easeOut' }}
+                aria-hidden="true"
+              >
+                {p.kind === 'heart' ? '♥' : p.kind === 'star' ? '✦' : p.kind === 'note' ? '♪' : p.kind === 'flower' ? '✿' : ''}
+              </motion.span>
+            ))}
+          </Follow>
+        </div>
+
+        {room > 0 && <button type="button" className="hs-arrow l" onClick={() => goRoom(room - 1)} aria-label={`${t.house.prev}: ${t.house.rooms[ROOMS[room - 1].id]}`}>‹</button>}
+        {room < ROOMS.length - 1 && <button type="button" className="hs-arrow r" onClick={() => goRoom(room + 1)} aria-label={`${t.house.next}: ${t.house.rooms[ROOMS[room + 1].id]}`}>›</button>}
+        <div className="hs-corner">
+          {here === 'bed' && <button type="button" onClick={() => { sfx('tap'); setSheet('room'); }}><ArtIcon id="lamp" size={24} /><small>{t.house.decorate}</small></button>}
+          {here !== 'living' && <button type="button" onClick={() => { sfx('tap'); setSheet('book'); }} aria-label={t.pet.book.title}><ArtIcon id="memoryBook" size={24} /></button>}
+        </div>
+        <AnimatePresence>
+          {story !== null && <StoryCard key="story" index={story} onPage={() => { voice('hum'); if (every('storyLook', 2000)) emit('star', 2, 30); }} onEnd={endStory} onClose={() => { setStory(null); brain.release(); }} />}
+        </AnimatePresence>
       </div>
 
-      <AnimatePresence initial={false} mode="wait">
-        {sheet === 'food' && !bathing ? (
-          <FoodTray key="tray" pet={pet} level={level} onPick={pickFood} onDragStart={startDrag} />
+      <div className="hs-panel">
+        {here === 'kitchen' && fridge && !pet.asleep && !H.mess ? (
+          <FoodTray pet={pet} level={level} onPick={(f, r) => pickFood(f, r)} onDragStart={startDrag} />
+        ) : here === 'kitchen' && fridge && !pet.asleep ? (
+          <>
+            <FoodTray pet={pet} level={level} onPick={(f, r) => pickFood(f, r)} onDragStart={startDrag} />
+            <button type="button" className="hs-napkin" aria-label={t.house.tools.napkin} onPointerDown={(e) => { e.preventDefault(); grabTool('napkin', e, e.currentTarget.getBoundingClientRect()); }} onClick={(e) => e.detail === 0 && grabTool('napkin', null, e.currentTarget.getBoundingClientRect())}><ToolArt id="napkin" size={36} /></button>
+          </>
+        ) : here === 'kitchen' && H.mess > 0 && !pet.asleep ? (
+          <ToolShelf tools={['napkin']} tip={t.house.hints.kitchenMess} active={tool?.id ?? null} onGrab={grabTool} />
+        ) : inBath && !pet.asleep ? (
+          <ToolShelf tools={BATH_TOOLS} tip={t.house.bath[bathTip(bath, H.teeth)]} active={tool?.id ?? null} onGrab={grabTool} />
+        ) : here === 'bed' ? (
+          <BedBar s={{ pajama: H.pajama, story: H.story, blanket: H.blanket, dark: H.dark, asleep: pet.asleep, cozy }} onDo={doBed} />
         ) : (
-          <motion.p key="hint" className="pet-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{pet.asleep ? t.pet.asleepHint : t.pet.hint}</motion.p>
+          <p className="pet-hint">{pet.asleep ? t.house.hints.browsing : spot === 'tramp' ? t.house.hints.tramp : spot === 'swing' ? t.house.hints.swing : t.house.hints[here as 'living' | 'kitchen' | 'play' | 'garden']}</p>
         )}
-      </AnimatePresence>
+      </div>
 
       <nav className="pet-dock" aria-label={t.pet.title}>
-        {([
-          ['food', 'strawberry', t.pet.dock.food, () => setSheet(sheet === 'food' ? null : 'food')],
-          ['play', 'ball', t.pet.dock.play, () => (pet.asleep ? say('sleepy') : setSheet('play'))],
-          ['bath', 'soap', t.pet.dock.bath, () => (bathing ? stopBath() : startBath())],
-          ['sleep', pet.asleep ? 'sun' : 'moon', pet.asleep ? t.pet.dock.wake : t.pet.dock.sleep, () => (pet.asleep ? wake(pet.needs.energy < 50) : goSleep(false))],
-          ['room', 'lamp', t.pet.dock.room, () => setSheet('room')],
-          ['book', 'memoryBook', t.pet.dock.book, () => setSheet('book')],
-        ] as [string, string, string, () => void][]).map(([id, art, label, fn]) => (
-          <button key={id} className={`pet-dock-btn ${(sheet === id || (id === 'bath' && bathing)) ? 'on' : ''}`} onClick={() => { sfx('tap'); fn(); }} aria-pressed={sheet === id}>
-            <ArtIcon id={art} size={30} />
-            <span>{label}</span>
+        {ROOMS.map((r, i) => (
+          <button key={r.id} className={`pet-dock-btn ${i === room ? 'on' : ''}`} aria-current={i === room ? 'true' : undefined} onClick={() => { sfx('tap'); goRoom(i); }}>
+            <ArtIcon id={r.art} size={30} />
+            <span>{t.house.rooms[r.id]}</span>
+            {r.need && pet.needs[r.need] < 35 && <i className="hs-dot" aria-hidden="true" />}
           </button>
         ))}
       </nav>
@@ -917,27 +1703,34 @@ export default function PetHome() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {ghost && (
-          <motion.div
-            className="pet-ghost"
-            initial={{ x: ghost.x - 30, y: ghost.y - 30, scale: 1 }}
-            animate={ghost.fly ? { x: ghost.fly.tx - 30, y: ghost.fly.ty - 30, scale: 0.6 } : { x: ghost.x - 30, y: ghost.y - 30, scale: 1.1 }}
-            transition={ghost.fly ? { duration: 0.45, ease: 'easeIn' } : { duration: 0 }}
-            onAnimationComplete={() => {
-              if (ghost.fly) {
-                const f = ghost.food;
-                setGhost(null);
-                feed(f);
-              }
-            }}
-            aria-hidden="true"
-          >
-            <ArtIcon id={ghost.food.art} size={60} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {held && (
+        <div className={`pet-ghost ${held.auto ? 'fly' : ''}`} style={{ transform: `translate(${held.x - 30}px, ${held.y - 30}px)` }} aria-hidden="true">
+          <Bitten food={held.food} bites={held.bites} />
+        </div>
+      )}
+      {tool && (
+        <div className={`pet-ghost hs-held t-${tool.id}`} style={{ transform: `translate(${tool.x - 38}px, ${tool.y - 38}px)` }} aria-hidden="true">
+          <span><ToolArt id={tool.id} size={76} /></span>
+          {tool.id === 'shower' && <i className="hs-rain">{Array.from({ length: 9 }, (_, i) => <b key={i} style={{ left: `${8 + i * 9}%`, animationDelay: `${(i % 4) * 0.11}s` }} />)}</i>}
+          {tool.id === 'dryer' && <i className={`hs-air ${body.wind < 0 ? 'flip' : ''}`}><b /><b /><b /></i>}
+        </div>
+      )}
     </div>
   );
 }
 
+
+/** speech, thoughts and sparkles float beside Yumori without tilting along */
+function Follow({ body, children }: { body: PetBody; children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => body.tick(() => {
+    const e = el.current;
+    if (!e) return;
+    // keep bubbles inside the room even when Yumori stands at its edge or jumps high
+    const y = Math.max(body.y, -(body.H * (1 - FEET) - body.size * 1.1 - 74));
+    e.style.transform = `translate3d(${body.x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    const f = body.frac;
+    e.style.setProperty('--shift', `${f < 0.3 ? (0.3 - f) * body.W : f > 0.7 ? (0.7 - f) * body.W : 0}px`);
+  }), [body]);
+  return <div ref={el} className="pet-follow" style={{ height: body.size * 1.1, width: body.size, marginLeft: -body.size / 2 }}>{children}</div>;
+}
