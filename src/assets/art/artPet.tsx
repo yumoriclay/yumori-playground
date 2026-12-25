@@ -181,4 +181,13 @@ export const artPet: Record<string, () => ReactElement> = {
       <circle cx={-12} cy={-6} r={2} fill="#fff" /><circle cx={14} cy={-4} r={2} fill="#fff" /><Face y={4} s={0.8} />
     </g>
   ),
+  camera: () => (
+    <g>
+      <path d="M-14 -22 L-8 -32 H8 L14 -22Z" fill="#ffc2d6" {...S} />
+      <rect x={-38} y={-22} width={76} height={50} rx={12} fill="#ffc2d6" {...S} />
+      <path d="M-37 2 H37" {...S} strokeWidth={2} />
+      <circle cy={4} r={18} fill="#fff" {...S} /><circle cy={4} r={11} fill="#a9d8f5" {...S} /><circle cx={-4} cy={0} r={3.4} fill="#fff" />
+      <circle cx={27} cy={-13} r={4} fill="#ffe27a" {...S} strokeWidth={2} />
+    </g>
+  ),
 };

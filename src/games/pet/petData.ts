@@ -115,6 +115,8 @@ export const WALLS: { id: string; a: string; b: string; level?: number; cost?: n
   { id: 'lavender', a: '#efe6ff', b: '#ded0fb', cost: 30 },
   { id: 'sky', a: '#e2f2ff', b: '#cbe6fb', level: 4 },
   { id: 'sakura', a: '#ffe6f0', b: '#ffd2e3', cost: 60 },
+  { id: 'lemon', a: '#fff8d6', b: '#ffeeb0', cost: 25 },
+  { id: 'rosy', a: '#ffd9e0', b: '#ffc0cf', cost: 45 },
   { id: 'starry', a: '#4d4782', b: '#3a3466', level: 8 },
 ];
 export const FLOORS: { id: string; a: string; b: string; level?: number; cost?: number }[] = [
@@ -122,15 +124,21 @@ export const FLOORS: { id: string; a: string; b: string; level?: number; cost?: 
   { id: 'rose', a: '#ffd9e2', b: '#f8c4d2', cost: 20 },
   { id: 'mintTile', a: '#d4f1e4', b: '#bfe8d6', level: 3 },
   { id: 'cream', a: '#fff3dc', b: '#f6e2bf', cost: 40 },
+  { id: 'lilac', a: '#eadfff', b: '#d8c7fa', cost: 30 },
+  { id: 'skyFloor', a: '#dcefff', b: '#c3e0f7', level: 4 },
 ];
 
 export type SlotId = 'wall' | 'shelf' | 'left' | 'right' | 'rug' | 'ceiling';
 export const SLOTS: SlotId[] = ['ceiling', 'wall', 'shelf', 'left', 'right', 'rug'];
 
+export type DecorKind = 'ceiling' | 'wall' | 'shelf' | 'corner' | 'rug' | 'tree' | 'garden';
+
 export interface DecorItem {
   id: string;
   art: string;
-  slot: SlotId;
+  slot: SlotId | DecorKind;
+  /** cannot be bought: comes from a present or a full album page */
+  from?: 'gift' | 'album';
   level?: number;
   cost?: number;
 }
@@ -157,7 +165,18 @@ export const DECOR: DecorItem[] = [
   { id: 'rugRound', art: 'rugRound', slot: 'rug', cost: 10 },
   { id: 'rugRect', art: 'rugRect', slot: 'rug', level: 5 },
 ];
-export const decorById = (id: string) => DECOR.find((d) => d.id === id);
+/** for the whole house; owned under the same keys as the bedroom's pieces */
+export const EXTRA_DECOR: DecorItem[] = [
+  { id: 'windChime', art: 'windChime', slot: 'ceiling', cost: 25 }, { id: 'lampion', art: 'lanternGlow', slot: 'ceiling', level: 5 }, { id: 'rainbowArch', art: 'rainbow', slot: 'ceiling', from: 'album' },
+  { id: 'mapScroll', art: 'mapScroll', slot: 'wall', cost: 20 }, { id: 'moonSign', art: 'moon', slot: 'wall', cost: 25 }, { id: 'heartSign', art: 'heart', slot: 'wall', level: 3 },
+  { id: 'flowerWreath', art: 'flowerCrown', slot: 'wall', from: 'album' }, { id: 'starFrame', art: 'starRainbow', slot: 'wall', from: 'gift' },
+  { id: 'desk', art: 'desk', slot: 'corner', cost: 40 }, { id: 'taiko', art: 'taiko', slot: 'corner', cost: 45 }, { id: 'littlePiano', art: 'piano', slot: 'corner', from: 'gift' },
+  { id: 'bigBear', art: 'bear', slot: 'corner', from: 'album' }, { id: 'bigCupcake', art: 'cupcake', slot: 'corner', from: 'album' }, { id: 'yumoriDoll', art: 'yumoriMini', slot: 'corner', from: 'album' },
+  { id: 'treeSakura', art: 'treeSakura', slot: 'tree', cost: 20 }, { id: 'treeRound', art: 'treeRound', slot: 'tree', cost: 10 }, { id: 'pine', art: 'pine', slot: 'tree', cost: 15 }, { id: 'mushroomHouse', art: 'mushroomHouse', slot: 'tree', cost: 45 }, { id: 'torii', art: 'torii', slot: 'tree', level: 6 },
+  { id: 'bush', art: 'bush', slot: 'garden', cost: 8 }, { id: 'sunflower', art: 'sunflower', slot: 'garden', cost: 10 }, { id: 'tulip', art: 'tulip', slot: 'garden', cost: 8 }, { id: 'signpost', art: 'signpost', slot: 'garden', cost: 15 }, { id: 'stones', art: 'stones', slot: 'garden', cost: 12 },
+  { id: 'gardenDuck', art: 'duck', slot: 'garden', cost: 25 }, { id: 'gardenFrog', art: 'frog', slot: 'garden', cost: 25 }, { id: 'stoneLantern', art: 'stoneLantern', slot: 'garden', level: 4 }, { id: 'gardenPond', art: 'pond', slot: 'garden', from: 'gift' },
+];
+export const decorById = (id: string) => DECOR.find((d) => d.id === id) ?? EXTRA_DECOR.find((d) => d.id === id);
 
 // ---------------- activities ----------------
 
@@ -219,6 +238,13 @@ export const MEMORIES: { id: string; art: string; hidden?: boolean }[] = [
   { id: 'allBetter', art: 'heart' },
   { id: 'newLook', art: 'hanger' },
   { id: 'puddleSplash', art: 'cloud' },
+  { id: 'firstGift', art: 'ribbon' },
+  { id: 'firstSticker', art: 'star' },
+  { id: 'albumPage', art: 'rainbow' },
+  { id: 'albumFull', art: 'crown' },
+  { id: 'goodListener', art: 'heart' },
+  { id: 'firstPhoto', art: 'camera' },
+  { id: 'homeStylist', art: 'palette' },
   { id: 'firstSeed', art: 'flower' },
   { id: 'firstHarvest', art: 'carrot' },
   { id: 'fullGarden', art: 'pumpkin' },
@@ -243,6 +269,8 @@ export interface PetCounters {
   checkups: number; cures: number; puddles: number;
   // the vegetable garden and the companions
   harvests: number; palCare: number;
+  // presents, requests, stickers and photos
+  swings: number; photos: number; requests: number; stickers: number; gifts: number;
 }
 
 export interface PetAchievementDef {
@@ -267,6 +295,9 @@ export const PET_ACHIEVEMENTS: PetAchievementDef[] = [
   { id: 'skyJumper', art: 'star', goal: 5, care: 20, value: (s) => s.counters.highJumps ?? 0 },
   { id: 'healthHero', art: 'medkit', goal: 5, care: 20, value: (s) => (s.counters.checkups ?? 0) + (s.counters.cures ?? 0) },
   { id: 'bigCloset', art: 'hanger', goal: 4, care: 20, value: (s) => s.clothes },
+  { id: 'helper', art: 'heart', goal: 15, care: 20, value: (s) => s.counters.requests ?? 0 },
+  { id: 'collector', art: 'star', goal: 40, care: 30, value: (s) => s.counters.stickers ?? 0 },
+  { id: 'photographer', art: 'camera', goal: 5, care: 15, value: (s) => s.counters.photos ?? 0 },
   { id: 'farmer', art: 'carrot', goal: 20, care: 20, value: (s) => s.counters.harvests ?? 0 },
   { id: 'palLover', art: 'bunny', goal: 30, care: 20, value: (s) => s.counters.palCare ?? 0 },
   { id: 'decorator', art: 'lamp', goal: 6, care: 20, value: (s) => s.owned.length },

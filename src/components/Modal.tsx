@@ -12,18 +12,20 @@ interface Props {
 /** Bottom-sheet style dialog: soft, thumb-friendly, closes on backdrop/Escape. */
 export default function Modal({ open, onClose, children, labelledBy, className = '' }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const id = window.setTimeout(() => ref.current?.querySelector<HTMLElement>('button, [href], input')?.focus(), 60);
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current?.();
     window.addEventListener('keydown', key);
     return () => {
       window.clearTimeout(id);
       window.removeEventListener('keydown', key);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

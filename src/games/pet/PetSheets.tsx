@@ -6,8 +6,8 @@ import Modal from '../../components/Modal';
 import { ArtIcon } from '../../assets/art/art';
 import { IconLock } from '../../components/Icons';
 import {
-  ACTIVITIES, DECOR, FAVORITES, FLOORS, FOOD_CATS, MEMORIES, PET_ACHIEVEMENTS, PET_FOODS, SLOTS, WALLS,
-  type ActivityId, type FoodCat, type PetFood, type SlotId,
+  ACTIVITIES, FAVORITES, FOOD_CATS, MEMORIES, PET_ACHIEVEMENTS, PET_FOODS,
+  type ActivityId, type FoodCat, type PetFood,
 } from './petData';
 import type { PetSave } from './petSave';
 
@@ -107,96 +107,6 @@ export function PlayMenu({ open, onClose, level, pet, onStart }: { open: boolean
 }
 
 // ---------------- room decorating ----------------
-
-type RoomTab = 'paper' | 'floor' | SlotId;
-
-export function RoomSheet({
-  open, onClose, pet, level, onFocus, onSet, onBuy,
-}: {
-  open: boolean;
-  onClose: () => void;
-  pet: PetSave;
-  level: number;
-  onFocus: (s: SlotId | null) => void;
-  onSet: (tab: RoomTab, id: string | null) => void;
-  onBuy: (key: string, cost: number) => boolean;
-}) {
-  const { t, sfx } = useApp();
-  const [tab, setTab] = useState<RoomTab>('paper');
-  const tabs: RoomTab[] = ['paper', 'floor', ...SLOTS];
-  const pickTab = (x: RoomTab) => {
-    sfx('switch');
-    setTab(x);
-    onFocus(x === 'paper' || x === 'floor' ? null : x);
-  };
-
-  type Opt = { id: string | null; art?: string; swatch?: [string, string]; level?: number; cost?: number; key: string };
-  const opts: Opt[] =
-    tab === 'paper'
-      ? WALLS.map((w) => ({ id: w.id, swatch: [w.a, w.b], level: w.level, cost: w.cost, key: `wall:${w.id}` }))
-      : tab === 'floor'
-        ? FLOORS.map((w) => ({ id: w.id, swatch: [w.a, w.b], level: w.level, cost: w.cost, key: `floor:${w.id}` }))
-        : [{ id: null, key: 'none' }, ...DECOR.filter((d) => d.slot === tab).map((d) => ({ id: d.id, art: d.art, level: d.level, cost: d.cost, key: `decor:${d.id}` }))];
-  const current = tab === 'paper' ? pet.room.wall : tab === 'floor' ? pet.room.floor : pet.room.slots[tab] ?? null;
-
-  const choose = (o: Opt) => {
-    if (o.id === null) {
-      onSet(tab, null);
-      sfx('remove');
-      return;
-    }
-    const owned = pet.owned.includes(o.key) || (!o.cost && (!o.level || o.level <= level));
-    if (!owned) {
-      if (o.level && o.level > level) {
-        sfx('wrong');
-        return;
-      }
-      if (!onBuy(o.key, o.cost ?? 0)) {
-        sfx('wrong');
-        return;
-      }
-    }
-    sfx('place');
-    onSet(tab, o.id);
-  };
-
-  return (
-    <Modal open={open} onClose={() => { onFocus(null); onClose(); }} className="pet-sheet pet-room-sheet" labelledBy="pet-room-title">
-      <h2 id="pet-room-title" className="modal-title">{t.pet.room.title}</h2>
-      <p className="pet-care-line"><ArtIcon id="heart" size={18} /> {pet.care} {t.pet.careShort}</p>
-      <div className="chip-row pet-room-tabs" role="tablist">
-        {tabs.map((x) => (
-          <button key={x} role="tab" aria-selected={tab === x} className={`chip sm ${tab === x ? 'on' : ''}`} onClick={() => pickTab(x)}>
-            {x === 'paper' ? t.pet.room.wall : x === 'floor' ? t.pet.room.floor : t.pet.room.slots[x]}
-          </button>
-        ))}
-      </div>
-      <div className="pet-room-grid">
-        {opts.map((o) => {
-          const free = !o.cost && (!o.level || o.level <= level);
-          const owned = o.id === null || pet.owned.includes(o.key) || free;
-          const levelLocked = !owned && !!o.level && o.level > level;
-          const on = current === o.id;
-          return (
-            <button key={o.key} className={`pet-room-opt ${on ? 'on' : ''} ${levelLocked ? 'locked' : ''}`} onClick={() => choose(o)} aria-pressed={on}
-              aria-label={o.id ? t.pet.room.names[o.id] ?? o.id : t.pet.room.none}>
-              <span className="pet-room-opt-art">
-                {o.swatch ? <span className="pet-swatch" style={{ background: `linear-gradient(${o.swatch[0]}, ${o.swatch[1]})` }} /> : o.art ? <ArtIcon id={o.art} size={46} /> : <span className="pet-none">∅</span>}
-              </span>
-              <small>{o.id ? t.pet.room.names[o.id] ?? o.id : t.pet.room.none}</small>
-              {!owned && (
-                <span className="pet-room-price">{levelLocked ? <><IconLock size={11} /> {t.pet.room.level(o.level!)}</> : <>♥ {o.cost}</>}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <div className="modal-actions"><button className="btn btn-primary" onClick={() => { onFocus(null); onClose(); }}>{t.common.done}</button></div>
-    </Modal>
-  );
-}
-
-// ---------------- memory book ----------------
 
 export function MemoryBook({ open, onClose, pet, level }: { open: boolean; onClose: () => void; pet: PetSave; level: number }) {
   const { t, lang } = useApp();

@@ -65,7 +65,7 @@ const Bow = ({ x, y, c = '#ff8fb1' }: { x: number; y: number; c?: string }) => <
 const Daisy = ({ x, y }: { x: number; y: number }) => <g transform={`translate(${x} ${y})`}>{[0, 60, 120, 180, 240, 300].map((a) => <ellipse key={a} cy={-6} rx={3.600} ry={5} fill="#fff" {...T} strokeWidth={1.500} transform={`rotate(${a})`} />)}<circle r={3.600} fill="#ffd34d" {...T} strokeWidth={1.500} /></g>;
 const Crown = ({ x, y }: { x: number; y: number }) => <path d="M-12 6 L-14 -8 L-6 -1 L0 -12 L6 -1 L14 -8 L12 6Z" fill="#ffe27a" {...T} transform={`translate(${x} ${y})`} />;
 /** a companion, looking to the right; feet at y = 98 */
-export function BuddyArt({ id, acc = null, shut = false, shape = false }: { id: BuddyId; acc?: AccId | null; shut?: boolean; shape?: boolean }) {
+export function BuddyArt({ id, acc = null, shut = false, shape = false, still = false }: { id: BuddyId; acc?: AccId | null; shut?: boolean; shape?: boolean; /** for photos: no skateboard */ still?: boolean }) {
   return (
     <svg viewBox="0 0 110 100" width="100%" height="100%" overflow="visible" aria-hidden="true" className={shape ? 'bd-shape' : ''}>
       {id === 'bunny' ? (
@@ -84,7 +84,7 @@ export function BuddyArt({ id, acc = null, shut = false, shape = false }: { id: 
         </g>
       ) : (
         <g>
-          <g className="bd-board"><rect x={12} y={93} width={82} height={6} rx={3} fill="#ff9fbe" {...T} /><circle cx={28} cy={102} r={5} fill="#fff3b8" {...T} /><circle cx={78} cy={102} r={5} fill="#fff3b8" {...T} /></g>
+          {!still && <g className="bd-board"><rect x={12} y={93} width={82} height={6} rx={3} fill="#ff9fbe" {...T} /><circle cx={28} cy={102} r={5} fill="#fff3b8" {...T} /><circle cx={78} cy={102} r={5} fill="#fff3b8" {...T} /></g>}
           <path d="M8 94 C10 86 26 84 46 84 C62 84 62 70 66 60 C70 48 94 48 96 62 C98 76 92 95 80 95 H14 C9 95 7 95 8 94Z" fill="#fff0a8" {...S} />
           <g className="bd-ears" style={{ transformOrigin: '82px 56px' }}><path d="M75 53 L70 36 M88 53 L93 36" {...S} /><circle cx={70} cy={34} r={4.500} fill="#ffd34d" {...T} /><circle cx={93} cy={34} r={4.500} fill="#ffd34d" {...T} /></g>
           <Eyes x={82} y={64} d={7} shut={shut} /><path d="M78 72 q4 4 8 0" fill="none" {...T} /><ellipse cx={70} cy={71} rx={4} ry={2.500} fill="#ffb48a" /><ellipse cx={93} cy={71} rx={3} ry={2.500} fill="#ffb48a" />

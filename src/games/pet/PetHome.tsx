@@ -28,7 +28,12 @@ import { SeedBag } from './FarmArt';
 import { cropById, cropOfFood, type BuddyId } from './farm';
 import { BEDS, useFarm } from './useFarm';
 import { tintKey } from '../dress/dye';
-import { FoodTray, MemoryBook, PlayMenu, RoomSheet } from './PetSheets';
+import { FoodTray, MemoryBook, PlayMenu } from './PetSheets';
+import TodaySheet, { GiftBox, type TodayTab } from './TodaySheet';
+import PhotoStudio from './PhotoStudio';
+import DecorBar from './DecorBar';
+import { useDaily } from './useDaily';
+import type { DecorTab } from './decor';
 import ActivityShell, { activityReward } from './activities/ActivityShell';
 import Peekaboo from './activities/Peekaboo';
 import BubblePop from './activities/BubblePop';
@@ -36,12 +41,12 @@ import CatchStar from './activities/CatchStar';
 import PatRhythm from './activities/PatRhythm';
 import HideSeek from './activities/HideSeek';
 import LittleDance from './activities/LittleDance';
-import { ACTIVITIES, FAVORITES, NEEDS, PET_FOODS, decorById, type ActivityId, type NeedId, type PetFood, type SlotId } from './petData';
+import { ACTIVITIES, FAVORITES, NEEDS, PET_FOODS, decorById, type ActivityId, type NeedId, type PetFood } from './petData';
 import '../../components/living/living.css';
 import './pet.css';
 import './house.css';
 
-type Sheet = null | 'play' | 'room' | 'book' | 'wear' | 'pals';
+type Sheet = null | 'play' | 'today' | 'photo' | 'book' | 'wear' | 'pals';
 type Want = NeedId | 'clinic';
 const roomOfWant = (w: Want): RoomId => (w === 'clinic' ? 'clinic' : roomFor(w));
 const CLINIC_IDS: ToolId[] = ['thermo', 'stetho', 'torch', 'cotton', 'pad', 'syrup', 'plaster'];
@@ -74,7 +79,9 @@ export default function PetHome() {
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [wish, setWish] = useState<string | null>(null);
-  const [focusSlot, setFocusSlot] = useState<SlotId | null>(null);
+  const [focusSlot, setFocusSlot] = useState<string | null>(null);
+  const [decorating, setDecorating] = useState(false);
+  const [todayTab, setTodayTab] = useState<TodayTab>('today');
   const [held, setHeld] = useState<Held | null>(null);
   const [plate, setPlate] = useState<{ food: PetFood; bites: number } | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -329,6 +336,7 @@ export default function PetHome() {
       return { x: g.x + g.L * Math.sin(w.a), y: -(g.top - g.L * Math.cos(w.a)), angle: -w.a * 57.3 };
     });
     brain.hold('swinging');
+    count('swings');
     pushSwing();
   });
 
@@ -957,6 +965,17 @@ export default function PetHome() {
     setSpeech({ id: pid.current++, text });
     speechTimer.current = window.setTimeout(() => setSpeech(null), 2600);
   };
+  const daily = useDaily({ pet, petRef, store, setHouse });
+  const readyBefore = useRef(daily.ready);
+  useEffect(() => {
+    if (daily.ready > readyBefore.current) store.toast(t.house.today.readyTitle, t.house.today.readySub, 'star');
+    readyBefore.current = daily.ready;
+  }, [daily.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!daily.giftReady || petRef.current.asleep) return;
+    const id = window.setTimeout(() => say('gift'), 3200);
+    return () => window.clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const farming = useFarm({ pet, petRef, store, brain, body, roomRef, setHouse, say, sayText, emit, every });
   const onBuddyHop = useCallback(() => { if (every('buddyHop', 700)) sfx('boing', { pitch: 1.7 }); }, [sfx]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1413,6 +1432,7 @@ export default function PetHome() {
     if (Date.now() - swiped.current < 350) return;
     if (id.startsWith('bed') && id.length === 4) return farming.tapPlot(Number(id[3]));
     if (id.startsWith('guest:')) return farming.befriend(id.slice(6) as BuddyId);
+    if (id === 'gift') { sfx('open'); setTodayTab('today'); setSheet('today'); return; }
     if (id === 'hutch') { sfx('tap'); setSheet('pals'); return; }
     if (id.startsWith('pot')) return doPot(Number(id.slice(3)));
     switch (id) {
@@ -1694,13 +1714,27 @@ export default function PetHome() {
     if (key.startsWith('decor:')) remember('firstDecor');
     return true;
   };
-  const setDecor = (tab: string, id: string | null) => {
-    mutate((p) => {
+  const setDecor = (where: RoomId, spotTab: DecorTab, id: string | null | undefined) => {
+    const tab = spotTab.id;
+    if (where !== 'bed') {
+      setHouse((h) => {
+        const look = { ...h.looks[where] };
+        if (tab === 'paper') look.wall = id ?? undefined;
+        else if (tab === 'floor') look.floor = id ?? undefined;
+        else {
+          look.slots = { ...look.slots };
+          if (id === undefined) delete look.slots[tab];
+          else look.slots[tab] = id;
+        }
+        return { looks: { ...h.looks, [where]: look } };
+      });
+      if (id && new Set([...Object.keys(petRef.current.house.looks), where]).size >= 5) remember('homeStylist');
+    } else mutate((p) => {
       if (tab === 'paper') return { ...p, room: { ...p.room, wall: id ?? 'peach' } };
       if (tab === 'floor') return { ...p, room: { ...p.room, floor: id ?? 'wood' } };
-      return { ...p, room: { ...p.room, slots: { ...p.room.slots, [tab]: id } } };
+      return { ...p, room: { ...p.room, slots: { ...p.room.slots, [tab]: id ?? null } } };
     });
-    if (id && decorById(id)) {
+    if (id && decorById(id) && present() && !petRef.current.asleep && !brain.isLocked() && every('newDecor', 1500)) {
       brain.act('excited', 900);
       voice('happy');
     }
@@ -1750,8 +1784,8 @@ export default function PetHome() {
   const nightWindow = new Date().getHours() >= 19 || new Date().getHours() < 6;
   const houseView = useMemo(() => ({
     room: pet.room, focus: focusSlot, night: nightWindow, snowy, spot, lamp: H.lamp, music, fridge, stars, pots: H.pots, dark: H.dark, covered: H.blanket,
-    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable, cabinet, level, farm: farming.farm, tug: farming.tug, pour: farming.pour, guests: farming.guests, nibble: farming.nibble,
-  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable, cabinet, level, farming.farm, farming.tug, farming.pour, farming.guests, farming.nibble]);
+    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable, cabinet, level, here, looks: H.looks, gift: daily.giftReady, farm: farming.farm, tug: farming.tug, pour: farming.pour, guests: farming.guests, nibble: farming.nibble,
+  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable, cabinet, level, here, H.looks, daily.giftReady, farming.farm, farming.tug, farming.pour, farming.guests, farming.nibble]);
   // the swing's ropes hang from the bar and end at Yumori's seat
   useLayoutEffect(() => {
     const el = swing.current.el;
@@ -1885,8 +1919,12 @@ export default function PetHome() {
 
         {room > 0 && <button type="button" className="hs-arrow l" onClick={() => goRoom(room - 1)} aria-label={`${t.house.prev}: ${t.house.rooms[ROOMS[room - 1].id]}`}>‹</button>}
         {room < ROOMS.length - 1 && <button type="button" className="hs-arrow r" onClick={() => goRoom(room + 1)} aria-label={`${t.house.next}: ${t.house.rooms[ROOMS[room + 1].id]}`}>›</button>}
+        <div className="hs-corner left">
+          <button type="button" className={daily.giftReady || daily.ready ? 'news' : ''} onClick={() => { sfx('open'); setTodayTab('today'); setSheet('today'); }} aria-label={`${t.house.today.title}${daily.giftReady || daily.ready ? `, ${t.house.today.news}` : ''}`}><GiftBox size={28} />{(daily.giftReady || daily.ready > 0) && <i className="hs-dot" />}</button>
+          <button type="button" onClick={() => { sfx('tap'); setSheet('photo'); }} aria-label={t.house.photo.title}><ArtIcon id="camera" size={28} /></button>
+          <button type="button" className={decorating ? 'on' : ''} aria-pressed={decorating} onClick={() => { sfx('tap'); stopTool(); setDecorating(!decorating); }} aria-label={t.house.decorate}><ArtIcon id="palette" size={26} /></button>
+        </div>
         <div className="hs-corner">
-          {here === 'bed' && <button type="button" onClick={() => { sfx('tap'); setSheet('room'); }}><ArtIcon id="lamp" size={24} /><small>{t.house.decorate}</small></button>}
           <button type="button" onClick={openWardrobe} aria-label={t.house.wardrobe.open}><ArtIcon id="hanger" size={26} /></button>
           {here !== 'living' && <button type="button" onClick={() => { sfx('tap'); setSheet('book'); }} aria-label={t.pet.book.title}><ArtIcon id="memoryBook" size={24} /></button>}
         </div>
@@ -1896,7 +1934,9 @@ export default function PetHome() {
       </div>
 
       <div className="hs-panel">
-        {here === 'kitchen' && fridge && !pet.asleep && !H.mess ? (
+        {decorating ? (
+          <DecorBar key={here} room={here} pet={pet} level={level} onFocus={setFocusSlot} onSet={setDecor} onBuy={buy} onHint={(x) => store.toast(x, '', 'ribbon')} onClose={() => { sfx('confirm'); setDecorating(false); }} />
+        ) : here === 'kitchen' && fridge && !pet.asleep && !H.mess ? (
           <FoodTray pet={pet} level={level} onPick={(f, r) => pickFood(f, r)} onDragStart={startDrag} />
         ) : here === 'kitchen' && fridge && !pet.asleep ? (
           <>
@@ -1929,7 +1969,8 @@ export default function PetHome() {
       </nav>
 
       <PlayMenu open={sheet === 'play'} onClose={() => setSheet(null)} level={level} pet={pet} onStart={(id) => { setSheet(null); setActivity(id); }} />
-      <RoomSheet open={sheet === 'room'} onClose={() => setSheet(null)} pet={pet} level={level} onFocus={setFocusSlot} onSet={setDecor} onBuy={buy} />
+      <TodaySheet open={sheet === 'today'} tab={todayTab} setTab={setTodayTab} daily={daily} counters={pet.counters} onClose={() => setSheet(null)} onGo={(r) => { sfx('tap'); setSheet(null); goRoom(roomIndex(r)); }} onPhoto={() => { sfx('tap'); setSheet('photo'); }} />
+      <PhotoStudio open={sheet === 'photo'} pet={pet} onClose={() => setSheet(null)} onSaved={() => { count('photos'); remember('firstPhoto'); if (petRef.current.counters.photos < 40) gain({ xp: 3, needs: { happy: 3, love: 2 } }); }} />
       <WardrobeSheet open={sheet === 'wear'} onClose={closeWardrobe} pet={pet} level={level} onWear={setWear} onItem={wearItem} onFavorite={wearFavorite} onBuy={buy} />
       <BuddySheet open={sheet === 'pals'} farm={farming.farm} onClose={() => setSheet(null)} onActive={farming.setActive} onName={farming.rename} onFeed={farming.feedBuddy} onAcc={farming.setAcc} />
       <MeetBuddy id={farming.meet} onDone={farming.welcome} />
