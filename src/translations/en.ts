@@ -117,7 +117,17 @@ const base = {
     dailyLine: 'Daily challenge bonus: +3 stars',
     deckTitle: 'Card deck',
     deckNeed: (n: number) => `${n} more win${n === 1 ? '' : 's'}`,
-    decks: { sweet: 'Sweet', garden: 'Garden', night: 'Night sky', cafe: 'Café' } as Record<string, string>,
+    decks: { sweet: 'Sweet', garden: 'Garden', night: 'Night sky', cafe: 'Café', patisserie: 'Patisserie', friends: 'Animal friends' } as Record<string, string>,
+    studio: 'Card studio',
+    studioTabs: { deck: 'Pictures', back: 'Card backs' },
+    flipPreview: 'Flip the sample card',
+    backs: { deck: 'Matches the set', dots: 'Mint dots', hearts: 'Hearts', candy: 'Candy stripes', gingham: 'Picnic cloth', clouds: 'Cloudy', berries: 'Berry field', sakura: 'Sakura', midnight: 'Midnight', combo: 'Magic ribbon', rainbow: 'Rainbow', golden: 'Golden rays', royal: 'Royal', mochi: 'Mochi bunny', clay: 'Hand-shaped clay', moonlight: 'Moonlight', snow: 'First snow' } as Record<string, string>,
+    goalShort: { hard: 'Win on Hard', golden: '5× golden', combo: 'Combo ×4' },
+    backNeed: {
+      hard: 'Win a game on Hard to earn this card back.',
+      golden: (n: number) => `Find ${n} more golden pair${n === 1 ? '' : 's'} to earn this card back.`,
+      combo: (n: number) => `Reach a combo of ×${n} to earn this card back.`,
+    },
   },
 
   stars: {

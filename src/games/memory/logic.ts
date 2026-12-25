@@ -33,6 +33,8 @@ export const DECKS: { id: string; art: string; need: number; back: [string, stri
   { id: 'garden', art: 'tulip', need: 3, back: ['#9fdcb8', '#d6f3a8'], cards: ['yumoriMini', 'flower', 'tulip', 'sunflower', 'daisy', 'bluebell', 'clover', 'butterfly', 'bee', 'snail', 'mushroomLav', 'treeSakura'] },
   { id: 'night', art: 'starMoon', need: 6, back: ['#6f78c9', '#b39ce8'], cards: ['yumoriMini', 'moon', 'star', 'cloud', 'starMoon', 'starHeart', 'starRainbow', 'sparkle', 'rainbow', 'paperLantern', 'windChime', 'musicNote'] },
   { id: 'cafe', art: 'parfait', need: 10, back: ['#f2b98b', '#ffd9a8'], cards: ['yumoriMini', 'cookie', 'dango', 'pudding', 'onigiri', 'honey', 'peach', 'pancakeStack', 'honeyToast', 'parfait', 'drinkStrawberry', 'drinkMatcha'] },
+  { id: 'patisserie', art: 'macaron', need: 14, back: ['#ff9fc4', '#ffe0b8'], cards: ['yumoriMini', 'cupcakeSwirl', 'donutPink', 'macaron', 'strawberryTart', 'eclair', 'croissant', 'rollCake', 'tiramisu', 'lemonTart', 'montBlanc', 'madeleine'] },
+  { id: 'friends', art: 'bunny', need: 18, back: ['#8fd0ee', '#c4efc9'], cards: ['yumoriMini', 'bunny', 'fox', 'kitty', 'bear', 'duck', 'frog', 'snail', 'bee', 'butterfly', 'teddy', 'heart'] },
 ];
 export const deckById = (id: string) => DECKS.find((d) => d.id === id) ?? DECKS[0];
 

@@ -118,7 +118,17 @@ const base: BaseTranslation = {
     dailyLine: 'Bonus tantangan harian: +3 bintang',
     deckTitle: 'Set kartu',
     deckNeed: (n) => `${n} kemenangan lagi`,
-    decks: { sweet: 'Manis', garden: 'Taman', night: 'Langit malam', cafe: 'Kafe' },
+    decks: { sweet: 'Manis', garden: 'Taman', night: 'Langit malam', cafe: 'Kafe', patisserie: 'Patiseri', friends: 'Teman hewan' },
+    studio: 'Studio kartu',
+    studioTabs: { deck: 'Gambar', back: 'Punggung kartu' },
+    flipPreview: 'Balik contoh kartu',
+    backs: { deck: 'Sesuai set', dots: 'Polkadot mint', hearts: 'Hati', candy: 'Garis permen', gingham: 'Kain piknik', clouds: 'Berawan', berries: 'Kebun stroberi', sakura: 'Sakura', midnight: 'Tengah malam', combo: 'Pita ajaib', rainbow: 'Pelangi', golden: 'Sinar emas', royal: 'Kerajaan', mochi: 'Kelinci mochi', clay: 'Tanah liat', moonlight: 'Cahaya bulan', snow: 'Salju pertama' },
+    goalShort: { hard: 'Menang Sulit', golden: '5× emas', combo: 'Combo ×4' },
+    backNeed: {
+      hard: 'Menangkan tingkat Sulit untuk mendapat punggung kartu ini.',
+      golden: (n) => `Temukan ${n} pasangan emas lagi untuk mendapat punggung kartu ini.`,
+      combo: (n) => `Capai combo ×${n} untuk mendapat punggung kartu ini.`,
+    },
   },
 
   stars: {

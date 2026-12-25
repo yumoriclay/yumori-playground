@@ -11,12 +11,13 @@ import { ArtIcon } from '../../assets/art/art';
 import { IconRefresh } from '../../components/Icons';
 import Yumori from '../../components/Yumori';
 import { todayKey, type MemoryLevel } from '../../services/progress';
-import { DECKS, LEVELS, dailyDeckId, dateSeed, deckById, isBetter, makeDeck, rating, seeded, type Card } from './logic';
+import { CardBack, backOf } from './backs';
+import CardStudio from './CardStudio';
+import { LEVELS, dailyDeckId, dateSeed, deckById, isBetter, makeDeck, rating, seeded, type Card } from './logic';
 import './memory.css';
 
 function LevelSelect({ onPick, onDaily }: { onPick: (l: MemoryLevel) => void; onDaily: () => void }) {
-  const { t, progress, update, sfx } = useApp();
-  const deck = deckById(progress.memory.deck);
+  const { t, progress } = useApp();
   const dailyDone = progress.claimed[`memoryDaily:${todayKey()}`] !== undefined;
   const daily = deckById(dailyDeckId());
   return (
@@ -31,32 +32,6 @@ function LevelSelect({ onPick, onDaily }: { onPick: (l: MemoryLevel) => void; on
         </span>
         <span className="md-reward">{dailyDone ? '✓' : '+3 ★'}</span>
       </motion.button>
-      <div className="deck-picker" role="radiogroup" aria-label={t.memory.deckTitle}>
-        <h3>{t.memory.deckTitle}</h3>
-        <div className="deck-row">
-          {DECKS.map((d) => {
-            const open = progress.memory.wins >= d.need;
-            const on = d.id === deck.id;
-            return (
-              <button
-                key={d.id}
-                role="radio"
-                aria-checked={on}
-                className={`deck-chip ${on ? 'on' : ''} ${open ? '' : 'locked'}`}
-                style={{ ['--b1' as string]: d.back[0], ['--b2' as string]: d.back[1] }}
-                onClick={() => {
-                  if (!open) { sfx('wrong'); return; }
-                  sfx('select');
-                  update((p) => ({ ...p, memory: { ...p.memory, deck: d.id } }));
-                }}
-              >
-                <span className="deck-mini"><ArtIcon id={d.art} size={30} /></span>
-                <small>{open ? t.memory.decks[d.id] : t.memory.deckNeed(d.need - progress.memory.wins)}</small>
-              </button>
-            );
-          })}
-        </div>
-      </div>
       <h2>{t.memory.chooseLevel}</h2>
       {(Object.keys(LEVELS) as MemoryLevel[]).map((l, i) => {
         const best = progress.memory.best[l];
@@ -88,6 +63,7 @@ function LevelSelect({ onPick, onDaily }: { onPick: (l: MemoryLevel) => void; on
           </motion.button>
         );
       })}
+      <CardStudio />
     </div>
   );
 }
@@ -96,6 +72,7 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
   const { t, sfx, update, awardStars, progress, track, claimReward } = useApp();
   const cfg = LEVELS[level];
   const deckDef = deckById(daily ? dailyDeckId() : progress.memory.deck);
+  const back = backOf(progress);
   const [deck, setDeck] = useState<Card[]>(() => makeDeck(cfg.pairs, deckDef.id, daily ? seeded(dateSeed()) : Math.random));
   const streak = useRef(0);
   const maxCombo = useRef(0);
@@ -214,11 +191,11 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
   };
 
   const rows = Math.ceil(deck.length / cfg.cols);
-  const back = () => (started && !won ? setConfirmLeave(true) : onExit());
+  const leave = () => (started && !won ? setConfirmLeave(true) : onExit());
 
   return (
     <div className="game-screen memory">
-      <GameHeader title={`${t.games.memory.name} · ${t.memory[level]}`} onBack={back}>
+      <GameHeader title={`${t.games.memory.name} · ${t.memory[level]}`} onBack={leave}>
         <span className="stat"><small>{t.common.moves}</small><b>{moves}</b></span>
         <span className="stat"><small>{t.common.time}</small><b>{formatTime(seconds)}</b></span>
         <span className="stat"><small>♥</small><b>{t.memory.pairsLeft(cfg.pairs - matchedCount)}</b></span>
@@ -242,11 +219,7 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
               >
                 <span className="mcard-inner">
                   <span className="mcard-face mcard-back">
-                    <svg viewBox="0 0 40 40" width="60%" aria-hidden="true">
-                      <path d="M6 22 C5 12 12 6 20 6 C28 6 35 12 34 22 C28 25 12 25 6 22Z" fill="#fff" opacity=".85" />
-                      <circle cx="14" cy="15" r="2.4" fill="#e7dcff" /><circle cx="24" cy="12" r="2" fill="#e7dcff" />
-                      <path d="M14 24 C13 30 15 34 20 34 C25 34 27 30 26 24" fill="#fff" opacity=".85" />
-                    </svg>
+                    <CardBack id={back} />
                   </span>
                   <span className="mcard-face mcard-front">
                     <ArtIcon id={c.art} size="78%" />

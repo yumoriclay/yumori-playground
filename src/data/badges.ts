@@ -65,6 +65,7 @@ export const BADGES: BadgeDef[] = [
   // --- deeper Memory & Find the Stars ---
   { id: 'cardCollector', art: 'parfait', color: '#ffe8d2', check: (p) => p.memory.wins >= 10, progress: (p) => pr(p.memory.wins, 10) },
   { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
+  { id: 'cardDesigner', art: 'secretCard', color: '#e7dcff', check: (p) => (p.memory.backs ?? []).length >= 4, progress: (p) => pr((p.memory.backs ?? []).length, 4) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
   { id: 'puzzleTwister', art: 'puzzlePiece', color: '#e7dcff', check: (p) => (p.puzzle.spinDone ?? 0) >= 3, progress: (p) => pr(p.puzzle.spinDone ?? 0, 3) },
   { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => PARADE_SONGS.every((s) => p.rhythm.cleared.includes(s)), progress: (p) => pr(PARADE_SONGS.filter((s) => p.rhythm.cleared.includes(s)).length, PARADE_SONGS.length) },

@@ -3,6 +3,7 @@
  * the cake flavour, plus the SVG drawing of a decorated tower. The same
  * drawing code is used in the game, in previews and in the saved photo.
  */
+import './stack.css';
 import { memo, type ReactElement } from 'react';
 import type { Progress } from '../../services/progress';
 import { hasExtra } from '../../data/specials';

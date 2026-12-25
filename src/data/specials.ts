@@ -8,7 +8,7 @@ import type { Progress } from '../services/progress';
  *
  * Each pack unlocks a few items across the games. Item keys are
  * `<kind>:<id>`: dress items and dyes (Dress Up), cake designs and toppers (Sweet Tower Stack), baskets
- * and trails (Starry Catcher) and room themes (My Little Room). Unlocked items are kept
+ * and trails (Starry Catcher), card backs (Memory Match) and room themes (My Little Room). Unlocked items are kept
  * forever in progress.extras.items.
  */
 export interface SpecialPack {
@@ -24,12 +24,12 @@ export interface SpecialPack {
 
 export const PACKS: SpecialPack[] = [
   // ---- secret packaging codes ----
-  { id: 'royal', kind: 'code', art: 'crown', color: '#fff0a8', stars: 10, items: ['dress:royalTiara', 'dye:gold', 'cake:honey', 'topper:crown', 'basket:royal', 'trail:crowns', 'note:crown', 'theme:royal'] },
-  { id: 'bunny', kind: 'code', art: 'bunny', color: '#ffe0ec', stars: 10, items: ['dress:bunnyEars', 'dye:mochi', 'cake:mochi', 'topper:bunny', 'basket:mochi', 'trail:bunnies', 'note:bunny', 'theme:mochi'] },
-  { id: 'artisan', kind: 'code', art: 'teacup', color: '#ffd9c8', stars: 10, items: ['dress:clayApron', 'dye:clay', 'cake:caramel', 'topper:teacup', 'basket:clay', 'trail:teacups', 'note:teacup', 'theme:studio'] },
-  { id: 'starlight', kind: 'code', art: 'moon', color: '#e0d2ff', stars: 10, items: ['dress:starCape', 'dye:galaxy', 'cake:galaxy', 'topper:moon', 'basket:starry', 'trail:moons', 'note:moon', 'theme:starry'] },
+  { id: 'royal', kind: 'code', art: 'crown', color: '#fff0a8', stars: 10, items: ['dress:royalTiara', 'dye:gold', 'cake:honey', 'topper:crown', 'back:royal', 'basket:royal', 'trail:crowns', 'note:crown', 'theme:royal'] },
+  { id: 'bunny', kind: 'code', art: 'bunny', color: '#ffe0ec', stars: 10, items: ['dress:bunnyEars', 'dye:mochi', 'cake:mochi', 'topper:bunny', 'back:mochi', 'basket:mochi', 'trail:bunnies', 'note:bunny', 'theme:mochi'] },
+  { id: 'artisan', kind: 'code', art: 'teacup', color: '#ffd9c8', stars: 10, items: ['dress:clayApron', 'dye:clay', 'cake:caramel', 'topper:teacup', 'back:clay', 'basket:clay', 'trail:teacups', 'note:teacup', 'theme:studio'] },
+  { id: 'starlight', kind: 'code', art: 'moon', color: '#e0d2ff', stars: 10, items: ['dress:starCape', 'dye:galaxy', 'cake:galaxy', 'topper:moon', 'back:moonlight', 'basket:starry', 'trail:moons', 'note:moon', 'theme:starry'] },
   // ---- seasonal events ----
-  { id: 'winter', kind: 'event', art: 'snowflake', color: '#e2f3ff', stars: 10, items: ['dress:snowHat', 'dress:cozyScarf', 'cake:peppermint', 'theme:snowy'] },
+  { id: 'winter', kind: 'event', art: 'snowflake', color: '#e2f3ff', stars: 10, items: ['dress:snowHat', 'dress:cozyScarf', 'cake:peppermint', 'back:snow', 'theme:snowy'] },
   { id: 'ramadan', kind: 'event', art: 'lanternGlow', color: '#d6f3ec', stars: 10, items: ['dress:lanternHand', 'cake:kurma', 'basket:ketupat', 'theme:ramadan'] },
   { id: 'hanami', kind: 'event', art: 'treeSakura', color: '#ffe6ef', stars: 10, items: ['dress:sakuraBranch', 'cake:sakura', 'basket:petal'] },
   { id: 'merdeka', kind: 'event', art: 'flagRedWhite', color: '#ffe0e0', stars: 10, items: ['dress:flagHand', 'cake:merahPutih', 'basket:merdeka'] },

@@ -132,3 +132,4 @@
 .minigame-head small { color: var(--ink-soft); font-weight: 700; }
 @media (min-width: 640px) { .core-cards { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .core-deco.b { animation: none; } }
+.buy-sheet:not(.special-sheet) .modal-actions .btn { white-space: nowrap; }

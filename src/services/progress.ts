@@ -77,6 +77,9 @@ export interface Progress {
     best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>>;
     /** chosen card deck */
     deck: string;
+    /** chosen card back and the ones bought */
+    back?: string;
+    backs?: string[];
     bestCombo: number;
     golden: number;
     dailyDone: number;

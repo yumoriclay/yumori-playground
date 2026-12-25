@@ -21,6 +21,9 @@ import { DESIGNS, CakePreview } from '../games/stack/designs';
 import { DECO, DecoThumb, decoKey, ownsDeco } from '../games/stack/deco';
 import { RHYTHM_ITEMS, itemKey as rhythmKey, ownsRhythmItem } from '../games/rhythm/rhythmData';
 import { RhythmThumb } from '../games/rhythm/RhythmStudio';
+import { BACKS, ownsBack } from '../games/memory/backs';
+import { BackThumb } from '../games/memory/CardStudio';
+import { DECKS } from '../games/memory/logic';
 import { LOCATIONS } from '../data/world';
 import { PACKS, hasExtra } from '../data/specials';
 
@@ -196,6 +199,10 @@ function Treasures() {
     { id: 'skyStudio', cells: CATCHER_ITEMS.filter((i) => i.id !== 'none').map((i) => ({ key: itemKey(i), got: ownsCatcherItem(p, i), art: i.slot === 'trail' ? <TrailThumb id={i.id} size={46} /> : <span className="sc-sky-thumb" style={{ width: 42, height: 46 }}><Sky id={i.id as SkyId} /></span>, label: t.catcher.sky.items[i.slot][i.id] })) },
     { id: 'cakes', cells: DESIGNS.map((d) => ({ key: d.id, got: d.special ? hasExtra(p, `cake:${d.id}`) : p.stack.best >= d.need, art: <CakePreview design={d.id} size={50} />, label: t.stack.designNames[d.id] })) },
     { id: 'cakeDeco', cells: DECO.filter((d) => d.id !== 'none').map((d) => ({ key: decoKey(d), got: ownsDeco(p, d), art: <DecoThumb item={d} design={p.stack.design} size={44} />, label: t.stack.deco[d.slot][d.id] })) },
+    { id: 'cardStudio', cells: [
+      ...DECKS.map((d) => ({ key: `deck:${d.id}`, got: p.memory.wins >= d.need, art: <ArtIcon id={d.art} size={44} />, label: t.memory.decks[d.id] })),
+      ...BACKS.filter((b) => b.id !== 'deck').map((b) => ({ key: b.id, got: ownsBack(p, b), art: <BackThumb id={b.id} size={34} />, label: t.memory.backs[b.id] })),
+    ] },
     { id: 'instruments', cells: [
       ...RHYTHM_ITEMS.filter((i) => i.slot.startsWith('pad')).map((i) => ({ key: rhythmKey(i), got: ownsRhythmItem(p, i), art: <ArtIcon id={i.id} size={44} />, label: t.rhythm.instruments[i.id] })),
       { key: 'balloon', got: p.rhythm.cleared.includes('festival'), art: <ArtIcon id="balloon" size={44} />, label: t.rhythm.instruments.balloon },
