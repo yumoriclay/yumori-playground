@@ -17,6 +17,11 @@ import { BedBar, Bitten, StoryCard, Thought, ToolShelf } from './HouseBars';
 import { ToolArt } from './HouseArt';
 import { BATH_TOOLS, FEET, ROOMS, SEAT, SPOTS, SWEET_TEETH, bathTip, cleanBath, comfort, potReady, roomFor, roomIndex, type RoomId, type SpotId, type Suds, type ToolId } from './house';
 import type { HouseSave } from './petSave';
+import { PLASTERS, STEPS, canCatch, caseOf, dayKey, fixClinic, targetOf, trayFor, type AilId, type ClinicSave } from './clinic';
+import { clothesLayers } from './clothes';
+import { wearById } from './wear';
+import WardrobeSheet from './WardrobeSheet';
+import { tintKey } from '../dress/dye';
 import { FoodTray, MemoryBook, PlayMenu, RoomSheet } from './PetSheets';
 import ActivityShell, { activityReward } from './activities/ActivityShell';
 import Peekaboo from './activities/Peekaboo';
@@ -30,11 +35,15 @@ import '../../components/living/living.css';
 import './pet.css';
 import './house.css';
 
-type Sheet = null | 'play' | 'room' | 'book';
+type Sheet = null | 'play' | 'room' | 'book' | 'wear';
+type Want = NeedId | 'clinic';
+const roomOfWant = (w: Want): RoomId => (w === 'clinic' ? 'clinic' : roomFor(w));
+const CLINIC_IDS: ToolId[] = ['thermo', 'stetho', 'torch', 'cotton', 'pad', 'syrup', 'plaster'];
 type Particle = { id: number; kind: 'heart' | 'star' | 'note' | 'crumb' | 'flower' | 'drop' | 'foam'; x: number; y: number };
 type Held = { food: PetFood; bites: number; x: number; y: number; auto: boolean };
 type Tool = { id: ToolId; x: number; y: number; auto: boolean };
 const BITES = 3;
+const SWEETS = ['sweet', 'magic', 'bakery'];
 /** the little original tune of the record player (semitones above C) */
 const TUNE = [0, 4, 7, null, 9, 7, 4, null, 2, 4, 7, 4, 2, 0, null, null, 0, 4, 7, 12, 9, null, 7, null, 4, 7, 4, 2, 0, null, null, null];
 
@@ -45,7 +54,7 @@ const ACTIVITY_VIEW: Record<ActivityId, typeof Peekaboo> = {
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export default function PetHome() {
-  const { t, sfx, voice, update, markPlayed, track } = useApp();
+  const { t, sfx, voice, update, markPlayed, track, progress } = useApp();
   const reduced = useReducedMotion();
   const store = usePetStore();
   const { pet, mutate, gain, count, remember } = store;
@@ -71,7 +80,9 @@ export default function PetHome() {
   const [story, setStory] = useState<number | null>(null);
   const [stars, setStars] = useState(0);
   const [balloonN, setBalloonN] = useState(0);
-  const [wantNeed, setWantNeed] = useState<NeedId | null>(null);
+  const [wantNeed, setWantNeed] = useState<Want | null>(null);
+  const [cabinet, setCabinet] = useState(false);
+  const [cureP, setCureP] = useState(0);
   const [pouring, setPouring] = useState<number | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0, u: 0, y: 150 });
   const [body] = useState(() => new PetBody());
@@ -87,6 +98,8 @@ export default function PetHome() {
   toolRef.current = tool;
   const bathRef = useRef(bath);
   bathRef.current = bath;
+  const cureAcc = useRef(0);
+  const lookBefore = useRef('');
   const lastBite = useRef(0);
   const tapBoost = useRef(0);
   const swing = useRef({ a: 0.05, v: 0, el: null as HTMLElement | null, best: 0 });
@@ -115,6 +128,15 @@ export default function PetHome() {
   const here: RoomId = ROOMS[room].id;
   const H = pet.house;
   const setHouse = useCallback((fn: (h: HouseSave) => Partial<HouseSave>) => mutate((p) => ({ ...p, house: { ...p.house, ...fn(p.house) } })), [mutate]);
+  const setClinic = useCallback((fn: (c: ClinicSave) => Partial<ClinicSave>) => setHouse((h) => ({ clinic: { ...h.clinic, ...fn(h.clinic) } })), [setHouse]);
+  /** put on something from the home clothes; a hat or suit from Dress Up makes room for it */
+  const setWear = useCallback((id: string | null) => setHouse((h) => {
+    const w = wearById(id);
+    const outfit = { ...h.outfit };
+    if (w) outfit.body = null;
+    if (w?.hat) outfit.hat = null;
+    return { wear: id, pajama: !!w?.sleep, outfit, ...(w?.sleep ? { sleepWear: w.id } : { dayWear: id }) };
+  }), [setHouse]);
   /** is Yumori in the room we are looking at? (it stays in bed while asleep) */
   const present = () => body.roomOf === roomRef.current;
 
@@ -235,6 +257,7 @@ export default function PetHome() {
     setWantNeed(null);
     setMusicOn(false);
     setBalloonN(0);
+    setCabinet(false);
     sfx('slide');
     setHouse((h) => ({ room: n, seen: h.seen.includes(n) ? h.seen : [...h.seen, n] }));
     if (new Set([...petRef.current.house.seen, n]).size >= ROOMS.length) remember('houseTour');
@@ -522,13 +545,16 @@ export default function PetHome() {
           sfx(target === 'tub' ? 'water' : 'place');
           if (target === 'tramp') rideTramp2.current();
           else if (target === 'swing') rideSwing2.current();
-          else say(target === 'sofa' ? 'sofa' : target === 'tub' ? 'bath' : 'bed', 0.7);
+          else say(target === 'sofa' ? 'sofa' : target === 'exam' ? 'clinic' : target === 'tub' ? 'bath' : 'bed', 0.7);
         });
         return;
       }
       const high = body.y < -body.size * 0.5;
+      let first = true;
       body.onLand = (hit) => {
         sfx(hit > 500 ? 'boing' : 'place', { pitch: 0.9 });
+        if (first && hit > 700 && Math.random() < 0.3 && catchAil.current('bump')) { first = false; return hit * 0.3; }
+        first = false;
         if (hit > 500 && every('land', 500)) brain.play([{ mood: 'surprised', ms: 500 }, { mood: 'laughing', ms: 800, run: () => say('drop', 0.6) }]);
         return hit > 620 ? hit * 0.32 : 0;
       };
@@ -758,8 +784,9 @@ export default function PetHome() {
     }
     if (eating.current || heldRef.current || brain.isLocked()) return false;
     if (food.cat !== 'drink' && s.needs.hunger >= 96) {
-      brain.play([{ mood: 'sitting', ms: 1500, run: () => { say('full'); voice('yum'); } }]);
       remember('tooFull');
+      if (Math.random() < 0.4 && catchAil.current('tummy')) return false;
+      brain.play([{ mood: 'sitting', ms: 1500, run: () => { say('full'); voice('yum'); } }]);
       return false;
     }
     sfx('pickup');
@@ -876,8 +903,9 @@ export default function PetHome() {
         eating.current = false;
         if (!drink) {
           const messy = Math.min(3, petRef.current.house.mess + (Math.random() < 0.75 ? 1 : 0));
-          setHouse((h) => ({ mess: messy, teeth: Math.max(0, h.teeth - (food.cat === 'sweet' || food.cat === 'magic' || food.cat === 'bakery' ? SWEET_TEETH : 3)) }));
+          setHouse((h) => ({ mess: messy, teeth: Math.max(0, h.teeth - (SWEETS.includes(food.cat) ? SWEET_TEETH : 3)) }));
           if (messy >= 2) remember('messyCheeks');
+          if (SWEETS.includes(food.cat) && petRef.current.house.teeth < 24 && Math.random() < 0.5) window.setTimeout(() => catchAil.current('tooth'), 2200);
         }
 
         // rewards
@@ -923,6 +951,25 @@ export default function PetHome() {
       bathRef.current = { ...bathRef.current, ...n };
       setBath(bathRef.current);
     };
+    if (CLINIC_IDS.includes(id)) {
+      const kase = caseOf(petRef.current.house.clinic);
+      const g = targetOf(id, kase);
+      const mouth = id === 'thermo' || id === 'torch' || id === 'syrup';
+      const near = Math.hypot(vx - g.x, vy - g.y) < g.r && body.mode === 'stand';
+      if (!near) { if (mood === 'opening') brain.release(); return; }
+      if (mouth) { if (mood !== 'opening' && !brain.isLocked()) brain.hold('opening'); }
+      else if (!brain.isLocked() && every('clinicFace', 1300)) brain.act(id === 'cotton' ? 'pinched' : 'relaxed', 1200);
+      const add = g.how === 'hold' ? dt * g.speed : dist * g.speed;
+      if (add <= 0) return;
+      if (id === 'stetho') { if (every('beat', 420)) { sfx('tap', { pitch: beat.current++ % 2 ? 1.25 : 1 }); emit('heart', 1, 20); } }
+      else if (id === 'thermo') { if (every('warm', 380)) sfx('select', { pitch: 0.9 + cureAcc.current / 160 }); }
+      else if (id === 'torch') { if (every('shine', 700)) sfx('twinkle'); }
+      else if (g.how === 'rub') { if (every('dab', 300)) sfx('rustle'); }
+      cureAcc.current = Math.min(100, cureAcc.current + add);
+      setCureP(Math.round(cureAcc.current / 4) * 4);
+      if (cureAcc.current >= 100) clinicStep(id);
+      return;
+    }
     if (id === 'brush') {
       const near = Math.hypot(vx - 100, vy - 164) < 48;
       if (near && mood !== 'brushing' && !brain.isLocked()) brain.hold('brushing');
@@ -938,6 +985,9 @@ export default function PetHome() {
       setHouse(() => ({ teeth: 100 }));
       brain.play([{ mood: 'veryHappy', ms: 1300, run: () => { sfx('sparkle'); emit('star', 5, 50); say('teeth'); voice('happy'); } }]);
       remember('cleanTeeth');
+      const cl = petRef.current.house.clinic;
+      if (cl.ail === 'tooth' && cl.step === 1) window.setTimeout(() => clinicStep('brush'), 900);
+      else if (here === 'clinic') window.setTimeout(() => clinicStep('brush'), 900);
       if (fresh) { count('brushes'); gain({ xp: 6, care: 2, needs: { clean: 8 } }); }
       return;
     }
@@ -1032,6 +1082,75 @@ export default function PetHome() {
       if (spotRef.current === 'tub') window.setTimeout(leave, 1500);
     }
   };
+  // ---------------- the little clinic ----------------
+  const beat = useRef(0);
+  /** a small funny problem begins; false when Yumori just had one */
+  const catchAil = useRef<(id: AilId) => boolean>(() => false);
+  catchAil.current = (id) => {
+    const s = petRef.current;
+    if (s.asleep || !canCatch(s.house.clinic)) return false;
+    setClinic(() => ({ ail: id, at: Date.now(), step: 0, ...(id === 'bump' ? { plaster: null } : {}) }));
+    brain.play([{ mood: id === 'cold' ? 'sneezing' : id === 'tummy' ? 'sitting' : 'sad', ms: 1500, run: () => { voice(id === 'cold' ? 'sneeze' : 'sad'); say(`ail_${id}`); } }]);
+    if (roomRef.current !== roomIndex('clinic')) window.setTimeout(() => setWantNeed('clinic'), 1800);
+    return true;
+  };
+  /** a tool has done its job: the right one moves the treatment on */
+  const clinicStep = (id: ToolId) => {
+    stopTool();
+    const cl = petRef.current.house.clinic;
+    const kase = caseOf(cl);
+    if (!kase) {
+      brain.play([{ mood: 'laughing', ms: 1000, run: () => { say('healthy'); voice('laugh'); emit('heart', 2, 40); } }]);
+      return;
+    }
+    if (STEPS[kase][cl.step] !== id) {
+      brain.play([{ mood: 'curious', ms: 1300, run: () => { say('notThat'); sfx('hint'); } }]);
+      return;
+    }
+    const last = cl.step + 1 >= STEPS[kase].length;
+    const R: Partial<Record<ToolId, Step[]>> = {
+      thermo: [{ mood: 'happy', ms: 1100, run: () => say('temp') }],
+      stetho: [{ mood: 'loved', ms: 1200, run: () => { say('heartbeat'); emit('heart', 4, 40); } }],
+      torch: [{ mood: 'opening', ms: 900, run: () => say('aah') }, { mood: 'happy', ms: 500 }],
+      cotton: [{ mood: kase === 'cold' ? 'happy' : 'pinched', ms: 1200, run: () => say(kase === 'cold' ? 'noseClean' : 'dab') }],
+      pad: [{ mood: 'relaxed', ms: 1400, run: () => { say('pad'); voice('hum'); } }],
+      syrup: [{ mood: 'drinking', ms: 600, run: () => voice('gulp') }, { mood: 'sour', ms: 800 }, { mood: 'veryHappy', ms: 900, run: () => say('syrup') }],
+      plaster: [{ mood: 'surprised', ms: 400, run: () => sfx('equip') }, { mood: 'loved', ms: 1100, run: () => { say('plasterOn'); voice('love'); } }],
+    };
+    const steps: Step[] = [...(R[id] ?? [])];
+    sfx('correct');
+    if (id === 'syrup') remember('braveSyrup');
+    if (id === 'plaster') {
+      remember('firstPlaster');
+      setClinic((c) => ({ ail: null, plaster: { kind: ((c.plaster?.kind ?? Math.floor(Math.random() * PLASTERS)) + 1) % PLASTERS, at: Date.now() } }));
+    }
+    if (!last) {
+      setClinic((c) => ({ step: c.step + 1 }));
+      gain({ xp: 1 });
+      brain.play(steps, true);
+      return;
+    }
+    const cured = kase === 'check' || cl.cured.includes(kase) ? cl.cured : [...cl.cured, kase];
+    setClinic(() => ({ ail: null, step: 0, last: Date.now(), cured, day: dayKey() }));
+    count(kase === 'check' ? 'checkups' : 'cures');
+    gain({ xp: 10, care: 5, needs: { happy: 10, love: 6 } });
+    if (kase === 'check') remember('firstCheckup');
+    if (cured.length >= 4) remember('allBetter');
+    if (kase !== 'check' && (petRef.current.counters.cures ?? 0) + 1 === 3) store.toast(t.house.wardrobe.names.doctor, t.house.clinic.gift, 'hanger', 'unlock');
+    steps.push({ mood: 'veryHappy', ms: 1400, run: () => { sfx('special'); emit('star', 7, 70); say(kase === 'check' ? 'healthy' : 'cured'); voice('excited'); } });
+    brain.play(steps, true);
+    window.setTimeout(() => { if (spotRef.current === 'exam' && !toolRef.current) leave(); }, 4200);
+  };
+  // little problems pass by themselves after a while
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const c = petRef.current.house.clinic;
+      const n = fixClinic(c);
+      if (n.ail !== c.ail || n.plaster !== c.plaster) setClinic(() => n);
+    }, 20000);
+    return () => window.clearInterval(id);
+  }, [setClinic]);
+
   const rubbed = useRef(0);
   const rinseAcc = useRef(0);
   const toolPath = useRef(0);
@@ -1042,13 +1161,19 @@ export default function PetHome() {
     toolRef.current = null;
     setTool(null);
     body.wind = 0;
-    if (mood === 'brushing') brain.release();
+    cureAcc.current = 0;
+    setCureP(0);
+    if (mood === 'brushing' || mood === 'opening') brain.release();
   };
   /** where a tool goes when it works by itself (after a tap) */
   const autoPoint = (id: ToolId, time: number) => {
     const r = body.squashEl?.querySelector('svg')?.getBoundingClientRect();
     if (!r) return null;
     const w = Math.sin(time * 9);
+    if (CLINIC_IDS.includes(id)) {
+      const g = targetOf(id, caseOf(petRef.current.house.clinic));
+      return { x: r.left + ((g.x + (g.how === 'rub' ? w * 22 : 0)) / 200) * r.width, y: r.top + (g.y / 220) * r.height };
+    }
     const P: Partial<Record<ToolId, [number, number]>> = {
       brush: [100 + w * 20, 164], napkin: [100 + w * 32, 166], shampoo: [100 + w * 66, 52 + Math.cos(time * 5) * 26], soap: [100 + w * 44, 158 + Math.cos(time * 4) * 28],
       shower: [100 + Math.sin(time * 2.4) * 64, 20], towel: [100 + w * 56, 110 + Math.cos(time * 3) * 62], dryer: [time % 3 < 1.5 ? 12 : 188, 60 + Math.sin(time * 3) * 34],
@@ -1095,7 +1220,8 @@ export default function PetHome() {
     toolRef.current = begin;
     setTool(begin);
     // washing happens in the tub, teeth at the sink — Yumori gets there by itself
-    if (here === 'bath' && id !== 'brush' && id !== 'napkin' && spotRef.current !== 'tub' && !(id === 'towel' || id === 'dryer')) mount('tub');
+    if (here === 'clinic') { if (spotRef.current !== 'exam') mount('exam'); }
+    else if (here === 'bath' && id !== 'brush' && id !== 'napkin' && spotRef.current !== 'tub' && !(id === 'towel' || id === 'dryer')) mount('tub');
     else if (id === 'brush' && spotRef.current !== 'tub') body.walk((roomIndex('bath') + 0.34) * body.W, 0.7);
     else body.halt();
     const goAuto = () => {
@@ -1137,7 +1263,7 @@ export default function PetHome() {
     const id = window.setInterval(() => {
       const b = bathRef.current;
       if (toolRef.current || spotRef.current === 'tub' || (!b.wet && !b.suds.length)) return;
-      const n = { ...b, wet: Math.max(0, b.wet - 3), suds: b.suds.slice(1) };
+      const n = { ...b, wet: Math.max(0, b.wet - (wearById(petRef.current.house.wear)?.dry ? 12 : 3)), suds: b.suds.slice(1) };
       if (!n.wet && !n.suds.length) Object.assign(n, { body: 0, hair: 0 });
       bathRef.current = n;
       setBath(n);
@@ -1184,7 +1310,7 @@ export default function PetHome() {
         body.squash(2.4);
         const on = !h.pajama;
         window.setTimeout(() => {
-          setHouse(() => ({ pajama: on }));
+          setWear(on ? h.sleepWear : h.dayWear);
           sfx('equip');
           emit('star', 4, 50);
         }, 260);
@@ -1269,6 +1395,44 @@ export default function PetHome() {
       case 'lamp': sfx('switch'); setHouse((h) => ({ lamp: !h.lamp })); return;
       case 'light': return doBed('light');
       case 'book': sfx('open'); setSheet('book'); return;
+      case 'cabinet': sfx(cabinet ? 'place' : 'open'); setCabinet(!cabinet); if (!cabinet && !petRef.current.asleep && !brain.isLocked()) { brain.act('curious', 1200); say('cabinet'); } return;
+      case 'exam': return wakeOr(() => (spot === 'exam' ? leave() : mount('exam', () => { brain.act('happy', 900); say('clinic'); })));
+      case 'eyes': return wakeOr(() => { leave(); sfx('select'); brain.play([{ mood: 'curious', ms: 900 }, { mood: 'happy', ms: 1300, run: () => { say('eyes'); voice('curious'); gain({ xp: every('xpEyes', 9000) ? 1 : 0, needs: { happy: 2 } }); } }]); });
+      case 'height': return wakeOr(() => {
+        setSpot(null);
+        body.walk((roomIndex('clinic') + 0.8) * body.W, 0.6, () => {
+          sfx('pickup');
+          body.squash(-1.6);
+          brain.act('stretching', 1400);
+          window.clearTimeout(speechTimer.current);
+          setSpeech({ id: pid.current++, text: t.house.clinic.tall(6 + Math.floor(level / 2)) });
+          speechTimer.current = window.setTimeout(() => setSpeech(null), 2600);
+        });
+      });
+      case 'puddle': return wakeOr(() => {
+        setSpot(null);
+        const x = (roomIndex('garden') + 0.86) * body.W;
+        body.walk(x - body.W * 0.2, 0.7, () => body.jumpTo(x, 0, body.size * 0.6, () => {
+          sfx('water');
+          emit('drop', 10, 80);
+          body.squash(2.2);
+          if (wearById(petRef.current.house.wear)?.rain) {
+            count('puddles');
+            remember('puddleSplash');
+            brain.act('laughing', 1200);
+            voice('laugh');
+            say('puddleDry');
+            gain({ xp: every('xpPuddle', 6000) ? 3 : 0, care: every('carePuddle', 60000) ? 1 : 0, needs: { happy: 6 } });
+          } else {
+            bathRef.current = { ...bathRef.current, wet: 80 };
+            setBath(bathRef.current);
+            brain.act('surprised', 1100);
+            voice('surprise');
+            say('puddleWet');
+            gain({ needs: { happy: 4, clean: -6 } });
+          }
+        }));
+      });
       case 'arcade': return wakeOr(() => { sfx('select'); setSheet('play'); });
       case 'music':
         sfx('switch');
@@ -1369,6 +1533,16 @@ export default function PetHome() {
         goSleep(true);
         return;
       }
+      const ail = s.house.clinic.ail;
+      if (ail && Math.random() < 0.5) {
+        const at = roomRef.current === roomIndex('clinic');
+        if (at && spotRef.current !== 'exam') { mount('exam', () => say(`ail_${ail}`)); return; }
+        brain.act(ail === 'cold' ? 'sneezing' : ail === 'tummy' ? 'sitting' : 'sad', 1500);
+        voice(ail === 'cold' ? 'sneeze' : 'sad');
+        say(!at && every('wantClinic', 40000) ? 'wantClinic' : `ail_${ail}`);
+        if (!at && !wish && !wantNeed) setWantNeed('clinic');
+        return;
+      }
       // Yumori sometimes thinks of a treat
       const low = ([['hunger', 38], ['energy', 34], ['clean', 40], ['happy', 38], ['love', 34]] as [NeedId, number][]).filter(([k, lim]) => s.needs[k] < lim).sort((a, b2) => s.needs[a[0]] - s.needs[b2[0]])[0]?.[0] ?? null;
       const R = ROOMS[roomRef.current].id;
@@ -1389,6 +1563,7 @@ export default function PetHome() {
         }
       }
       if (bathRef.current.wet > 25 && spotRef.current !== 'tub') {
+        if (!wearById(s.house.wear)?.warm && Math.random() < 0.5 && catchAil.current('cold')) return;
         brain.act('shivering', 1500);
         say('cold', 0.7);
         return;
@@ -1514,12 +1689,45 @@ export default function PetHome() {
     body.look = { x: (e.clientX - r.left - (body.x - body.cam)) / 160, y: (e.clientY - (r.bottom - body.H * FEET + body.y - body.size * 0.6)) / 160 };
   };
 
+  // ---------------- the wardrobe ----------------
+  const openWardrobe = () => {
+    if (petRef.current.asleep) { say('sleepy'); if (roomRef.current !== roomIndex('bed')) store.toast(t.house.hints.browsing, t.house.rooms.bed, 'moon'); return; }
+    sfx('open');
+    lookBefore.current = JSON.stringify([H.wear, H.outfit]);
+    setSheet('wear');
+  };
+  const closeWardrobe = () => {
+    setSheet(null);
+    const h = petRef.current.house;
+    if (JSON.stringify([h.wear, h.outfit]) === lookBefore.current) return;
+    remember('newLook');
+    body.squash(2);
+    emit('star', 5, 60);
+    brain.play([{ mood: 'veryHappy', ms: 1500, run: () => { sfx('sparkle'); voice('happy'); say('newLook'); } }]);
+    if (every('xpLook', 20000)) gain({ xp: 2, needs: { happy: 5 } });
+  };
+  const wearItem = (slot: string, id: string | null, tint: string | null) => {
+    if (slot === 'body' && id) setWear(null);
+    setHouse((h) => ({ outfit: { ...h.outfit, [slot]: id, [tintKey(slot)]: tint } }));
+  };
+  const wearFavorite = () => {
+    const f = progress.dress.favorite;
+    if (!f) return;
+    const { bg: _bg, ...items } = f.items;
+    setWear(null);
+    setHouse(() => ({ outfit: items }));
+  };
+  // clothes come off in the tub, and toys and glasses stay out of bed
+  const dressMode = spot === 'tub' ? 'none' : spot === 'bed' ? 'bed' : 'all';
+  const clothes = useMemo(() => clothesLayers({ wear: H.wear, outfit: H.outfit }, dressMode), [H.wear, H.outfit, dressMode]);
+  const kase = caseOf(H.clinic);
+
   const snowy = activeEvents().some((e) => e.def.deco === 'snow');
   const nightWindow = new Date().getHours() >= 19 || new Date().getHours() < 6;
   const houseView = useMemo(() => ({
     room: pet.room, focus: focusSlot, night: nightWindow, snowy, spot, lamp: H.lamp, music, fridge, stars, pots: H.pots, dark: H.dark, covered: H.blanket,
-    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable,
-  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable]);
+    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable, cabinet, level,
+  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable, cabinet, level]);
   // the swing's ropes hang from the bar and end at Yumori's seat
   useLayoutEffect(() => {
     const el = swing.current.el;
@@ -1612,7 +1820,9 @@ export default function PetHome() {
             suds={bath.suds as Suds[]}
             wet={bath.wet}
             mess={H.mess}
-            pajama={H.pajama}
+            clothes={clothes}
+            ail={H.clinic.ail}
+            plaster={H.clinic.plaster?.kind ?? null}
             free={spot === null}
             ariaLabel={`Yumori — ${t.pet.moods[mood] ?? mood}`}
             onGesture={onGesture}
@@ -1627,7 +1837,7 @@ export default function PetHome() {
             </AnimatePresence>
             <AnimatePresence>
               {(wish || wantNeed) && !pet.asleep && !held && !tool && (
-                <Thought key={wantNeed ?? wish} need={wantNeed} food={wantNeed ? null : wish} onGo={() => { sfx('tap'); const n = wantNeed; setWantNeed(null); if (n) goRoom(roomIndex(roomFor(n))); else goRoom(roomIndex('kitchen'), { then: () => setFridge(true) }); }} />
+                <Thought key={wantNeed ?? wish} need={wantNeed} food={wantNeed ? null : wish} onGo={() => { sfx('tap'); const n = wantNeed; setWantNeed(null); if (n) goRoom(roomIndex(roomOfWant(n))); else goRoom(roomIndex('kitchen'), { then: () => setFridge(true) }); }} />
               )}
             </AnimatePresence>
             {particles.map((p) => (
@@ -1649,6 +1859,7 @@ export default function PetHome() {
         {room < ROOMS.length - 1 && <button type="button" className="hs-arrow r" onClick={() => goRoom(room + 1)} aria-label={`${t.house.next}: ${t.house.rooms[ROOMS[room + 1].id]}`}>›</button>}
         <div className="hs-corner">
           {here === 'bed' && <button type="button" onClick={() => { sfx('tap'); setSheet('room'); }}><ArtIcon id="lamp" size={24} /><small>{t.house.decorate}</small></button>}
+          <button type="button" onClick={openWardrobe} aria-label={t.house.wardrobe.open}><ArtIcon id="hanger" size={26} /></button>
           {here !== 'living' && <button type="button" onClick={() => { sfx('tap'); setSheet('book'); }} aria-label={t.pet.book.title}><ArtIcon id="memoryBook" size={24} /></button>}
         </div>
         <AnimatePresence>
@@ -1668,6 +1879,8 @@ export default function PetHome() {
           <ToolShelf tools={['napkin']} tip={t.house.hints.kitchenMess} active={tool?.id ?? null} onGrab={grabTool} />
         ) : inBath && !pet.asleep ? (
           <ToolShelf tools={BATH_TOOLS} tip={t.house.bath[bathTip(bath, H.teeth)]} active={tool?.id ?? null} onGrab={grabTool} />
+        ) : here === 'clinic' && !pet.asleep ? (
+          <ToolShelf tools={trayFor(kase)} next={kase ? STEPS[kase][H.clinic.step] : undefined} tip={kase ? t.house.clinic.tips[kase][H.clinic.step] : t.house.clinic.well} active={tool?.id ?? null} onGrab={grabTool} />
         ) : here === 'bed' ? (
           <BedBar s={{ pajama: H.pajama, story: H.story, blanket: H.blanket, dark: H.dark, asleep: pet.asleep, cozy }} onDo={doBed} />
         ) : (
@@ -1680,13 +1893,14 @@ export default function PetHome() {
           <button key={r.id} className={`pet-dock-btn ${i === room ? 'on' : ''}`} aria-current={i === room ? 'true' : undefined} onClick={() => { sfx('tap'); goRoom(i); }}>
             <ArtIcon id={r.art} size={30} />
             <span>{t.house.rooms[r.id]}</span>
-            {r.need && pet.needs[r.need] < 35 && <i className="hs-dot" aria-hidden="true" />}
+            {((r.need && pet.needs[r.need] < 35) || (r.id === 'clinic' && H.clinic.ail)) && <i className="hs-dot" aria-hidden="true" />}
           </button>
         ))}
       </nav>
 
       <PlayMenu open={sheet === 'play'} onClose={() => setSheet(null)} level={level} pet={pet} onStart={(id) => { setSheet(null); setActivity(id); }} />
       <RoomSheet open={sheet === 'room'} onClose={() => setSheet(null)} pet={pet} level={level} onFocus={setFocusSlot} onSet={setDecor} onBuy={buy} />
+      <WardrobeSheet open={sheet === 'wear'} onClose={closeWardrobe} pet={pet} level={level} onWear={setWear} onItem={wearItem} onFavorite={wearFavorite} onBuy={buy} />
       <MemoryBook open={sheet === 'book'} onClose={() => setSheet(null)} pet={pet} level={level} />
 
       <AnimatePresence>
@@ -1711,6 +1925,7 @@ export default function PetHome() {
       {tool && (
         <div className={`pet-ghost hs-held t-${tool.id}`} style={{ transform: `translate(${tool.x - 38}px, ${tool.y - 38}px)` }} aria-hidden="true">
           <span><ToolArt id={tool.id} size={76} /></span>
+          {cureP > 0 && <i className="hs-ring" style={{ background: `conic-gradient(#ff8fb1 ${cureP * 3.6}deg, rgba(255,255,255,.85) 0)` }} />}
           {tool.id === 'shower' && <i className="hs-rain">{Array.from({ length: 9 }, (_, i) => <b key={i} style={{ left: `${8 + i * 9}%`, animationDelay: `${(i % 4) * 0.11}s` }} />)}</i>}
           {tool.id === 'dryer' && <i className={`hs-air ${body.wind < 0 ? 'flip' : ''}`}><b /><b /><b /></i>}
         </div>

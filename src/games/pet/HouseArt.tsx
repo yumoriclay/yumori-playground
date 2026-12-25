@@ -1,14 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ToolId } from './house';
+import { Draw } from './Draw';
+import { CLINIC_TOOLS } from './ClinicArt';
 
 const O = '#6b4a5a';
 const S = { stroke: O, strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 const T = { ...S, strokeWidth: 2 };
-
-/** an SVG that fills its box; `w`/`h` are the drawing size */
-export function Draw({ w, h, children, className }: { w: number; h: number; children: ReactNode; className?: string }) {
-  return <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" overflow="visible" className={className} aria-hidden="true">{children}</svg>;
-}
 
 // ---------------- living room ----------------
 export const Sofa = () => (
@@ -169,7 +166,8 @@ export const PotArt = ({ stage, thirsty }: { stage: number; thirsty: boolean }) 
 );
 
 // ---------------- tools held in the hand (100 × 100) ----------------
-const TOOL: Record<ToolId, ReactNode> = {
+const TOOL: Partial<Record<ToolId, ReactNode>> = {
+  ...CLINIC_TOOLS,
   brush: <g transform="rotate(-38 50 50)"><rect x={6} y={44} width={84} height={12} rx={6} fill="#8fd0ee" {...S} /><rect x={8} y={26} width={30} height={19} rx={4} fill="#fff" {...S} /><path d="M15 28 V44 M23 28 V44 M31 28 V44" {...T} stroke="#cfe6f5" /><path d="M10 25 C16 14 30 16 36 25Z" fill="#c4f3e4" {...T} /></g>,
   soap: <g><rect x={14} y={32} width={72} height={44} rx={18} fill="#ffc2d6" {...S} /><path d="M50 64 C38 55 43 44 50 51 C57 44 62 55 50 64Z" fill="#fff" /><circle cx={24} cy={26} r={9} fill="#fff" {...T} /><circle cx={40} cy={18} r={6} fill="#fff" {...T} /></g>,
   shampoo: <g><path d="M26 42 C26 32 74 32 74 42 V82 C74 92 26 92 26 82Z" fill="#cdbbf5" {...S} /><rect x={42} y={18} width={16} height={18} rx={3} fill="#fff" {...S} /><path d="M50 18 V10 H28" fill="none" {...S} strokeWidth={6} /><rect x={34} y={50} width={32} height={26} rx={7} fill="#fff" {...T} /><path d="M41 64 C40 56 60 56 59 64Z" fill="#ff9fbe" {...T} /></g>,

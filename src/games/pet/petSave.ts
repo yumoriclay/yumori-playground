@@ -1,6 +1,7 @@
 import { loadJSON, mergeDefaults, saveJSON } from '../../services/storage';
 import type { Progress } from '../../services/progress';
-import type { Pot } from './house';
+import { ROOMS, SLEEPWEAR, WEAR_IDS, type Pot } from './house';
+import { fixClinic, newClinic, type ClinicSave } from './clinic';
 import { FAVORITES, type ActivityId, type NeedId, type PetCounters, type SlotId, xpAtLevel } from './petData';
 
 /**
@@ -31,7 +32,7 @@ export interface PetSave {
   counters: PetCounters;
   lastVisit: number;
   visits: number;
-  /** the six-room house (added later; older saves get the defaults) */
+  /** the house (added later; older saves get the defaults) */
   house: HouseSave;
 }
 
@@ -48,12 +49,18 @@ export interface HouseSave {
   /** crumbs on the cheeks, 0..3 */
   mess: number;
   pots: Pot[];
+  /** home clothes (see wear.tsx) and pieces from Dress Up; `pajama` follows `wear` */
+  wear: string | null;
+  dayWear: string | null;
+  sleepWear: string;
+  outfit: Record<string, string | null>;
+  clinic: ClinicSave;
 }
 
 const ZERO: PetCounters = {
   pats: 0, pinches: 0, tickles: 0, hands: 0, strokes: 0, carries: 0, taps: 0, feeds: 0, drinks: 0,
   baths: 0, naps: 0, sneezes: 0, faints: 0, activities: 0, wishes: 0,
-  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0,
+  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0, checkups: 0, cures: 0, puddles: 0,
 };
 
 export const defaultPet = (): PetSave => ({
@@ -74,7 +81,7 @@ export const defaultPet = (): PetSave => ({
   counters: { ...ZERO },
   lastVisit: 0,
   visits: 0,
-  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
+  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, wear: null, dayWear: null, sleepWear: 'moonPj', outfit: {}, clinic: newClinic(), pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
 });
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 50));
@@ -134,10 +141,18 @@ export function loadPet(progress: Progress): PetSave {
   if (!Array.isArray(s.favorites)) s.favorites = [];
   if (!Array.isArray(s.owned)) s.owned = defaultPet().owned;
   const h = s.house;
-  h.room = Number.isInteger(h.room) ? Math.max(0, Math.min(5, h.room)) : 0;
+  h.room = Number.isInteger(h.room) ? Math.max(0, Math.min(ROOMS.length - 1, h.room)) : 0;
   h.teeth = clamp(h.teeth);
   if (!Array.isArray(h.seen)) h.seen = [];
   if (!Array.isArray(h.pots) || h.pots.length !== 3 || h.pots.some((q) => !q || !Number.isFinite(q.stage) || !Number.isFinite(q.at))) h.pots = defaultPet().house.pots;
+  // pajamas from before the wardrobe existed
+  if (h.pajama && !h.wear) h.wear = 'moonPj';
+  if (h.wear && !WEAR_IDS.includes(h.wear)) h.wear = null;
+  if (!SLEEPWEAR.includes(h.sleepWear)) h.sleepWear = 'moonPj';
+  if (h.dayWear && !WEAR_IDS.includes(h.dayWear)) h.dayWear = null;
+  h.pajama = !!h.wear && SLEEPWEAR.includes(h.wear);
+  if (!h.outfit || typeof h.outfit !== 'object') h.outfit = {};
+  h.clinic = fixClinic(h.clinic);
   s.version = PET_VERSION;
   return s;
 }

@@ -106,7 +106,7 @@ export function usePetStore() {
 
   useEffect(() => {
     if (pet.favorites.length >= FAVORITES.length) remember('allFavorites');
-    const ctx = { counters: pet.counters, foods: pet.foods, favorites: pet.favorites, owned: pet.owned.filter((o) => o.startsWith('decor:')), memories: Object.keys(pet.memories).length, level: lvl.level };
+    const ctx = { counters: pet.counters, foods: pet.foods, favorites: pet.favorites, owned: pet.owned.filter((o) => o.startsWith('decor:')), clothes: pet.owned.filter((o) => o.startsWith('wear:')).length, memories: Object.keys(pet.memories).length, level: lvl.level };
     const done = PET_ACHIEVEMENTS.filter((a) => !pet.achievements[a.id] && a.value(ctx) >= a.goal);
     if (!done.length) return;
     setPet((s) => {

@@ -2,7 +2,9 @@ import { memo, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ArtIcon } from '../../assets/art/art';
 import PetRoom from './PetRoom';
-import { Arcade, BedBack, BedFront, BookTable, Counter, Draw, Fridge, Gramophone, NightLamp, Plate, PotArt, SinkMirror, Sofa, SwingFrame, TallLamp, TrampBack, TrampFront, TubBack, TubFront } from './HouseArt';
+import { Arcade, BedBack, BedFront, BookTable, Counter, Fridge, Gramophone, NightLamp, Plate, PotArt, SinkMirror, Sofa, SwingFrame, TallLamp, TrampBack, TrampFront, TubBack, TubFront } from './HouseArt';
+import { Draw } from './Draw';
+import { Cabinet, ExamTable, EyeChart, HeightChart, Puddle } from './ClinicArt';
 import { ROOMS, SPOTS, potReady, type Pot, type RoomId, type SpotId } from './house';
 import type { PetSave } from './petSave';
 import type { SlotId } from './petData';
@@ -22,6 +24,8 @@ export interface HouseState {
   dark: boolean;
   stars: number;
   pots: Pot[];
+  cabinet: boolean;
+  level: number;
   act: (id: string) => void;
 }
 
@@ -152,13 +156,29 @@ function Garden({ h, swingRef }: { h: HouseState; swingRef: (el: HTMLElement | n
         </Prop>
       ))}
       <Prop x={0.95} b={24} w={20} ar={1} z={1}><ArtIcon id="bush" size="100%" /></Prop>
+      <Prop x={0.87} b={1.5} w={25} ar={3} z={3} act={() => h.act('puddle')} label={t.house.props.puddle}><Puddle /></Prop>
     </>
   );
 }
 
-const VIEW: Record<RoomId, (p: { h: HouseState; swingRef: (el: HTMLElement | null) => void }) => ReactNode> = { living: Living, kitchen: Kitchen, bath: Bath, bed: Bed, play: Play, garden: Garden };
+function Clinic({ h }: { h: HouseState }) {
+  const { t } = useApp();
+  const P = t.house.props;
+  return (
+    <>
+      <Backdrop wall={['#e9fbf5', '#d3f2e8']} floor={['#fff6f9', '#ffe3ec']} night={h.night} snowy={h.snowy} windowAt={38} pattern="tiles" />
+      <Prop x={0.15} b={24} w={27} ar={110 / 190} act={() => h.act('cabinet')} label={P.cabinet}><Cabinet open={h.cabinet} /></Prop>
+      <Prop x={0.72} b={53} w={18} ar={100 / 120} z={1} act={() => h.act('eyes')} label={P.eyes}><EyeChart /></Prop>
+      <Prop x={0.91} b={23} w={15} ar={60 / 200} act={() => h.act('height')} label={P.height}><HeightChart level={h.level} /></Prop>
+      <Prop x={SPOTS.exam.x} b={7} w={58} ar={2} act={() => h.act('exam')} label={P.exam}><ExamTable /></Prop>
+      {h.night && <div className="pet-night soft" />}
+    </>
+  );
+}
 
-/** all six rooms side by side; only the current one and its neighbours are drawn */
+const VIEW: Record<RoomId, (p: { h: HouseState; swingRef: (el: HTMLElement | null) => void }) => ReactNode> = { living: Living, kitchen: Kitchen, bath: Bath, bed: Bed, play: Play, garden: Garden, clinic: Clinic };
+
+/** all rooms side by side; only the current one and its neighbours are drawn */
 function HouseRooms({ h, current, swingRef }: { h: HouseState; current: number; swingRef: (el: HTMLElement | null) => void }) {
   return (
     <>

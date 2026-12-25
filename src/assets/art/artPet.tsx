@@ -110,4 +110,28 @@ export const artPet: Record<string, () => ReactElement> = {
       <circle cx={20} cy={10} r={3} fill="#ffc2d6" />
     </g>
   ),
+  medkit: () => (
+    <g>
+      <path d="M-14 -20 V-32 H14 V-20" fill="none" {...S} strokeWidth={5} />
+      <rect x={-38} y={-20} width={76} height={54} rx={13} fill="#a9e6d5" {...S} />
+      <path d="M-38 -2 H38" {...S} strokeWidth={2} />
+      <circle cy={6} r={18} fill="#fff" {...S} />
+      <path d="M0 17 C-15 7 -11 -6 0 1 C11 -6 15 7 0 17Z" fill="#ff8fb1" {...S} strokeWidth={2} />
+    </g>
+  ),
+  hanger: () => (
+    <g>
+      <path d="M0 -16 C0 -26 12 -24 11 -33 C10 -43 -8 -42 -9 -32" fill="none" {...S} strokeWidth={4.5} />
+      <path d="M0 -16 L38 10 C42 16 38 20 32 20 H-32 C-38 20 -42 16 -38 10Z" fill="none" {...S} strokeWidth={5} />
+      <path d="M-26 6 L-10 -4 C-4 2 4 2 10 -4 L26 6 L20 38 H-20Z" fill="#ffc2d6" {...S} />
+      <path d="M0 26 C-8 20 -6 12 0 16 C6 12 8 20 0 26Z" fill="#fff" />
+    </g>
+  ),
+  plaster: () => (
+    <g transform="rotate(-28)">
+      <rect x={-40} y={-15} width={80} height={30} rx={15} fill="#ffd0a8" {...S} />
+      <rect x={-17} y={-15} width={34} height={30} fill="#fff3e0" {...S} strokeWidth={2} />
+      <path d="M0 9 C-12 1 -8 -9 0 -4 C8 -9 12 1 0 9Z" fill="#ff8fb1" />
+    </g>
+  ),
 };

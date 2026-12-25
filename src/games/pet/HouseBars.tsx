@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { ArtIcon } from '../../assets/art/art';
 import { PajamaIcon, ToolArt } from './HouseArt';
-import { ROOMS, roomFor, type ToolId } from './house';
+import { ROOMS, roomFor, type RoomId, type ToolId } from './house';
 import type { NeedId, PetFood } from './petData';
 
 /** a snack with real bites taken out of it (drinks just get lower) */
@@ -21,8 +21,9 @@ export function Bitten({ food, bites, size = 60 }: { food: PetFood; bites: numbe
 }
 
 /** a shelf of things to hold: drag one over Yumori, or tap it and it works by itself */
-export function ToolShelf({ tools, tip, active, onGrab, children }: {
-  tools: ToolId[]; tip: string; active: ToolId | null; onGrab: (id: ToolId, e: RPE<HTMLButtonElement> | null, from: DOMRect) => void; children?: ReactNode;
+export function ToolShelf({ tools, tip, active, onGrab, next, children }: {
+  /** the tool that helps right now gets a soft glow */
+  next?: ToolId; tools: ToolId[]; tip: string; active: ToolId | null; onGrab: (id: ToolId, e: RPE<HTMLButtonElement> | null, from: DOMRect) => void; children?: ReactNode;
 }) {
   const { t } = useApp();
   return (
@@ -30,7 +31,7 @@ export function ToolShelf({ tools, tip, active, onGrab, children }: {
       <p className="hs-tip" aria-live="polite">{tip}</p>
       <div className="hs-tools">
         {tools.map((id) => (
-          <button key={id} type="button" className={`hs-tool ${active === id ? 'on' : ''}`} aria-label={t.house.tools[id]}
+          <button key={id} type="button" className={`hs-tool ${active === id ? 'on' : ''} ${next === id ? 'next' : ''}`} aria-label={t.house.tools[id]}
             onPointerDown={(e) => { e.preventDefault(); onGrab(id, e, e.currentTarget.getBoundingClientRect()); }}
             onClick={(e) => { if (e.detail === 0) onGrab(id, null, e.currentTarget.getBoundingClientRect()); }}>
             <ToolArt id={id} size={44} />
@@ -87,9 +88,9 @@ export function StoryCard({ index, onPage, onEnd, onClose }: { index: number; on
 }
 
 /** what Yumori is thinking about; tapping goes there */
-export function Thought({ need, food, onGo }: { need: NeedId | null; food: string | null; onGo: () => void }) {
+export function Thought({ need, food, onGo }: { need: NeedId | 'clinic' | null; food: string | null; onGo: () => void }) {
   const { t } = useApp();
-  const room = need ? roomFor(need) : 'kitchen';
+  const room: RoomId = need === 'clinic' ? 'clinic' : need ? roomFor(need) : 'kitchen';
   return (
     <motion.button type="button" className="pet-wish" onClick={onGo} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
       aria-label={food ? `${t.pet.wishLabel} ${t.pet.food.names[food] ?? food}` : t.house.goTo(t.house.rooms[room])}>

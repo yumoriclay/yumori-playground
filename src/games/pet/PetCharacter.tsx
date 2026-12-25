@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, type PointerEvent as RPE } from 'react';
+import { memo, useEffect, useRef, type ReactNode, type PointerEvent as RPE } from 'react';
 import type { PetBody } from './petBody';
-import { pajamaLayers } from './HouseArt';
+import { ailLayers } from './ClinicArt';
+import type { AilId } from './clinic';
 import type { Suds } from './house';
 import { motion, useAnimationControls, useReducedMotion, type TargetAndTransition } from 'framer-motion';
 import Yumori, { type Expression } from '../../components/Yumori';
@@ -85,14 +86,16 @@ interface Props {
   suds: Suds[];
   wet: number;
   mess: number;
-  pajama: boolean;
+  clothes: { over?: ReactNode; hat?: ReactNode; under?: ReactNode };
+  ail: AilId | null;
+  plaster: number | null;
   /** Yumori may jump about (standing free, not in the tub or in bed) */
   free: boolean;
   onGesture: (g: Gesture) => void;
   ariaLabel: string;
 }
 
-function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pajama, free, onGesture, ariaLabel }: Props) {
+function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, clothes, ail, plaster, free, onGesture, ariaLabel }: Props) {
   const reduced = useReducedMotion();
   const controls = useAnimationControls();
   const svgWrap = useRef<HTMLDivElement>(null);
@@ -217,6 +220,7 @@ function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pa
   ));
   const capSuds = suds.filter((b) => b.cap);
   const bodySuds = suds.filter((b) => !b.cap);
+  const sick = ailLayers(ail, plaster);
   const over = (
     <>
       {smudges > 0 && (
@@ -226,7 +230,8 @@ function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pa
           ))}
         </g>
       )}
-      {pajama && pajamaLayers.over}
+      {clothes.over}
+      {sick.over}
       {mess > 0 && (
         <g className="pet-mess" fill="#ff9fb4" stroke="#6b4a5a" strokeWidth={1.500}>
           {[[78, 170, 5], [124, 171, 6], [70, 160, 3.500], [131, 160, 3.500], [86, 177, 3], [115, 178, 4]].slice(0, mess * 2).map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? '#fff3c4' : '#ff9fb4'} />)}
@@ -240,7 +245,7 @@ function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pa
       )}
     </>
   );
-  const hat = <>{pajama && pajamaLayers.hat}{foam(capSuds)}</>;
+  const hat = <>{clothes.hat}{sick.hat}{foam(capSuds)}</>;
 
   return (
     <div ref={(el) => { body.pos = el; }} className={`pet-pos ${free ? 'front' : ''}`} style={{ width: size, marginLeft: -size / 2 }}>
@@ -260,7 +265,7 @@ function PetCharacter({ body, mood, bump, size, tilt, clean, suds, wet, mess, pa
           <motion.div animate={{ rotate: tilt * 14 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }} style={{ transformOrigin: '50% 93%' }}>
             <motion.div animate={controls} style={{ transformOrigin: '50% 92%' }}>
               <div ref={(el) => { body.squashEl = el; }} className="pet-squash">
-                <Yumori expression={FACE[mood]} size={size} alive={false} over={over} hat={hat} />
+                <Yumori expression={FACE[mood]} size={size} alive={false} under={clothes.under} over={over} hat={hat} />
               </div>
               {mood === 'dizzy' && (
                 <div className="dizzy-ring" aria-hidden="true">

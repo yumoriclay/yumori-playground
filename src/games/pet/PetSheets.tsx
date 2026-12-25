@@ -198,7 +198,7 @@ export function MemoryBook({ open, onClose, pet, level }: { open: boolean; onClo
   const { t, lang } = useApp();
   const [tab, setTab] = useState<'mem' | 'goals'>('mem');
   const got = MEMORIES.filter((m) => pet.memories[m.id]).length;
-  const ctx = { counters: pet.counters, foods: pet.foods, favorites: pet.favorites, owned: pet.owned.filter((o) => o.startsWith('decor:')), memories: Object.keys(pet.memories).length, level };
+  const ctx = { counters: pet.counters, foods: pet.foods, favorites: pet.favorites, owned: pet.owned.filter((o) => o.startsWith('decor:')), clothes: pet.owned.filter((o) => o.startsWith('wear:')).length, memories: Object.keys(pet.memories).length, level };
   const date = (ts: number) => new Date(ts).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
