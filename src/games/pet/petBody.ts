@@ -1,3 +1,4 @@
+import { ROOMS } from './house';
 import type { PetMood } from './usePetBrain';
 
 /**
@@ -268,7 +269,7 @@ export class PetBody {
         this.vy += G * dt;
         this.x += this.vx * dt;
         this.y += this.vy * dt;
-        const room = clamp(Math.round(this.cam / this.W), 0, 5);
+        const room = clamp(Math.round(this.cam / this.W), 0, ROOMS.length - 1);
         const lo = (room + 0.17) * this.W;
         const hi = (room + 0.83) * this.W;
         if (this.x < lo || this.x > hi) {

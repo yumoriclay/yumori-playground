@@ -134,4 +134,51 @@ export const artPet: Record<string, () => ReactElement> = {
       <path d="M0 9 C-12 1 -8 -9 0 -4 C8 -9 12 1 0 9Z" fill="#ff8fb1" />
     </g>
   ),
+  carrot: () => (
+    <g>
+      <path d="M0 -18 C-14 -24 -18 -36 -12 -42 C-6 -40 -2 -34 0 -28 C2 -36 4 -42 12 -44 C18 -36 12 -24 0 -18Z" fill="#9fe0ac" {...S} />
+      <path d="M0 42 C-12 26 -24 4 -20 -10 C-14 -22 14 -22 20 -10 C24 4 12 26 0 42Z" fill="#ffb070" {...S} />
+      <path d="M-18 6 h9 M20 -2 h-8 M-10 24 h7" {...S} strokeWidth={2} stroke="#e8894a" />
+      <Face y={4} s={0.8} />
+    </g>
+  ),
+  tomato: () => (
+    <g>
+      <circle cy={6} r={32} fill="#ff8f86" {...S} />
+      <path d="M0 -20 C-8 -14 -18 -14 -24 -20 C-14 -24 -8 -28 -2 -30 L2 -40 L6 -30 C12 -28 18 -24 24 -20 C18 -14 8 -14 0 -20Z" fill="#8fd6a2" {...S} />
+      <ellipse cx={-17} cy={-4} rx={4} ry={8} fill="#fff" opacity={0.5} transform="rotate(24 -17 -4)" />
+      <Face y={10} />
+    </g>
+  ),
+  cornCob: () => (
+    <g>
+      <path d="M0 -40 C18 -34 20 6 14 34 H-14 C-20 6 -18 -34 0 -40Z" fill="#ffe27a" {...S} />
+      {[-24, -13].map((y) => <path key={y} d={`M-10 ${y} h20`} stroke="#eebf4a" strokeWidth={4} strokeDasharray="4 4" strokeLinecap="round" />)}
+      <Face y={2} s={0.8} />
+      <path d="M-4 40 C-26 36 -32 10 -24 -10 C-14 4 -10 22 -4 40Z M4 40 C26 36 32 10 24 -10 C14 4 10 22 4 40Z" fill="#9fe0ac" {...S} />
+    </g>
+  ),
+  blueberry: () => (
+    <g>
+      <circle cy={6} r={31} fill="#9fb2f2" {...S} />
+      <path d="M0 -28 L6 -18 L18 -20 L12 -10 L0 -8 L-12 -10 L-18 -20 L-6 -18Z" fill="#7c8fdc" {...S} strokeWidth={2} />
+      <ellipse cx={-17} cy={0} rx={4} ry={7} fill="#fff" opacity={0.55} transform="rotate(24 -17 0)" />
+      <Face y={12} />
+    </g>
+  ),
+  pumpkin: () => (
+    <g>
+      <path d="M-2 -22 C-4 -34 2 -40 10 -40 L12 -32 C8 -32 6 -28 6 -22Z" fill="#8fd6a2" {...S} />
+      <ellipse cx={-20} cy={8} rx={20} ry={28} fill="#ffb870" {...S} /><ellipse cx={20} cy={8} rx={20} ry={28} fill="#ffb870" {...S} />
+      <ellipse cy={8} rx={20} ry={31} fill="#ffc98c" {...S} />
+      <Face y={10} />
+    </g>
+  ),
+  starBerry: () => (
+    <g>
+      <path d="M0 -34 L10 -13 L33 -10 L16 6 L21 30 L0 18 L-21 30 L-16 6 L-33 -10 L-10 -13Z" fill="#ffc2ec" {...S} strokeWidth={3} />
+      <path d="M0 -32 C-8 -38 -14 -38 -18 -34 C-12 -28 -6 -28 0 -32 C6 -28 12 -28 18 -34 C14 -38 8 -38 0 -32Z" fill="#9fe0ac" {...S} strokeWidth={2} />
+      <circle cx={-12} cy={-6} r={2} fill="#fff" /><circle cx={14} cy={-4} r={2} fill="#fff" /><Face y={4} s={0.8} />
+    </g>
+  ),
 };

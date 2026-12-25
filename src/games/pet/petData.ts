@@ -12,9 +12,10 @@ export const NEEDS: { id: NeedId; art: string; color: string }[] = [
   { id: 'love', art: 'heart', color: '#ff8fb1' },
 ];
 
-export type FoodCat = 'fruit' | 'sweet' | 'bakery' | 'drink' | 'meal' | 'magic';
+export type FoodCat = 'farm' | 'fruit' | 'sweet' | 'bakery' | 'drink' | 'meal' | 'magic';
 export const FOOD_CATS: { id: FoodCat; art: string }[] = [
   { id: 'fruit', art: 'strawberry' },
+  { id: 'farm', art: 'basket' },
   { id: 'sweet', art: 'cupcake' },
   { id: 'bakery', art: 'bread' },
   { id: 'meal', art: 'onigiri' },
@@ -68,6 +69,14 @@ export const PET_FOODS: PetFood[] = [
   { id: 'honeyToast', art: 'honeyToast', cat: 'bakery', fill: 26, happy: 8, level: 6, sound: 'crunch', sweet: true },
   { id: 'drinkPeach', art: 'drinkPeach', cat: 'drink', fill: 8, happy: 8, energy: 6, level: 6, sound: 'slurp', sweet: true },
   { id: 'cake', art: 'cake', cat: 'sweet', fill: 20, happy: 14, level: 7, sound: 'munch', sweet: true },
+  // from the vegetable garden: only as many as were harvested
+  { id: 'farmStrawberry', art: 'strawberry', cat: 'farm', fill: 16, happy: 10, level: 1, sound: 'munch' },
+  { id: 'farmCarrot', art: 'carrot', cat: 'farm', fill: 20, happy: 8, energy: 6, level: 1, sound: 'crunch' },
+  { id: 'farmTomato', art: 'tomato', cat: 'farm', fill: 18, happy: 8, energy: 4, level: 1, sound: 'munch' },
+  { id: 'farmCorn', art: 'cornCob', cat: 'farm', fill: 28, happy: 8, energy: 6, level: 1, sound: 'crunch' },
+  { id: 'farmBlueberry', art: 'blueberry', cat: 'farm', fill: 12, happy: 12, energy: 6, level: 1, sound: 'munch' },
+  { id: 'farmPumpkin', art: 'pumpkin', cat: 'farm', fill: 40, happy: 14, energy: 10, level: 1, sound: 'munch' },
+  { id: 'farmStarBerry', art: 'starBerry', cat: 'farm', fill: 16, happy: 26, energy: 20, level: 1, sound: 'crunch' },
   // magical treats
   { id: 'starHeart', art: 'starHeart', cat: 'magic', fill: 10, happy: 20, energy: 10, level: 8, sound: 'slurp', sweet: true },
   { id: 'starRainbow', art: 'starRainbow', cat: 'magic', fill: 12, happy: 24, energy: 14, level: 10, sound: 'crunch', sweet: true },
@@ -210,6 +219,13 @@ export const MEMORIES: { id: string; art: string; hidden?: boolean }[] = [
   { id: 'allBetter', art: 'heart' },
   { id: 'newLook', art: 'hanger' },
   { id: 'puddleSplash', art: 'cloud' },
+  { id: 'firstSeed', art: 'flower' },
+  { id: 'firstHarvest', art: 'carrot' },
+  { id: 'fullGarden', art: 'pumpkin' },
+  { id: 'homeMeal', art: 'tomato' },
+  { id: 'newBunny', art: 'bunny' },
+  { id: 'newSnail', art: 'snail' },
+  { id: 'bestPals', art: 'heart' },
   { id: 'soloDance', art: 'musicNote', hidden: true },
   { id: 'sleepGiggle', art: 'moon', hidden: true },
   { id: 'dreamHand', art: 'heart', hidden: true },
@@ -225,6 +241,8 @@ export interface PetCounters {
   brushes: number; stories: number; blooms: number; highJumps: number; kicks: number;
   // the clinic and the yard
   checkups: number; cures: number; puddles: number;
+  // the vegetable garden and the companions
+  harvests: number; palCare: number;
 }
 
 export interface PetAchievementDef {
@@ -249,6 +267,8 @@ export const PET_ACHIEVEMENTS: PetAchievementDef[] = [
   { id: 'skyJumper', art: 'star', goal: 5, care: 20, value: (s) => s.counters.highJumps ?? 0 },
   { id: 'healthHero', art: 'medkit', goal: 5, care: 20, value: (s) => (s.counters.checkups ?? 0) + (s.counters.cures ?? 0) },
   { id: 'bigCloset', art: 'hanger', goal: 4, care: 20, value: (s) => s.clothes },
+  { id: 'farmer', art: 'carrot', goal: 20, care: 20, value: (s) => s.counters.harvests ?? 0 },
+  { id: 'palLover', art: 'bunny', goal: 30, care: 20, value: (s) => s.counters.palCare ?? 0 },
   { id: 'decorator', art: 'lamp', goal: 6, care: 20, value: (s) => s.owned.length },
   { id: 'memoryKeeper', art: 'memoryBook', goal: 15, care: 25, value: (s) => s.memories },
   { id: 'bestFriends', art: 'crown', goal: 10, care: 30, value: (s) => s.level },

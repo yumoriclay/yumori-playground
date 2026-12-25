@@ -1,6 +1,7 @@
 import { loadJSON, mergeDefaults, saveJSON } from '../../services/storage';
 import type { Progress } from '../../services/progress';
 import { ROOMS, SLEEPWEAR, WEAR_IDS, type Pot } from './house';
+import { fixFarm, newFarm, type FarmSave } from './farm';
 import { fixClinic, newClinic, type ClinicSave } from './clinic';
 import { FAVORITES, type ActivityId, type NeedId, type PetCounters, type SlotId, xpAtLevel } from './petData';
 
@@ -55,12 +56,13 @@ export interface HouseSave {
   sleepWear: string;
   outfit: Record<string, string | null>;
   clinic: ClinicSave;
+  farm: FarmSave;
 }
 
 const ZERO: PetCounters = {
   pats: 0, pinches: 0, tickles: 0, hands: 0, strokes: 0, carries: 0, taps: 0, feeds: 0, drinks: 0,
   baths: 0, naps: 0, sneezes: 0, faints: 0, activities: 0, wishes: 0,
-  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0, checkups: 0, cures: 0, puddles: 0,
+  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0, checkups: 0, cures: 0, puddles: 0, harvests: 0, palCare: 0,
 };
 
 export const defaultPet = (): PetSave => ({
@@ -81,7 +83,7 @@ export const defaultPet = (): PetSave => ({
   counters: { ...ZERO },
   lastVisit: 0,
   visits: 0,
-  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, wear: null, dayWear: null, sleepWear: 'moonPj', outfit: {}, clinic: newClinic(), pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
+  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, wear: null, dayWear: null, sleepWear: 'moonPj', outfit: {}, clinic: newClinic(), farm: newFarm(), pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
 });
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 50));
@@ -134,6 +136,9 @@ export function loadPet(progress: Progress): PetSave {
   const raw = loadJSON<unknown>('pet', null);
   if (raw === null || typeof raw !== 'object') return petFromOldFeed(progress);
   const s = mergeDefaults(defaultPet(), raw);
+  const old = (raw as Partial<PetSave>).house;
+  // the garden was built between the yard (5) and the clinic, which moved up one door
+  const moved = !!old && typeof old === 'object' && !old.farm;
   (Object.keys(s.needs) as NeedId[]).forEach((k) => (s.needs[k] = clamp(s.needs[k])));
   if (!Number.isFinite(s.care) || s.care < 0) s.care = 0;
   if (!Number.isFinite(s.xp) || s.xp < 0) s.xp = 0;
@@ -142,8 +147,10 @@ export function loadPet(progress: Progress): PetSave {
   if (!Array.isArray(s.owned)) s.owned = defaultPet().owned;
   const h = s.house;
   h.room = Number.isInteger(h.room) ? Math.max(0, Math.min(ROOMS.length - 1, h.room)) : 0;
+  if (moved && old.room === 6) h.room = ROOMS.length - 1;
   h.teeth = clamp(h.teeth);
   if (!Array.isArray(h.seen)) h.seen = [];
+  if (moved) h.seen = h.seen.map((n) => (n === 6 ? 7 : n));
   if (!Array.isArray(h.pots) || h.pots.length !== 3 || h.pots.some((q) => !q || !Number.isFinite(q.stage) || !Number.isFinite(q.at))) h.pots = defaultPet().house.pots;
   // pajamas from before the wardrobe existed
   if (h.pajama && !h.wear) h.wear = 'moonPj';
@@ -153,6 +160,8 @@ export function loadPet(progress: Progress): PetSave {
   h.pajama = !!h.wear && SLEEPWEAR.includes(h.wear);
   if (!h.outfit || typeof h.outfit !== 'object') h.outfit = {};
   h.clinic = fixClinic(h.clinic);
+  // plain copy: the starter plants must not be mixed into a saved garden
+  h.farm = fixFarm(old?.farm ?? newFarm());
   s.version = PET_VERSION;
   return s;
 }

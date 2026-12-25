@@ -1,7 +1,7 @@
 import type { NeedId } from './petData';
 
 /** The rooms of Yumori's house, left to right. Pure data. */
-export type RoomId = 'living' | 'kitchen' | 'bath' | 'bed' | 'play' | 'garden' | 'clinic';
+export type RoomId = 'living' | 'kitchen' | 'bath' | 'bed' | 'play' | 'garden' | 'farm' | 'clinic';
 /** `x` is where Yumori likes to stand, so it does not hide what can be tapped */
 export const ROOMS: { id: RoomId; art: string; x: number; need?: NeedId }[] = [
   { id: 'living', art: 'sofa', x: 0.5, need: 'love' },
@@ -10,7 +10,7 @@ export const ROOMS: { id: RoomId; art: string; x: number; need?: NeedId }[] = [
   { id: 'bed', art: 'moon', x: 0.74, need: 'energy' },
   { id: 'play', art: 'ball', x: 0.7, need: 'happy' },
   { id: 'garden', art: 'tulip', x: 0.66 },
-  // added last, so rooms saved by number stay the same
+  { id: 'farm', art: 'carrot', x: 0.8 },
   { id: 'clinic', art: 'medkit', x: 0.66 },
 ];
 export const roomIndex = (id: RoomId) => ROOMS.findIndex((r) => r.id === id);

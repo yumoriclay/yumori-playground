@@ -87,7 +87,7 @@
 .pet-hint { margin: 6px 16px 4px; text-align: center; font-size: 0.82rem; color: var(--ink-soft); font-weight: 700; min-height: 2.2em; }
 
 .pet-dock {
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(8px); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 18px rgba(160,120,200,.14);
   position: sticky; bottom: 0; z-index: 15;
 }

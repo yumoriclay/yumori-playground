@@ -21,6 +21,12 @@ import { PLASTERS, STEPS, canCatch, caseOf, dayKey, fixClinic, targetOf, trayFor
 import { clothesLayers } from './clothes';
 import { wearById } from './wear';
 import WardrobeSheet from './WardrobeSheet';
+import BuddyPal from './Buddy';
+import { BuddySheet, MeetBuddy } from './BuddySheet';
+import FarmBar from './FarmBar';
+import { SeedBag } from './FarmArt';
+import { cropById, cropOfFood, type BuddyId } from './farm';
+import { BEDS, useFarm } from './useFarm';
 import { tintKey } from '../dress/dye';
 import { FoodTray, MemoryBook, PlayMenu, RoomSheet } from './PetSheets';
 import ActivityShell, { activityReward } from './activities/ActivityShell';
@@ -35,7 +41,7 @@ import '../../components/living/living.css';
 import './pet.css';
 import './house.css';
 
-type Sheet = null | 'play' | 'room' | 'book' | 'wear';
+type Sheet = null | 'play' | 'room' | 'book' | 'wear' | 'pals';
 type Want = NeedId | 'clinic';
 const roomOfWant = (w: Want): RoomId => (w === 'clinic' ? 'clinic' : roomFor(w));
 const CLINIC_IDS: ToolId[] = ['thermo', 'stetho', 'torch', 'cotton', 'pad', 'syrup', 'plaster'];
@@ -778,6 +784,8 @@ export default function PetHome() {
   };
   const holdFood = (food: PetFood, x: number, y: number, bites = 0) => {
     const s = petRef.current;
+    const crop = cropOfFood(food.id);
+    if (crop && !(s.house.farm.stock[crop.id]! > 0)) return false;
     if (s.asleep) {
       say('sleepy');
       return false;
@@ -880,6 +888,8 @@ export default function PetHome() {
     const now = Date.now();
     const prev = lastFood.current && now - lastFood.current.at < 20000 ? lastFood.current.id : null;
     const combo = comboOf(prev, food.id);
+    const crop = cropOfFood(food.id);
+    if (crop) farming.use(crop.id);
     lastFood.current = combo ? null : { id: food.id, at: now };
     const wished = wish === food.id;
 
@@ -899,6 +909,7 @@ export default function PetHome() {
           speechTimer.current = window.setTimeout(() => setSpeech(null), 2600);
         } else if (wished) say('wish');
         else if (food.sound === 'sour') say('sour');
+        else if (crop) say('homegrown');
         else say(drink ? 'drink' : 'yum', first ? 0 : 0.7);
         eating.current = false;
         if (!drink) {
@@ -920,6 +931,7 @@ export default function PetHome() {
         count(drink ? 'drinks' : 'feeds');
         remember(drink ? 'firstDrink' : 'firstFeed');
         if (fav) remember('firstFavorite');
+        if (crop) remember('homeMeal');
         if (wished) {
           setWish(null);
           count('wishes');
@@ -938,6 +950,15 @@ export default function PetHome() {
     });
     brain.play(steps, true);
   };
+
+  // ---------------- the vegetable garden and the companions ----------------
+  const sayText = (text: string) => {
+    window.clearTimeout(speechTimer.current);
+    setSpeech({ id: pid.current++, text });
+    speechTimer.current = window.setTimeout(() => setSpeech(null), 2600);
+  };
+  const farming = useFarm({ pet, petRef, store, brain, body, roomRef, setHouse, say, sayText, emit, every });
+  const onBuddyHop = useCallback(() => { if (every('buddyHop', 700)) sfx('boing', { pitch: 1.7 }); }, [sfx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------- things to hold: toothbrush, soap, shower, towel … ----------------
   const useTool = (id: ToolId, cx: number, cy: number, dist: number, dt: number) => {
@@ -1390,6 +1411,9 @@ export default function PetHome() {
   });
   const act = (id: string) => {
     if (Date.now() - swiped.current < 350) return;
+    if (id.startsWith('bed') && id.length === 4) return farming.tapPlot(Number(id[3]));
+    if (id.startsWith('guest:')) return farming.befriend(id.slice(6) as BuddyId);
+    if (id === 'hutch') { sfx('tap'); setSheet('pals'); return; }
     if (id.startsWith('pot')) return doPot(Number(id.slice(3)));
     switch (id) {
       case 'lamp': sfx('switch'); setHouse((h) => ({ lamp: !h.lamp })); return;
@@ -1487,7 +1511,7 @@ export default function PetHome() {
 
   // ---------------- swipe between rooms ----------------
   const swipeDown = (e: RPE<HTMLDivElement>) => {
-    if ((e.target as Element).closest('.pet-char, .hs-ball, .hs-balloon, .hs-butterfly, .pet-wish, .hs-story')) return;
+    if ((e.target as Element).closest('.pet-char, .hs-ball, .hs-balloon, .hs-butterfly, .hs-buddy, .pet-wish, .hs-story')) return;
     swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), on: false };
   };
   const swipeMove = (e: RPE<HTMLDivElement>) => {
@@ -1569,7 +1593,7 @@ export default function PetHome() {
         return;
       }
       if (!wish && !wantNeed && s.needs.hunger < 80 && Math.random() < 0.25) {
-        const options = PET_FOODS.filter((f) => f.level <= level);
+        const options = PET_FOODS.filter((f) => f.level <= level && (f.cat !== 'farm' || s.house.farm.stock[cropOfFood(f.id)!.id]! > 0));
         setWish(pick(options).id);
         sfx('twinkle');
       }
@@ -1600,7 +1624,7 @@ export default function PetHome() {
         }
         case 'walk': {
           setSpot(null);
-          body.walk((roomRef.current + 0.22 + Math.random() * 0.56) * body.W, 0.26 + Math.random() * 0.2);
+          body.walk((roomRef.current + (R === 'farm' ? 0.72 + Math.random() * 0.1 : 0.22 + Math.random() * 0.56)) * body.W, 0.26 + Math.random() * 0.2);
           break;
         }
         case 'yawn': brain.act('yawning', 1300); voice('yawn'); say('yawn', 0.5); break;
@@ -1726,8 +1750,8 @@ export default function PetHome() {
   const nightWindow = new Date().getHours() >= 19 || new Date().getHours() < 6;
   const houseView = useMemo(() => ({
     room: pet.room, focus: focusSlot, night: nightWindow, snowy, spot, lamp: H.lamp, music, fridge, stars, pots: H.pots, dark: H.dark, covered: H.blanket,
-    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable, cabinet, level,
-  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable, cabinet, level]);
+    foamTub: bath.suds.length > 0 || bath.body > 0, plate: plate ? <Bitten food={plate.food} bites={plate.bites} size={52} /> : null, act: actStable, cabinet, level, farm: farming.farm, tug: farming.tug, pour: farming.pour, guests: farming.guests, nibble: farming.nibble,
+  }), [pet.room, focusSlot, nightWindow, snowy, spot, H.lamp, music, fridge, stars, H.pots, H.dark, H.blanket, bath.suds.length, bath.body, plate, actStable, cabinet, level, farming.farm, farming.tug, farming.pour, farming.guests, farming.nibble]);
   // the swing's ropes hang from the bar and end at Yumori's seat
   useLayoutEffect(() => {
     const el = swing.current.el;
@@ -1805,6 +1829,7 @@ export default function PetHome() {
                   onLand={() => { if (petRef.current.asleep || !present()) return; sfx('twinkle'); remember('butterflyFriend'); if (spotRef.current !== 'swing') { brain.act('shy', 2200); say('butterfly', 0.8); } gain({ xp: every('xpFly', 8000) ? 2 : 0, needs: { happy: 4 } }); }} />
               ))}
               {balloonN > 1 && <b className="hs-count">{t.house.balloonCount(balloonN)}</b>}
+              {here === 'farm' && farming.pops.map((p) => <span key={p.id} className="farm-pop" style={{ left: `${BEDS[p.i].x * 100}%`, bottom: `${BEDS[p.i].b + 14}%` }} aria-hidden="true"><ArtIcon id={cropById(p.crop)!.art} size={46} /><b>+{p.n}</b></span>)}
               {pouring !== null && <span className="hs-can" style={{ left: `${12 + pouring * 17}%` }} aria-hidden="true"><ToolArt id="can" size={size.u * 17} /><i /><i /><i /></span>}
             </div>
           )}
@@ -1827,6 +1852,9 @@ export default function PetHome() {
             ariaLabel={`Yumori — ${t.pet.moods[mood] ?? mood}`}
             onGesture={onGesture}
           />
+          {size.u > 0 && farming.farm.active && farming.farm.buddies[farming.farm.active] && (
+            <BuddyPal key={farming.farm.active} id={farming.farm.active} acc={farming.farm.buddies[farming.farm.active]!.acc} name={farming.farm.buddies[farming.farm.active]!.name} body={body} asleep={pet.asleep} errand={farming.errand} onPet={farming.petBuddy} onHop={onBuddyHop} />
+          )}
           <Follow body={body}>
             <AnimatePresence>
               {speech && (
@@ -1879,6 +1907,8 @@ export default function PetHome() {
           <ToolShelf tools={['napkin']} tip={t.house.hints.kitchenMess} active={tool?.id ?? null} onGrab={grabTool} />
         ) : inBath && !pet.asleep ? (
           <ToolShelf tools={BATH_TOOLS} tip={t.house.bath[bathTip(bath, H.teeth)]} active={tool?.id ?? null} onGrab={grabTool} />
+        ) : here === 'farm' ? (
+          <FarmBar tip={farming.tip} seed={farming.farm.seed} level={level} thirstyNow={farming.anyThirsty} buddy={farming.farm.active} onTap={farming.tapHand} onDrag={farming.dragHand} onBuddy={() => { sfx('tap'); setSheet('pals'); }} />
         ) : here === 'clinic' && !pet.asleep ? (
           <ToolShelf tools={trayFor(kase)} next={kase ? STEPS[kase][H.clinic.step] : undefined} tip={kase ? t.house.clinic.tips[kase][H.clinic.step] : t.house.clinic.well} active={tool?.id ?? null} onGrab={grabTool} />
         ) : here === 'bed' ? (
@@ -1893,7 +1923,7 @@ export default function PetHome() {
           <button key={r.id} className={`pet-dock-btn ${i === room ? 'on' : ''}`} aria-current={i === room ? 'true' : undefined} onClick={() => { sfx('tap'); goRoom(i); }}>
             <ArtIcon id={r.art} size={30} />
             <span>{t.house.rooms[r.id]}</span>
-            {((r.need && pet.needs[r.need] < 35) || (r.id === 'clinic' && H.clinic.ail)) && <i className="hs-dot" aria-hidden="true" />}
+            {((r.need && pet.needs[r.need] < 35) || (r.id === 'clinic' && H.clinic.ail) || (r.id === 'farm' && farming.anyRipe)) && <i className="hs-dot" aria-hidden="true" />}
           </button>
         ))}
       </nav>
@@ -1901,6 +1931,8 @@ export default function PetHome() {
       <PlayMenu open={sheet === 'play'} onClose={() => setSheet(null)} level={level} pet={pet} onStart={(id) => { setSheet(null); setActivity(id); }} />
       <RoomSheet open={sheet === 'room'} onClose={() => setSheet(null)} pet={pet} level={level} onFocus={setFocusSlot} onSet={setDecor} onBuy={buy} />
       <WardrobeSheet open={sheet === 'wear'} onClose={closeWardrobe} pet={pet} level={level} onWear={setWear} onItem={wearItem} onFavorite={wearFavorite} onBuy={buy} />
+      <BuddySheet open={sheet === 'pals'} farm={farming.farm} onClose={() => setSheet(null)} onActive={farming.setActive} onName={farming.rename} onFeed={farming.feedBuddy} onAcc={farming.setAcc} />
+      <MeetBuddy id={farming.meet} onDone={farming.welcome} />
       <MemoryBook open={sheet === 'book'} onClose={() => setSheet(null)} pet={pet} level={level} />
 
       <AnimatePresence>
@@ -1920,6 +1952,11 @@ export default function PetHome() {
       {held && (
         <div className={`pet-ghost ${held.auto ? 'fly' : ''}`} style={{ transform: `translate(${held.x - 30}px, ${held.y - 30}px)` }} aria-hidden="true">
           <Bitten food={held.food} bites={held.bites} />
+        </div>
+      )}
+      {farming.ghost && (
+        <div className={`pet-ghost farm-hand ${farming.ghost.pouring && farming.ghost.hand.kind === 'can' ? 'pouring' : ''}`} style={{ transform: `translate(${farming.ghost.x - 18}px, ${farming.ghost.y - 74}px)` }} aria-hidden="true">
+          <span>{farming.ghost.hand.kind === 'can' ? <ToolArt id="can" size={72} /> : <SeedBag crop={farming.ghost.hand.crop} size={56} />}</span><i /><i /><i />
         </div>
       )}
       {tool && (

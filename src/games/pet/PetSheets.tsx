@@ -1,3 +1,4 @@
+import { cropOfFood } from './farm';
 import { useState, type PointerEvent as RPE } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
@@ -39,7 +40,9 @@ export function FoodTray({
       </div>
       <div className="pet-tray-row">
         {foods.map((f) => {
-          const locked = f.level > level;
+          const crop = f.cat === 'farm' ? cropOfFood(f.id) : null;
+          const left = crop ? pet.house.farm.stock[crop.id] ?? 0 : 1;
+          const locked = f.level > level || left < 1;
           const fav = pet.favorites.includes(f.id) && FAVORITES.includes(f.id);
           const fresh = !locked && !pet.foods.includes(f.id);
           return (
@@ -47,7 +50,7 @@ export function FoodTray({
               key={f.id}
               className={`pet-food ${locked ? 'locked' : ''}`}
               disabled={locked}
-              aria-label={locked ? `${t.pet.food.names[f.id]} — ${t.pet.food.locked(f.level)}` : t.pet.food.names[f.id]}
+              aria-label={locked ? `${t.pet.food.names[f.id]} — ${crop ? t.house.farm.grow : t.pet.food.locked(f.level)}` : t.pet.food.names[f.id]}
               onPointerDown={(e) => {
                 if (locked) return;
                 setStart({ x: e.clientX, y: e.clientY, id: f.id });
@@ -65,14 +68,15 @@ export function FoodTray({
             >
               <span className="pet-food-art"><ArtIcon id={f.art} size={44} /></span>
               <span className="pet-food-name">{t.pet.food.names[f.id]}</span>
-              {locked && <span className="pet-food-lock"><IconLock size={12} /> {t.core.level(f.level)}</span>}
+              {locked && !crop && <span className="pet-food-lock"><IconLock size={12} /> {t.core.level(f.level)}</span>}
+              {crop && left > 0 && <span className="pet-food-tag stock">×{left}</span>}
               {fav && <span className="pet-food-tag fav">♥</span>}
-              {fresh && <span className="pet-food-tag">{t.pet.food.newTag}</span>}
+              {fresh && !crop && <span className="pet-food-tag">{t.pet.food.newTag}</span>}
             </button>
           );
         })}
       </div>
-      <p className="pet-tray-hint">{t.pet.food.dragHint}</p>
+      <p className="pet-tray-hint">{cat === 'farm' ? t.house.farm.fridge : t.pet.food.dragHint}</p>
     </motion.section>
   );
 }

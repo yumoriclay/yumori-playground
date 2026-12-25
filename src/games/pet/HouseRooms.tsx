@@ -6,6 +6,9 @@ import { Arcade, BedBack, BedFront, BookTable, Counter, Fridge, Gramophone, Nigh
 import { Draw } from './Draw';
 import { Cabinet, ExamTable, EyeChart, HeightChart, Puddle } from './ClinicArt';
 import { ROOMS, SPOTS, potReady, type Pot, type RoomId, type SpotId } from './house';
+import { Hutch, PlotArt, BuddyArt } from './FarmArt';
+import { TRUST, ripe, thirsty, type BuddyId, type FarmSave } from './farm';
+import { BEDS } from './useFarm';
 import type { PetSave } from './petSave';
 import type { SlotId } from './petData';
 
@@ -26,6 +29,11 @@ export interface HouseState {
   pots: Pot[];
   cabinet: boolean;
   level: number;
+  farm: FarmSave;
+  tug: { i: number; n: number };
+  pour: number[];
+  guests: BuddyId[];
+  nibble: { id: BuddyId; n: number };
   act: (id: string) => void;
 }
 
@@ -161,6 +169,47 @@ function Garden({ h, swingRef }: { h: HouseState; swingRef: (el: HTMLElement | n
   );
 }
 
+function Farm({ h }: { h: HouseState }) {
+  const { t } = useApp();
+  const F = t.house.farm;
+  const home = h.farm.buddies;
+  return (
+    <>
+      <div className={`hs-sky ${h.night ? 'night' : ''}`} aria-hidden="true">
+        <span className="hs-sun"><ArtIcon id={h.night ? 'moon' : 'sun'} size={44} /></span>
+        <span className="hs-cloud c1"><ArtIcon id="cloud" size={64} /></span>
+        <svg className="hs-hills" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 60 C60 10 130 20 190 56 C250 10 340 10 400 52 V120 H0Z" fill="#c4efc9" /><path d="M0 84 C90 46 180 60 240 82 C300 56 360 62 400 78 V120 H0Z" fill="#aee5b9" /></svg>
+        {h.snowy && <span className="hs-snow">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${(i * 31) % 100}%`, animationDelay: `${-(i * 0.7) % 6}s` }}>❄</i>)}</span>}
+        {h.night && Array.from({ length: 7 }, (_, i) => <i key={i} className="hs-fly" style={{ left: `${(i * 29 + 8) % 94}%`, bottom: `${10 + (i * 17) % 50}%`, animationDelay: `${i * 0.5}s` }} />)}
+      </div>
+      <div className="hs-grass" aria-hidden="true" />
+      {[0.05, 0.25, 0.45, 0.65].map((x) => <Prop key={x} x={x} b={54} w={22} ar={1} z={1}><ArtIcon id="fence" size="100%" /></Prop>)}
+      <Prop x={0.85} b={51} w={28} ar={120 / 110} z={1} act={() => h.act('hutch')} label={F.hutch}><Hutch /></Prop>
+      {h.farm.plots.map((p, i) => {
+        const name = p.crop ? F.crops[p.crop] : F.emptyBed;
+        return (
+          <Prop key={i} x={BEDS[i].x} b={BEDS[i].b} w={20} ar={100 / 122} z={i < 3 ? 2 : 3} act={() => h.act(`bed${i}`)} className={`farm-bed ${ripe(p) ? 'ripe' : ''}`}
+            label={`${F.bed} ${i + 1}: ${name}${p.crop ? `, ${ripe(p) ? F.isRipe : thirsty(p) ? F.isThirsty : F.isGrowing}` : ''}`}>
+            <PlotArt plot={p} tug={h.tug.i === i ? h.tug.n : 0} />
+            {thirsty(p) && !h.pour.includes(i) && <i className="pot-drop" aria-hidden="true">💧</i>}
+            {ripe(p) && <i className="pot-drop" aria-hidden="true">✨</i>}
+            {h.pour.includes(i) && <span className="farm-rain" aria-hidden="true">{Array.from({ length: 7 }, (_, k) => <b key={k} style={{ left: `${10 + k * 13}%`, animationDelay: `${(k * 0.17) % 0.5}s` }} />)}</span>}
+          </Prop>
+        );
+      })}
+      {h.guests.map((id) => (
+        <Prop key={id} x={id === 'bunny' ? 0.77 : 0.93} b={47} w={15} ar={1.1} z={2} act={() => h.act(`guest:${id}`)} className="farm-guest" label={F.guestOf(F.kinds[id])}>
+          <span key={h.nibble.id === id ? h.nibble.n : 0} className={h.nibble.id === id && h.nibble.n ? 'nibble' : ''}><BuddyArt id={id} /></span>
+          <i className="farm-trust" aria-hidden="true">{Array.from({ length: TRUST }, (_, k) => <b key={k} className={k < h.farm.trust[id] ? 'on' : ''}>♥</b>)}</i>
+        </Prop>
+      ))}
+      {(['bunny', 'snail'] as BuddyId[]).filter((id) => home[id] && h.farm.active !== id).map((id) => (
+        <Prop key={`home-${id}`} x={id === 'bunny' ? 0.78 : 0.93} b={47} w={14} ar={1.1} z={2} act={() => h.act('hutch')} label={home[id]!.name}><BuddyArt id={id} acc={home[id]!.acc} /></Prop>
+      ))}
+    </>
+  );
+}
+
 function Clinic({ h }: { h: HouseState }) {
   const { t } = useApp();
   const P = t.house.props;
@@ -176,7 +225,7 @@ function Clinic({ h }: { h: HouseState }) {
   );
 }
 
-const VIEW: Record<RoomId, (p: { h: HouseState; swingRef: (el: HTMLElement | null) => void }) => ReactNode> = { living: Living, kitchen: Kitchen, bath: Bath, bed: Bed, play: Play, garden: Garden, clinic: Clinic };
+const VIEW: Record<RoomId, (p: { h: HouseState; swingRef: (el: HTMLElement | null) => void }) => ReactNode> = { living: Living, kitchen: Kitchen, bath: Bath, bed: Bed, play: Play, garden: Garden, farm: Farm, clinic: Clinic };
 
 /** all rooms side by side; only the current one and its neighbours are drawn */
 function HouseRooms({ h, current, swingRef }: { h: HouseState; current: number; swingRef: (el: HTMLElement | null) => void }) {
