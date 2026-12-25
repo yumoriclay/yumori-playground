@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { navigate } from '../hooks/useHashRoute';
+import { useNotes, waiting } from '../post/notes';
 import { unreadMail } from '../post/mail';
 import { NavAbout, NavCollection, NavExplore, NavHome, NavMessages } from './Icons';
 
@@ -14,7 +15,7 @@ const TABS = [
 
 export default function BottomNav({ route }: { route: string }) {
   const { t, sfx, progress } = useApp();
-  const mail = unreadMail(progress.messages.mail).length;
+  const mail = unreadMail(progress.messages.mail).length + waiting(useNotes()).length;
   return (
     <nav className="bottom-nav" aria-label="Main">
       {TABS.map(({ path, key, Icon }) => {

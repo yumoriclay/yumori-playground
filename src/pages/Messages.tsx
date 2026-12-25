@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { MESSAGES } from '../data/messages';
@@ -8,6 +8,10 @@ import { IconHeart, IconShare } from '../components/Icons';
 import { getQuery, navigate } from '../hooks/useHashRoute';
 import CardStudio from '../post/CardStudio';
 import CardBoxView from '../post/CardBoxView';
+import Keepsakes from '../post/Keepsakes';
+import { newStamps } from '../post/stampRules';
+import { stampName } from '../post/stamps';
+import { useNotes, waiting } from '../post/notes';
 import Mailbox, { LetterModal, SenderFace } from '../post/Mailbox';
 import MoodCorner from '../post/MoodCorner';
 import { SENDERS, letterOf } from '../post/letters';
@@ -15,8 +19,8 @@ import { startCard } from '../post/card';
 import '../post/post.css';
 
 type Tab = 'all' | 'fav' | 'mail';
-type Desk = 'letters' | 'send' | 'box';
-const DESKS: Desk[] = ['letters', 'send', 'box'];
+type Desk = 'letters' | 'send' | 'box' | 'keep';
+const DESKS: Desk[] = ['letters', 'send', 'box', 'keep'];
 
 export default function Messages() {
   const { t, lang, progress, update, sfx, pushToast } = useApp();
@@ -30,6 +34,17 @@ export default function Messages() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  const ready = waiting(useNotes()).length;
+  // stamps go into the album here, one notice for all of them
+  const told = useRef<string[]>([]);
+  useEffect(() => {
+    const fresh = newStamps(progress).filter((d) => !told.current.includes(d.id));
+    if (!fresh.length) return;
+    told.current.push(...fresh.map((d) => d.id));
+    const show = fresh.filter((d) => d.group !== 'basic');
+    update((p) => ({ ...p, messages: { ...p.messages, stamps: [...new Set([...(p.messages.stamps ?? []), ...fresh.map((d) => d.id)])] } }));
+    if (show.length) pushToast({ kind: 'info', text: t.post.stampNew(show.length), sub: show.map((d) => stampName(d, lang)).join(', '), art: 'letter' });
+  }, [progress]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (d: Desk) => navigate(d === 'letters' ? '/messages' : `/messages?tab=${d}`, true);
   /** one of Yumori's letters becomes the words on a card */
   const asCard = (text: string) => {
@@ -96,11 +111,12 @@ export default function Messages() {
         </div>
       </header>
 
-      <div className="tabs post-top" role="tablist" aria-label={t.post.title}>
-        {DESKS.map((d) => <button key={d} role="tab" aria-selected={desk === d} className={desk === d ? 'on' : ''} onClick={() => { sfx('switch'); go(d); }}>{d === 'letters' ? t.post.letters : d === 'send' ? t.post.cards : t.post.box}</button>)}
+      <div className="tabs post-top four" role="tablist" aria-label={t.post.title}>
+        {DESKS.map((d) => <button key={d} role="tab" aria-selected={desk === d} className={desk === d ? 'on' : ''} onClick={() => { sfx('switch'); go(d); }}>{d === 'letters' ? t.post.letters : d === 'send' ? t.post.cards : d === 'box' ? t.post.box : t.post.keepTab}{d === 'keep' && ready > 0 && <i className="nav-dot" />}</button>)}
       </div>
       {desk === 'send' && <CardStudio />}
       {desk === 'box' && <CardBoxView onMake={() => go('send')} />}
+      {desk === 'keep' && <Keepsakes onStamp={(id) => { sfx('snap'); startCard({ stamp: id }); go('send'); window.scrollTo({ top: 0 }); }} />}
       {desk === 'letters' && <>
       <Mailbox />
       <MoodCorner onCard={asCard} />

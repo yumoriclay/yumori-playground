@@ -196,4 +196,11 @@ export const artPet: Record<string, () => ReactElement> = {
       <path d="M0 24 V-30 M-5 24 L-18 -28 M5 24 L18 -28 M-8 22 L-32 -12 M8 22 L32 -12" {...S} strokeWidth={2} opacity={0.5} fill="none" />
     </g>
   ),
+  letter: () => (
+    <g>
+      <rect x={-38} y={-26} width={76} height={54} rx={9} fill="#fff6e9" {...S} />
+      <path d="M-34 -22 L0 8 L34 -22" fill="#ffe0ec" {...S} />
+      <path d="M0 18 C-12 9 -9 -1 0 5 C9 -1 12 9 0 18Z" fill="#ff7fa6" {...S} strokeWidth={2} />
+    </g>
+  ),
 };

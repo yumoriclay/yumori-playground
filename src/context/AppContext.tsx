@@ -5,7 +5,8 @@ import {
   type AudioCategory, type Progress, type Settings,
 } from '../services/progress';
 import { audio, type SfxName, type VoiceName } from '../services/audio';
-import { loadJSON } from '../services/storage';
+import { loadJSON, removeKey } from '../services/storage';
+import { clearNotes } from '../post/notes';
 import { deliver } from '../post/mail';
 import { activeEvents } from '../data/events';
 import { BADGES, BADGE_STARS } from '../data/badges';
@@ -218,6 +219,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     prevBadges.current = new Set();
     setProgress(fresh);
     saveProgress(fresh);
+    // the player's own writing goes too, as the question says
+    ['notes', 'cards', 'card-draft'].forEach(removeKey);
+    clearNotes();
   }, []);
 
   const value = useMemo<AppCtx>(

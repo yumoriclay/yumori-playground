@@ -8,11 +8,13 @@ import { BasketSvg } from '../games/catcher/baskets';
 import { RhythmThumb } from '../games/rhythm/RhythmStudio';
 import { TrailThumb } from '../games/catcher/CatcherStudio';
 import { BackThumb } from '../games/memory/CardStudio';
+import { StampArt } from '../post/CardArt';
+import { stampById, stampName } from '../post/stamps';
 import { THEMES } from '../games/room/roomData';
 
 /** Picture (and name) of one exclusive item key such as 'dress:bunnyEars' or 'theme:snowy'. */
 export function SpecialItemArt({ itemKey, withLabel = false, size = 64 }: { itemKey: string; withLabel?: boolean; size?: number }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [kind, id] = itemKey.split(':');
   let art = null;
   let label = id;
@@ -43,12 +45,15 @@ export function SpecialItemArt({ itemKey, withLabel = false, size = 64 }: { item
   } else if (kind === 'back') {
     art = <BackThumb id={id} size={size * 0.62} />;
     label = t.memory.backs[id] ?? id;
+  } else if (kind === 'stamp') {
+    const d = stampById(`x:${id}`);
+    if (d) { art = <svg viewBox="-34 -40 68 80" width={size * 0.75} aria-hidden="true"><StampArt id={d.id} /></svg>; label = stampName(d, lang); }
   } else if (kind === 'theme') {
     const th = THEMES.find((x) => x.id === id);
     if (th) art = <span className="theme-swatch mini" style={{ background: `linear-gradient(180deg, ${th.wall} 0 60%, ${th.floor} 60%)` }} />;
     label = t.room.themeNames[id] ?? id;
   }
-  const where = { dress: t.games.dress.name, dye: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, trail: t.games.catcher.name, note: t.games.rhythm.name, back: t.games.memory.name, theme: t.games.room.name }[kind as 'dress'];
+  const where = { dress: t.games.dress.name, dye: t.games.dress.name, cake: t.games.stack.name, topper: t.games.stack.name, basket: t.games.catcher.name, trail: t.games.catcher.name, note: t.games.rhythm.name, back: t.games.memory.name, stamp: t.post.title, theme: t.games.room.name }[kind as 'dress'];
   return (
     <div className="special-item" title={label}>
       <span className="si-art">{art}</span>

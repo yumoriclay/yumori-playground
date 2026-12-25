@@ -1,3 +1,5 @@
+import { STAMP_LIST, stampById, stampName } from './stamps';
+import { hasStamp } from './stampRules';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPE } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
@@ -6,14 +8,14 @@ import Modal, { ConfirmModal } from '../components/Modal';
 import { ArtIcon } from '../assets/art/art';
 import { navigate } from '../hooks/useHashRoute';
 import CardArt, { Envelope, PictureArt, StampArt } from './CardArt';
-import { CARD_STICKERS, H, MAX_MSG, MAX_NAME, MAX_STICKERS, PAPERS, PICTURES, STAMPS, W, cardLink, cardRoute, encodeCard, fixCard, hasLink, keepCard, loadDraft, newCard, saveDraft, stash, type Card } from './card';
+import { CARD_STICKERS, H, MAX_MSG, MAX_NAME, MAX_STICKERS, PAPERS, PICTURES, W, cardLink, cardRoute, encodeCard, fixCard, hasLink, keepCard, loadDraft, newCard, saveDraft, stash, type Card } from './card';
 import { OCCASIONS, PHRASES } from './phrases';
 import { saveCardPicture } from './saveCard';
 
 const TABS = ['words', 'paper', 'picture', 'sticker', 'stamp'] as const;
 
 export default function CardStudio() {
-  const { t, lang, sfx, pushToast, update, claimReward } = useApp();
+  const { t, lang, progress, sfx, pushToast, update, claimReward } = useApp();
   const P = t.post;
   const [card, setCard] = useState<Card>(loadDraft);
   const [tab, setTab] = useState<(typeof TABS)[number]>('words');
@@ -173,7 +175,7 @@ export default function CardStudio() {
         {tab === 'paper' && <div className="post-grid">{PAPERS.map((p) => <button key={p.id} type="button" aria-label={P.papers[p.id]} aria-pressed={card.paper === p.id} className={card.paper === p.id ? 'on' : ''} onClick={() => { sfx('rustle'); set({ paper: p.id }); }}><CardArt card={{ ...newCard(), paper: p.id, msg: ' ', art: 'heart' }} /><small>{P.papers[p.id]}</small></button>)}</div>}
         {tab === 'picture' && <div className="post-grid">{PICTURES.map((id, i) => <button key={id} type="button" aria-label={P.pictureN(i + 1)} aria-pressed={card.art === id} className={card.art === id ? 'on' : ''} onClick={() => { sfx('pop'); set({ art: id }); }}><svg viewBox="-80 -88 160 176" aria-hidden="true"><PictureArt id={id} /></svg></button>)}</div>}
         {tab === 'sticker' && <><p className="post-sub">{P.stickerHow}</p><div className="post-grid six">{CARD_STICKERS.map((id, i) => <button key={id} type="button" aria-label={P.stickerN(i + 1)} onClick={() => add(id)}><ArtIcon id={id} size="100%" /></button>)}</div></>}
-        {tab === 'stamp' && <div className="post-grid">{STAMPS.map((id, i) => <button key={id} type="button" aria-label={P.stampN(i + 1)} aria-pressed={card.stamp === id} className={card.stamp === id ? 'on' : ''} onClick={() => { sfx('snap'); set({ stamp: id }); }}><svg viewBox="-34 -40 68 80" aria-hidden="true"><StampArt id={id} /></svg></button>)}</div>}
+        {tab === 'stamp' && <><div className="post-grid">{STAMP_LIST.filter((d) => d.id === card.stamp || hasStamp(progress, d)).map((d) => d.id).map((id) => <button key={id} type="button" aria-label={stampName(stampById(id)!, lang)} aria-pressed={card.stamp === id} className={card.stamp === id ? 'on' : ''} onClick={() => { sfx('snap'); set({ stamp: id }); }}><svg viewBox="-34 -40 68 80" aria-hidden="true"><StampArt id={id} /></svg></button>)}</div><button type="button" className="link-btn" onClick={() => { sfx('tap'); navigate('/messages?tab=keep', true); }}>{P.albumTitle} ▸</button></>}
       </div>
 
       <div className="post-actions">

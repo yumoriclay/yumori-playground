@@ -1,3 +1,4 @@
+import { stampById } from './stamps';
 import { forwardRef, useEffect, useState, type KeyboardEvent, type PointerEvent as RPE } from 'react';
 import { useApp } from '../context/AppContext';
 import { Art } from '../assets/art/art';
@@ -21,7 +22,10 @@ function PaperArt({ id }: { id: string }) {
   }
 }
 
+const FACE: Record<string, [string, string]> = { friends: ['#f0e8ff', '#cdb8f3'], moments: ['#e3f7ee', '#a8dcc4'], season: ['#e4f2ff', '#a9cdef'], gold: ['#ffe48c', '#d9a62b'] };
 export function StampArt({ id }: { id: string }) {
+  const [face, edge] = FACE[stampById(id)?.group ?? ''] ?? ['#fff3d9', '#f3c9a0'];
+  const gold = id.startsWith('x:');
   const holes = [] as [number, number][];
   for (let i = 0; i <= 5; i++) holes.push([-27 + i * 10.8, -33], [-27 + i * 10.8, 33]);
   for (let i = 0; i <= 6; i++) holes.push([-27, -33 + i * 11], [27, -33 + i * 11]);
@@ -30,9 +34,10 @@ export function StampArt({ id }: { id: string }) {
       {holes.map(([x, y], i) => <circle key={`o${i}`} cx={x} cy={y + 1} r={5.2} fill="#d9bfd0" />)}
       <rect x={-27} y={-33} width={54} height={66} fill="#fff" />
       {holes.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3.8} fill="#fff" />)}
-      <rect x={-21} y={-27} width={42} height={54} rx={4} fill="#fff3d9" stroke="#f3c9a0" strokeWidth={2} />
-      <g transform="translate(0 -4) scale(.36)"><Art id={id} /></g>
-      <path d="M-14 20 H14" stroke="#e8567f" strokeWidth={3} strokeLinecap="round" />
+      <rect x={-21} y={-27} width={42} height={54} rx={4} fill={face} stroke={edge} strokeWidth={gold ? 3 : 2} />
+      {gold && <><path d="M-21 6 L6 -27 H17 L-21 20Z M-6 27 L21 -6 V6 L4 27Z" fill="#fff6cf" opacity={0.75} /><path d="M-15 -20 h6 M-12 -23 v6 M12 12 h6 M15 9 v6" stroke="#fff" strokeWidth={2} strokeLinecap="round" /></>}
+      <g transform="translate(0 -4) scale(.36)"><Art id={gold ? id.slice(2) : id} /></g>
+      <path d="M-14 20 H14" stroke={gold ? '#c98a12' : '#e8567f'} strokeWidth={3} strokeLinecap="round" />
     </g>
   );
 }

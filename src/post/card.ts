@@ -4,6 +4,7 @@
  * is checked again here, because anyone can write a link.
  */
 import { loadJSON, saveJSON } from '../services/storage';
+import { STAMP_LIST } from './stamps';
 import type { Lang } from '../translations';
 
 export interface CardSticker { id: string; x: number; y: number; s: number; r: number }
@@ -30,7 +31,7 @@ export const paperOf = (id: string) => PAPERS.find((p) => p.id === id) ?? PAPERS
 
 /** "y:" ones are Yumori itself, with that expression */
 export const PICTURES = ['y:happy', 'y:love', 'y:sparkle', 'y:shy', 'y:cozy', 'y:laugh', 'cake', 'strawberry', 'flower', 'rainbow', 'teacup', 'starJar', 'bear', 'bunny', 'moon', 'mushroomHouse'];
-export const STAMPS = ['mushroom', 'star', 'heart', 'tulip', 'snail', 'cupcake', 'butterfly', 'moon'];
+export const STAMPS = STAMP_LIST.map((s) => s.id);
 export const CARD_STICKERS = ['heart', 'star', 'flower', 'daisy', 'butterfly', 'ribbon', 'sparkle', 'cloud', 'strawberry', 'cookie', 'cupcake', 'balloon', 'mushroom', 'snail', 'clover', 'musicNote', 'rainbow', 'crown'];
 
 export const newCard = (): Card => ({ paper: 'rose', art: 'y:happy', stamp: 'mushroom', to: '', msg: '', from: '', stickers: [] });
@@ -110,7 +111,7 @@ export const saveDraft = (c: Card) => saveJSON('card-draft', c);
 export const stash = { msg: '' };
 export function startCard(p: Partial<Card>, fresh = false) {
   const old = loadDraft();
-  if (old.msg && old.msg !== p.msg) stash.msg = old.msg;
+  if ((fresh || p.msg !== undefined) && old.msg && old.msg !== p.msg) stash.msg = old.msg;
   saveDraft({ ...(fresh ? newCard() : old), ...p });
 }
 
