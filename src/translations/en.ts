@@ -325,6 +325,7 @@ const base = {
     sleepyYumori: { name: 'Sleepy Yumori', desc: 'Tuck Yumori in for a little nap.' },
     littleGarden: { name: 'Little Garden', desc: 'Save your first garden.' },
     bloomArtist: { name: 'Bloom Artist', desc: 'Place 15 items in one garden.' },
+    postFriend: { name: 'Little Postie', desc: 'Send 3 greeting cards.' },
     kindWords: { name: 'Kind Words', desc: 'Discover 10 little messages.' },
     explorer: { name: 'Little Explorer', desc: 'Play all four games.' },
     starCollector: { name: 'Star Collector', desc: 'Collect 50 stars in total.' },
@@ -345,6 +346,22 @@ const base = {
     share: 'Share',
     copied: 'Copied!',
     from: '— with love, Yumori',
+  },
+
+  post: {
+    title: 'Yumori’s Post Office', subtitle: 'Little letters to read, little cards to send', letters: 'Letters', cards: 'Send a card', box: 'My cards', make: 'Make a card', asCard: 'Send as a card',
+    to: 'Dear', hint: 'Write something kind…', tabs: { words: 'Words', paper: 'Paper', picture: 'Picture', sticker: 'Stickers', stamp: 'Stamp' },
+    toLabel: 'To', toHint: 'Friend’s name', fromLabel: 'From', fromHint: 'Your name', msgLabel: 'Your message', ideas: 'Need an idea?', ownWords: 'My own words', noLinks: 'Web links are left out of cards.',
+    occ: { birthday: 'Birthday', thanks: 'Thank you', cheer: 'You can do it', miss: 'Miss you', sorry: 'Sorry', congrats: 'Congrats', love: 'Just because', night: 'Good night' } as Record<string, string>,
+    papers: { rose: 'Rose dots', gingham: 'Mint picnic', sky: 'Clouds', lavender: 'Lavender', berry: 'Berries', party: 'Confetti', sakura: 'Sakura', night: 'Night sky' } as Record<string, string>,
+    pictureN: (n: number) => `Picture ${n}`, stickerN: (n: number) => `Sticker ${n}`, stampN: (n: number) => `Stamp ${n}`, stickerHow: 'Tap to add, then drag it on the card.', full: (n: number) => `A card holds ${n} stickers.`,
+    smaller: 'Smaller', bigger: 'Bigger', turn: 'Turn', remove: 'Remove',
+    send: 'Seal & send', savePicture: 'Save as picture', saveFail: 'The picture could not be saved. Please try again.', pictureName: 'A little card', startOver: 'Start over', startOverAsk: 'Start a new card? This one will be cleared.', keep: 'Keep it', needWords: 'Write a few words first.',
+    ready: 'Sealed with care!', readySub: 'Send the link to your friend. They open the envelope themselves.', share: 'Share', copy: 'Copy', copied: 'Link copied!', copyHand: 'Press and hold the link to copy it.', linkLabel: 'Card link', peek: 'See what your friend sees',
+    invite: (to: string) => (to ? `${to}, there’s a little card for you 💌` : 'There’s a little card for you 💌'), privacy: 'The card lives inside the link, so anyone with the link can read it. Please don’t write secrets.', firstCard: 'Your first card is on its way!', firstCardSub: '+3 stars',
+    arrived: 'A little card for you!', arrivedFor: (n: string) => `${n}, a card for you!`, openIt: 'Tap to break the seal', reply: 'Send a card back', replyTo: (n: string) => `Reply to ${n}`, back: 'Back', enter: 'Visit Yumori’s world',
+    fromFriend: 'Written by the person who sent it, not by YUMORI CLAY.', keptHere: 'It’s kept in My cards on this device.', lost: 'This card got lost in the clouds', lostSub: 'The link may be cut off. Ask your friend to send it again.',
+    got: 'Received', sent: 'Sent', empty: 'No cards yet. Send the first one!', delete: 'Delete', deleteAsk: 'Delete this card from this device?',
   },
 
   about: {

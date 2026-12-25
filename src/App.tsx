@@ -32,6 +32,7 @@ const SweetStack = lazy(() => import('./games/stack/SweetStack'));
 const WhereIsYumori = lazy(() => import('./games/seek/WhereIsYumori'));
 const RhythmParade = lazy(() => import('./games/rhythm/RhythmParade'));
 const Redeem = lazy(() => import('./pages/Redeem'));
+const CardPage = lazy(() => import('./pages/CardPage'));
 const PetHome = lazy(() => import('./games/pet/PetHome'));
 
 function Loading() {
@@ -51,6 +52,7 @@ const PAGES: Record<string, ComponentType> = {
   '/messages': Messages,
   '/about': About,
   '/redeem': Redeem,
+  '/card': CardPage,
   '/play/memory': MemoryGame,
   '/play/stars': FindStars,
   '/pet': PetHome,
@@ -77,7 +79,7 @@ export default function App() {
   const season = activeEvents()[0];
   const detail = route.startsWith('/game/') && gameById(route.slice(6)) ? route.slice(6) : null;
   const Page = detail ? GameDetail : PAGES[route] ?? Home;
-  const navRoute = detail ? '/explore' : route === '/redeem' ? '/' : PAGES[route] ? route : '/';
+  const navRoute = detail ? '/explore' : route === '/redeem' ? '/' : route === '/card' ? '/messages' : PAGES[route] ? route : '/';
 
   useEffect(() => {
     if (ALIASES[rawRoute]) navigate(ALIASES[rawRoute], true);

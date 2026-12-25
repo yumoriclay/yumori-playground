@@ -1,0 +1,72 @@
+/* Yumori's Post Office */
+.post-top { margin-top: 0; }
+.post-studio { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.post-studio > * { width: 100%; }
+.post-preview { position: relative; max-width: 262px; }
+.post-preview > svg { display: block; width: 100%; height: auto; border-radius: 20px; box-shadow: var(--shadow); }
+.post-preview > svg.hold { touch-action: none; }
+.post-tools { position: absolute; left: -14px; right: -14px; bottom: -10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.post-tools button { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: var(--shadow); font-size: 1.2rem; font-weight: 900; color: var(--ink); }
+.post-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 6px 0 0; max-width: 420px; } .post-tabs .chip { padding: 0 2px; justify-content: center; text-align: center; font-size: clamp(0.66rem, 3.1vw, 0.84rem); min-height: 44px; }
+.post-tools.up { bottom: auto; top: 8px; }
+.post-panel { padding: 14px; margin: 0; }
+.post-panel label { display: block; font-weight: 800; font-size: 0.82rem; color: var(--ink-soft); min-width: 0; }
+.post-panel label > span { display: flex; justify-content: space-between; margin: 0 4px 4px; }
+.post-panel label small.low { color: #d9437a; }
+.post-panel input, .post-panel textarea, .post-link input { width: 100%; font: 700 1rem/1.4 var(--body); color: var(--ink); background: #fff; border: 2px solid #eadcf7; border-radius: 16px; padding: 10px 12px; outline: none; -webkit-user-select: text; user-select: text; }
+.post-panel textarea { resize: none; display: block; }
+.post-panel input:focus, .post-panel textarea:focus, .post-link input:focus { border-color: #ff9fbe; box-shadow: 0 0 0 4px rgba(255, 159, 190, 0.22); }
+.post-panel ::placeholder { color: #b7a5c2; }
+.post-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.post-sub { margin: 12px 2px 8px; text-align: center; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); }
+.post-panel > .post-sub:first-child { margin-top: 0; }
+.post-warn { margin: 8px 2px 0; padding: 8px 12px; border-radius: 14px; background: #fff3cf; font-weight: 700; font-size: 0.82rem; }
+.post-panel .chip-row { flex-wrap: wrap; overflow: visible; justify-content: center; }
+.post-lines { display: grid; gap: 7px; margin-top: 10px; }
+.post-lines button { min-height: 46px; padding: 9px 14px; border-radius: 16px; background: #fff8fb; box-shadow: var(--shadow-sm); text-align: left; font-weight: 700; font-size: 0.88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.post-lines button.on { background: #ffe3ec; box-shadow: 0 0 0 2.5px #ff9fbe; } .post-lines button.own { background: #f1eaff; }
+.post-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; } .post-grid.six { grid-template-columns: repeat(6, 1fr); }
+.post-grid button { min-width: 0; padding: 6px; border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform 0.15s; }
+.post-grid button:active { transform: scale(0.93); } .post-grid button.on { box-shadow: 0 0 0 3px #ff9fbe; }
+.post-grid svg { width: 100%; height: auto; border-radius: 9px; } .post-grid small { font-weight: 800; font-size: 0.68rem; }
+.post-actions { display: flex; flex-direction: column; gap: 10px; } .post-after > .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.post-actions > div, .post-after > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.post-send { text-align: center; } .post-send > .btn, .post-send > a { width: 100%; margin-top: 8px; }
+.post-send-env { width: 190px; margin: 14px auto 4px; }
+.btn.post-wa { background: linear-gradient(#5fd08c, #41b873); color: #fff; text-decoration: none; box-shadow: 0 4px 0 #2f9a5d; }
+.post-link { display: flex; gap: 8px; width: 100%; margin: 12px 0 4px; } .post-link input { flex: 1; min-width: 0; font-size: 0.8rem; text-overflow: ellipsis; } .post-link .btn { flex: none; }
+.post-note { margin: 10px auto 0; max-width: 36ch; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+.post-h { font-size: 1.1rem; margin: 16px 4px 8px; }
+.post-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+.post-thumb { display: block; width: 100%; padding: 0; } .post-thumb svg { display: block; width: 100%; height: auto; border-radius: 13px; box-shadow: var(--shadow-sm); }
+.post-box p { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 0; } .post-box p span { min-width: 0; } .post-box b, .post-box small { display: block; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .post-box small { font-size: 0.7rem; color: var(--ink-soft); }
+
+/* opening */
+.post-open { overflow-x: clip; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.post-open h1 { font-size: 1.6rem; margin: 10px 8px 0; overflow-wrap: anywhere; }
+.post-arrive { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.post-env-btn { width: min(300px, 82%); margin: 118px 0 14px; padding: 0; animation: post-fly 1s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.post-env-btn.wait .penv { animation: post-bob 2.6s 1s ease-in-out infinite; }
+.post-tap { margin: 6px 0; font-family: var(--display); font-size: 1.1rem; color: var(--ink-soft); }
+.post-carrier { align-self: flex-start; margin: 0 0 0 6px; pointer-events: none; }
+@keyframes post-fly { from { transform: translate(60%, -260px) rotate(24deg); } to { transform: none; } }
+@keyframes post-bob { 50% { transform: translateY(-9px) rotate(-1.2deg); } }
+.penv { position: relative; width: 100%; aspect-ratio: 3 / 2; filter: drop-shadow(0 12px 18px rgba(140, 100, 180, 0.24)); }
+.penv > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.penv-flap { transform-origin: 50% 2%; transition: transform 0.28s ease-in; transform: scaleY(0); } .penv-flap.over { transform: none; }
+/* the flap folds flat, then stands up behind the letter */
+.penv.s2 .penv-flap.over, .penv.s3 .penv-flap.over { transform: scaleY(0); }
+.penv.s2 .penv-flap:not(.over), .penv.s3 .penv-flap:not(.over) { transform: scaleY(-1); transition: transform 0.28s 0.26s ease-out; }
+.penv-letter { position: absolute; left: 7%; right: 7%; top: 6%; bottom: 5%; overflow: hidden; border-radius: 10px; transition: transform 1s cubic-bezier(0.3, 0.9, 0.4, 1), bottom 1s; }
+.penv-letter svg { width: 100%; height: auto; display: block; }
+.penv.s3 .penv-letter { transform: translateY(-58%); }
+.penv > .penv-seal { inset: auto; left: 50%; top: 58%; width: 24%; height: auto; aspect-ratio: 1; margin: -12% 0 0 -12%; }
+.seal-l, .seal-r { transition: transform 0.6s cubic-bezier(0.4, 0, 0.9, 0.6), opacity 0.6s; }
+.penv:not(.s0) .seal-l { transform: translate(-34px, 70px) rotate(-55deg); opacity: 0; } .penv:not(.s0) .seal-r { transform: translate(34px, 74px) rotate(60deg); opacity: 0; }
+.post-shown { position: relative; width: 100%; display: flex; justify-content: center; }
+.post-full { width: min(100%, 360px, 58dvh); height: auto; border-radius: 24px; box-shadow: var(--shadow-lg); margin-top: 6px; }
+.post-after { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 16px; width: 100%; animation: post-in 0.4s 0.3s both; }
+@keyframes post-in { from { opacity: 0; transform: translateY(12px); } }
+.post-lost { padding-top: 40px; }
+@media (max-width: 350px) { .post-grid.six { grid-template-columns: repeat(5, 1fr); } .post-preview { max-width: 230px; } }
+@media (prefers-reduced-motion: reduce) { .post-env-btn, .post-env-btn.wait .penv, .post-after { animation: none; } }

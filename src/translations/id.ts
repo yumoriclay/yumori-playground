@@ -326,6 +326,7 @@ const base: BaseTranslation = {
     sleepyYumori: { name: 'Yumori Mengantuk', desc: 'Tidurkan Yumori sebentar.' },
     littleGarden: { name: 'Taman Kecil', desc: 'Simpan taman pertamamu.' },
     bloomArtist: { name: 'Seniman Taman', desc: 'Letakkan 15 benda di satu taman.' },
+    postFriend: { name: 'Tukang Pos Kecil', desc: 'Kirim 3 kartu ucapan.' },
     kindWords: { name: 'Kata-Kata Baik', desc: 'Temukan 10 pesan kecil.' },
     explorer: { name: 'Penjelajah Kecil', desc: 'Mainkan keempat permainan.' },
     starCollector: { name: 'Pengumpul Bintang', desc: 'Kumpulkan total 50 bintang.' },
@@ -346,6 +347,22 @@ const base: BaseTranslation = {
     share: 'Bagikan',
     copied: 'Tersalin!',
     from: '— dengan sayang, Yumori',
+  },
+
+  post: {
+    title: 'Kantor Pos Yumori', subtitle: 'Surat kecil untuk dibaca, kartu kecil untuk dikirim', letters: 'Surat', cards: 'Kirim kartu', box: 'Kartuku', make: 'Buat kartu', asCard: 'Kirim jadi kartu',
+    to: 'Untuk', hint: 'Tulis sesuatu yang manis…', tabs: { words: 'Tulisan', paper: 'Kertas', picture: 'Gambar', sticker: 'Stiker', stamp: 'Perangko' },
+    toLabel: 'Untuk', toHint: 'Nama teman', fromLabel: 'Dari', fromHint: 'Namamu', msgLabel: 'Pesanmu', ideas: 'Butuh ide?', ownWords: 'Tulisanku sendiri', noLinks: 'Link tidak ikut ditulis di kartu.',
+    occ: { birthday: 'Ulang tahun', thanks: 'Terima kasih', cheer: 'Semangat', miss: 'Kangen', sorry: 'Maaf', congrats: 'Selamat', love: 'Sayang', night: 'Selamat tidur' },
+    papers: { rose: 'Polkadot', gingham: 'Piknik mint', sky: 'Awan', lavender: 'Lavender', berry: 'Stroberi', party: 'Konfeti', sakura: 'Sakura', night: 'Malam' },
+    pictureN: (n: number) => `Gambar ${n}`, stickerN: (n: number) => `Stiker ${n}`, stampN: (n: number) => `Perangko ${n}`, stickerHow: 'Ketuk untuk menempel, lalu geser di kartunya.', full: (n: number) => `Satu kartu muat ${n} stiker.`,
+    smaller: 'Perkecil', bigger: 'Perbesar', turn: 'Putar', remove: 'Hapus',
+    send: 'Segel & kirim', savePicture: 'Simpan gambar', saveFail: 'Gambarnya belum tersimpan. Coba lagi, ya.', pictureName: 'Kartu kecil', startOver: 'Mulai baru', startOverAsk: 'Mulai kartu baru? Kartu ini akan dikosongkan.', keep: 'Jangan', needWords: 'Tulis pesannya dulu, ya.',
+    ready: 'Sudah disegel!', readySub: 'Kirim link ini ke temanmu. Temanmu akan membuka amplopnya sendiri.', share: 'Bagikan', copy: 'Salin', copied: 'Link tersalin!', copyHand: 'Tekan lama link-nya untuk menyalin.', linkLabel: 'Link kartu', peek: 'Lihat seperti temanmu',
+    invite: (to: string) => (to ? `${to}, ada kartu kecil untukmu 💌` : 'Ada kartu kecil untukmu 💌'), privacy: 'Isi kartu ada di dalam link, jadi siapa pun yang punya link bisa membacanya. Jangan tulis hal rahasia, ya.', firstCard: 'Kartu pertamamu dalam perjalanan!', firstCardSub: '+3 bintang',
+    arrived: 'Ada kartu untukmu!', arrivedFor: (n: string) => `${n}, ada kartu untukmu!`, openIt: 'Ketuk untuk membuka segelnya', reply: 'Kirim kartu balasan', replyTo: (n: string) => `Balas ${n}`, back: 'Kembali', enter: 'Masuk ke dunia Yumori',
+    fromFriend: 'Ditulis oleh pengirimnya, bukan oleh YUMORI CLAY.', keptHere: 'Tersimpan di Kartuku pada perangkat ini.', lost: 'Kartunya tersesat di awan', lostSub: 'Mungkin link-nya terpotong. Minta temanmu mengirimnya lagi, ya.',
+    got: 'Diterima', sent: 'Terkirim', empty: 'Belum ada kartu. Kirim yang pertama, yuk!', delete: 'Hapus', deleteAsk: 'Hapus kartu ini dari perangkat ini?',
   },
 
   about: {

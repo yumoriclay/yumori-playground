@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { MESSAGES } from '../data/messages';
 import { ArtIcon } from '../assets/art/art';
 import Yumori from '../components/Yumori';
 import { IconHeart, IconShare } from '../components/Icons';
+import { getQuery, navigate } from '../hooks/useHashRoute';
+import CardStudio from '../post/CardStudio';
+import CardBoxView from '../post/CardBoxView';
+import { startCard } from '../post/card';
+import '../post/post.css';
 
 type Tab = 'all' | 'fav';
+type Desk = 'letters' | 'send' | 'box';
+const DESKS: Desk[] = ['letters', 'send', 'box'];
 
 export default function Messages() {
   const { t, lang, progress, update, sfx, pushToast } = useApp();
@@ -14,6 +21,20 @@ export default function Messages() {
   const [opening, setOpening] = useState(false);
   const [tab, setTab] = useState<Tab>('all');
   const { seen, favorites } = progress.messages;
+  const [desk, setDesk] = useState<Desk>(() => { const q = getQuery('tab') as Desk; return DESKS.includes(q) ? q : 'letters'; });
+  useEffect(() => {
+    const on = () => { if (window.location.hash.startsWith('#/messages')) { const q = getQuery('tab') as Desk; setDesk(DESKS.includes(q) ? q : 'letters'); } };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (d: Desk) => navigate(d === 'letters' ? '/messages' : `/messages?tab=${d}`, true);
+  /** one of Yumori's letters becomes the words on a card */
+  const asCard = (i: number) => {
+    sfx('rustle');
+    startCard({ msg: MESSAGES[i][lang] });
+    go('send');
+    window.scrollTo({ top: 0 });
+  };
 
   const pick = () => {
     const unseen = MESSAGES.map((_, i) => i).filter((i) => !seen.includes(i) && i !== current);
@@ -65,11 +86,17 @@ export default function Messages() {
       <header className="page-head">
         <ArtIcon id="heart" size={60} />
         <div>
-          <h1>{t.messages.title}</h1>
-          <p>{t.messages.subtitle}</p>
+          <h1>{t.post.title}</h1>
+          <p>{t.post.subtitle}</p>
         </div>
       </header>
 
+      <div className="tabs post-top" role="tablist" aria-label={t.post.title}>
+        {DESKS.map((d) => <button key={d} role="tab" aria-selected={desk === d} className={desk === d ? 'on' : ''} onClick={() => { sfx('switch'); go(d); }}>{d === 'letters' ? t.post.letters : d === 'send' ? t.post.cards : t.post.box}</button>)}
+      </div>
+      {desk === 'send' && <CardStudio />}
+      {desk === 'box' && <CardBoxView onMake={() => go('send')} />}
+      {desk === 'letters' && <>
       <section className="letter-stage">
         <AnimatePresence mode="wait">
           {current === null ? (
@@ -113,6 +140,7 @@ export default function Messages() {
               </div>
               <p className="letter-text">{MESSAGES[current][lang]}</p>
               <p className="letter-from">{t.messages.from}</p>
+              <button className="link-btn" onClick={() => asCard(current)}>💌 {t.post.asCard} ▸</button>
               <div className="letter-actions">
                 <button className={`icon-btn ${favorites.includes(current) ? 'fav' : ''}`} onClick={() => toggleFav(current)} aria-pressed={favorites.includes(current)} aria-label={t.messages.favorites}>
                   <IconHeart size={22} filled={favorites.includes(current)} />
@@ -172,6 +200,7 @@ export default function Messages() {
           </AnimatePresence>
         </ul>
       )}
+      </>}
     </div>
   );
 }

@@ -101,7 +101,7 @@ export interface Progress {
     wishToday: number;
   };
   garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null; wishes?: number; watered?: number };
-  messages: { seen: number[]; favorites: number[] };
+  messages: { seen: number[]; favorites: number[]; /** greeting cards sent */ cards?: number };
   daily: {
     lastGift: string | null;
     missionDate: string | null;
@@ -170,7 +170,7 @@ export const defaultProgress = (): Progress => ({
   stars: { scenes: {}, bestTime: {}, twilight: {}, shooting: 0 },
   feed: { fed: 0, foodsTried: [], expressions: ['idle'], pets: 0, naps: 0, friendship: 0, combos: [], wishes: 0, wishDay: '', wishToday: 0 },
   garden: { saves: 0, maxItems: 0, gardens: [], draft: null, wishes: 0, watered: 0 },
-  messages: { seen: [], favorites: [] },
+  messages: { seen: [], favorites: [], cards: 0 },
   daily: { lastGift: null, missionDate: null, missionProgress: {}, missionClaimed: [], bonusClaimed: false, gamesToday: [], visitDays: 0, lastVisit: null },
   puzzle: { done: [], best: {}, hardDone: 0, completions: 0, spinDone: 0, blindDone: 0 },
   catcher: { best: 0, plays: 0, totalCaught: 0, special: {}, basket: 'classic' },

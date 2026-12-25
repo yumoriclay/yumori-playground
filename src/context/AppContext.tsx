@@ -5,6 +5,7 @@ import {
   type AudioCategory, type Progress, type Settings,
 } from '../services/progress';
 import { audio, type SfxName, type VoiceName } from '../services/audio';
+import { loadJSON } from '../services/storage';
 import { activeEvents } from '../data/events';
 import { BADGES, BADGE_STARS } from '../data/badges';
 import { applyEvent, ensureDaily, type MissionEvent } from '../data/world';
@@ -58,8 +59,15 @@ const Ctx = createContext<AppCtx | null>(null);
 const playSfx: AppCtx['sfx'] = (n, o) => audio.play(n, o);
 const playVoice: AppCtx['voice'] = (n) => audio.voice(n);
 
+/** someone who arrives through a friend's card sees the app in the friend's language */
+function firstSettings(): Settings {
+  const s = loadSettings();
+  const l = /^#\/card\?.*[?&]l=(id|en)\b/.exec(window.location.hash)?.[1] as Lang | undefined;
+  return l && loadJSON<unknown>('settings', null) === null ? { ...s, lang: l } : s;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [settings, setSettings] = useState<Settings>(firstSettings);
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const progressRef = useRef(progress);

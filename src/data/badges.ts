@@ -36,6 +36,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'littleGarden', art: 'tulip', color: '#d8f5e7', check: (p) => p.garden.saves >= 1 },
   { id: 'bloomArtist', art: 'treeSakura', color: '#ffd6e4', check: (p) => p.garden.maxItems >= 15, progress: (p) => pr(p.garden.maxItems, 15) },
   { id: 'kindWords', art: 'heart', color: '#ffd6e4', check: (p) => p.messages.seen.length >= 10, progress: (p) => pr(p.messages.seen.length, 10) },
+  { id: 'postFriend', art: 'butterfly', color: '#ffe3d6', check: (p) => (p.messages.cards ?? 0) >= 3, progress: (p) => pr(p.messages.cards ?? 0, 3) },
   { id: 'explorer', art: 'signpost', color: '#d6f3f4', check: (p) => ['memory', 'stars', 'feed', 'garden'].every((g) => p.played.includes(g)), progress: (p) => pr(['memory', 'stars', 'feed', 'garden'].filter((g) => p.played.includes(g)).length, 4) },
   { id: 'starCollector', art: 'rainbow', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 50, progress: (p) => pr(p.totalStarsEarned, 50) },
   { id: 'faceFriend', art: 'yumoriMini', color: '#ffe3d6', check: (p) => ALL_EXPRESSIONS.every((e) => p.feed.expressions.includes(e)), progress: (p) => pr(p.feed.expressions.length, ALL_EXPRESSIONS.length) },

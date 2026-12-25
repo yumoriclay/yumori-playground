@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        // only chat apps read this one
+        globIgnores: ['og-card.jpg'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // a new version takes over right away instead of waiting for every tab to close

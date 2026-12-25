@@ -2,8 +2,8 @@
  * Turn an on-screen SVG into a PNG keepsake with a caption, then share it on
  * phones or download it elsewhere. Used by the garden and the cake tower.
  */
-export async function saveSvgPhoto(svg: SVGSVGElement, o: { w: number; h: number; name: string; fallback: string; /** a picture to lay behind the drawing, cropped to fill */ under?: HTMLImageElement }) {
-  const { w, h, name, fallback, under } = o;
+export async function saveSvgPhoto(svg: SVGSVGElement, o: { w: number; h: number; name: string; fallback: string; /** a picture to lay behind the drawing, cropped to fill */ under?: HTMLImageElement; /** writing on top, in drawing units */ draw?: (ctx: CanvasRenderingContext2D) => void }) {
+  const { w, h, name, fallback, under, draw } = o;
   svg.setAttribute('width', String(w * 3));
   svg.setAttribute('height', String(h * 3));
   const xml = new XMLSerializer().serializeToString(svg);
@@ -27,6 +27,12 @@ export async function saveSvgPhoto(svg: SVGSVGElement, o: { w: number; h: number
       ctx.drawImage(under, (under.naturalWidth - uw) / 2, (under.naturalHeight - uh) / 2, uw, uh, 0, 0, w * 3, h * 3);
     }
     ctx.drawImage(img, 0, 0, w * 3, h * 3);
+    if (draw) {
+      ctx.save();
+      ctx.scale(3, 3);
+      draw(ctx);
+      ctx.restore();
+    }
     ctx.fillStyle = '#6b4a5a';
     ctx.font = '600 44px Fredoka, sans-serif';
     ctx.textAlign = 'center';
