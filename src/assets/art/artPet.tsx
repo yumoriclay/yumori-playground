@@ -190,4 +190,10 @@ export const artPet: Record<string, () => ReactElement> = {
       <circle cx={27} cy={-13} r={4} fill="#ffe27a" {...S} strokeWidth={2} />
     </g>
   ),
+  seashell: () => (
+    <g>
+      <path d="M0 34 C-14 34 -14 26 -10 24 C-40 14 -42 -14 -26 -26 C-14 -36 14 -36 26 -26 C42 -14 40 14 10 24 C14 26 14 34 0 34Z" fill="#ffd0c2" {...S} />
+      <path d="M0 24 V-30 M-5 24 L-18 -28 M5 24 L18 -28 M-8 22 L-32 -12 M8 22 L32 -12" {...S} strokeWidth={2} opacity={0.5} fill="none" />
+    </g>
+  ),
 };

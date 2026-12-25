@@ -70,3 +70,36 @@
 .post-lost { padding-top: 40px; }
 @media (max-width: 350px) { .post-grid.six { grid-template-columns: repeat(5, 1fr); } .post-preview { max-width: 230px; } }
 @media (prefers-reduced-motion: reduce) { .post-env-btn, .post-env-btn.wait .penv, .post-after { animation: none; } }
+
+/* mailbox */
+.mailbox.card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; margin: 0 0 12px; text-align: left; background: linear-gradient(130deg, #ffe9f1, #fff8ea); }
+.mailbox:disabled { cursor: default; opacity: 1; } .mailbox > svg { flex: none; } .mailbox > span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.mailbox strong { font-family: var(--display); font-weight: 600; font-size: 1.2rem; line-height: 1.2; } .mailbox small { font-weight: 700; font-size: 0.84rem; line-height: 1.35; color: var(--ink-soft); } .mailbox .btn { margin-top: 4px; }
+.mb-flag { transform-box: view-box; transform-origin: 96px 60px; transform: rotate(90deg); transition: transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); } .mb-flag.up { transform: none; }
+.mailbox.full > svg { animation: mb-hop 3s ease-in-out infinite; transform-origin: 50% 100%; } @keyframes mb-hop { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-4deg) scaleY(1.04); } 84% { transform: rotate(4deg); } 92% { transform: rotate(-2deg); } }
+.nav-icon { position: relative; } .nav-dot { position: absolute; top: -2px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: #ff6f9b; border: 2px solid #fff; }
+.mail-paper { position: relative; width: 100%; margin-top: 34px; padding: 40px 20px 14px; border-radius: 20px; background: repeating-linear-gradient(transparent 0 31px, rgba(107, 74, 90, 0.07) 31px 33px), var(--paper); box-shadow: var(--shadow-sm); transform-origin: 50% 0; }
+.mail-face { position: absolute; left: 50%; top: -38px; width: 76px; height: 76px; margin-left: -38px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); display: grid; place-items: center; overflow: hidden; }
+.mail-paper h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--pen); } .mail-text { font-family: var(--display); font-weight: 500; font-size: 1.12rem; line-height: 1.5; margin: 0; }
+.mail-art { display: block; margin: 8px 0 -34px; text-align: left; } .mail-sign { text-align: right; margin: 0; font-weight: 800; color: var(--pen); min-height: 34px; line-height: 34px; }
+.mail-answers { width: 100%; display: grid; gap: 8px; margin-top: 12px; } .mail-answers small { font-weight: 800; color: var(--ink-soft); } .mail-answers .btn { width: 100%; }
+.mail-me, .mail-them { margin: 0; padding: 9px 14px; border-radius: 18px; font-weight: 700; font-size: 0.94rem; line-height: 1.35; max-width: 88%; } .mail-me { justify-self: end; background: #ffe0ec; border-bottom-right-radius: 5px; } .mail-them { justify-self: start; display: flex; align-items: center; gap: 8px; text-align: left; background: #f1eaff; border-bottom-left-radius: 5px; } .mail-them > svg, .mail-them > div { flex: none; }
+.mail-list li { padding: 0; } .mail-list li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; text-align: left; min-height: 56px; } .mail-list span { min-width: 0; } .mail-list b, .mail-list small { display: block; } .mail-list small { font-weight: 600; font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* feelings */
+.mood.card { margin: 0 0 6px; padding: 14px 10px 8px; text-align: center; } .mood h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .mood-row button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 2px 0; } .mood-row button > span { width: min(58px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; overflow: hidden; box-shadow: var(--shadow-sm); transition: transform 0.15s; } .mood-row button:active > span { transform: scale(0.9); } .mood-row small { font-weight: 800; font-size: 0.74rem; }
+.mood .link-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 40px; }
+.mood-yumori { width: 160px; height: 160px; border-radius: 50%; display: grid; place-items: center; flex: none; } .mood-reply .mail-text { margin: 4px 0 14px; } .mood-reply > .btn { width: 100%; } .mood-reply > .link-btn { margin-top: 12px; }
+/* breathing */
+.breath { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center; background: linear-gradient(#dcd2fa, #ffe3ee 60%, #fff4e2); animation: post-in 0.5s both; overflow: hidden; }
+.breath h2 { margin: 0; font-size: 1.4rem; } .breath small { font-weight: 700; color: var(--ink-soft); }
+.breath-orb { position: relative; width: min(290px, 74vw, 40dvh); aspect-ratio: 1; margin: 14px 0; display: grid; place-items: center; } .breath-orb > div { position: relative; }
+.breath-orb i { position: absolute; inset: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.42); } .breath-orb i:nth-child(2) { inset: 9%; } .breath-orb i:nth-child(3) { inset: 18%; background: rgba(255, 255, 255, 0.6); }
+.breath-orb i, .breath-orb > div { transform: scale(0.62); transition: transform 1s ease-in-out; } .breath-orb > div { transform: scale(0.86); }
+.breath.in .breath-orb i, .breath.hold .breath-orb i { transform: scale(1.1); } .breath.in .breath-orb > div, .breath.hold .breath-orb > div { transform: scale(1.08); }
+.breath.in .breath-orb i, .breath.in .breath-orb > div { transition-duration: 4s; } .breath.out .breath-orb i, .breath.out .breath-orb > div { transition-duration: 6s; } .breath.done .breath-orb i, .breath.done .breath-orb > div { transform: scale(1); }
+.breath-word { margin: 0; font-family: var(--display); font-size: 1.5rem; min-height: 2.4em; display: flex; align-items: center; } .breath-n { margin: -14px 0 0; font-size: 1.3rem; font-weight: 800; color: var(--ink-soft); min-height: 1.4em; }
+.breath-dots { display: flex; gap: 9px; margin-bottom: 8px; } .breath-dots b { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transition: background 0.4s; } .breath-dots .on { background: #b59ce8; } .breath-dots .now { background: #ffb3cd; }
+@media (max-width: 350px) { .tabs button { font-size: 0.76rem; } }
+@media (prefers-reduced-motion: reduce) { .mailbox.full > svg { animation: none; } .breath-orb i, .breath-orb > div { transform: none !important; } }
+.mail-list li button > svg, .mail-list li button > div { flex: none; }

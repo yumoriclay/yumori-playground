@@ -6,6 +6,7 @@ import {
 } from '../services/progress';
 import { audio, type SfxName, type VoiceName } from '../services/audio';
 import { loadJSON } from '../services/storage';
+import { deliver } from '../post/mail';
 import { activeEvents } from '../data/events';
 import { BADGES, BADGE_STARS } from '../data/badges';
 import { applyEvent, ensureDaily, type MissionEvent } from '../data/world';
@@ -141,8 +142,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // count today's visit and roll the daily missions over (refresh-safe: same day = no change)
   useEffect(() => {
-    update((p) => ensureDaily(p));
-    const vis = () => !document.hidden && update((p) => ensureDaily(p));
+    const today = (p0: Progress) => {
+      const p = ensureDaily(p0);
+      const mail = deliver(p.messages.mail);
+      return mail === p.messages.mail ? p : { ...p, messages: { ...p.messages, mail } };
+    };
+    update(today);
+    const vis = () => !document.hidden && update(today);
     document.addEventListener('visibilitychange', vis);
     return () => document.removeEventListener('visibilitychange', vis);
   }, [update]);

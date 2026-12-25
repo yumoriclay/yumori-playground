@@ -8,10 +8,13 @@ import { IconHeart, IconShare } from '../components/Icons';
 import { getQuery, navigate } from '../hooks/useHashRoute';
 import CardStudio from '../post/CardStudio';
 import CardBoxView from '../post/CardBoxView';
+import Mailbox, { LetterModal, SenderFace } from '../post/Mailbox';
+import MoodCorner from '../post/MoodCorner';
+import { SENDERS, letterOf } from '../post/letters';
 import { startCard } from '../post/card';
 import '../post/post.css';
 
-type Tab = 'all' | 'fav';
+type Tab = 'all' | 'fav' | 'mail';
 type Desk = 'letters' | 'send' | 'box';
 const DESKS: Desk[] = ['letters', 'send', 'box'];
 
@@ -29,9 +32,9 @@ export default function Messages() {
   }, []);
   const go = (d: Desk) => navigate(d === 'letters' ? '/messages' : `/messages?tab=${d}`, true);
   /** one of Yumori's letters becomes the words on a card */
-  const asCard = (i: number) => {
+  const asCard = (text: string) => {
     sfx('rustle');
-    startCard({ msg: MESSAGES[i][lang] });
+    startCard({ msg: text });
     go('send');
     window.scrollTo({ top: 0 });
   };
@@ -79,6 +82,8 @@ export default function Messages() {
     }
   };
 
+  const [again, setAgain] = useState<number | null>(null);
+  const old = Object.keys(progress.messages.mail?.read ?? {}).map(Number).filter((n) => n >= 0).sort((a, b) => b - a).slice(0, 60);
   const list = (tab === 'fav' ? favorites : seen).slice().reverse();
 
   return (
@@ -97,6 +102,8 @@ export default function Messages() {
       {desk === 'send' && <CardStudio />}
       {desk === 'box' && <CardBoxView onMake={() => go('send')} />}
       {desk === 'letters' && <>
+      <Mailbox />
+      <MoodCorner onCard={asCard} />
       <section className="letter-stage">
         <AnimatePresence mode="wait">
           {current === null ? (
@@ -140,7 +147,7 @@ export default function Messages() {
               </div>
               <p className="letter-text">{MESSAGES[current][lang]}</p>
               <p className="letter-from">{t.messages.from}</p>
-              <button className="link-btn" onClick={() => asCard(current)}>💌 {t.post.asCard} ▸</button>
+              <button className="link-btn" onClick={() => asCard(MESSAGES[current][lang])}>💌 {t.post.asCard} ▸</button>
               <div className="letter-actions">
                 <button className={`icon-btn ${favorites.includes(current) ? 'fav' : ''}`} onClick={() => toggleFav(current)} aria-pressed={favorites.includes(current)} aria-label={t.messages.favorites}>
                   <IconHeart size={22} filled={favorites.includes(current)} />
@@ -178,9 +185,17 @@ export default function Messages() {
         <button role="tab" aria-selected={tab === 'fav'} className={tab === 'fav' ? 'on' : ''} onClick={() => setTab('fav')}>
           ♥ {t.messages.favorites} ({favorites.length})
         </button>
+        <button role="tab" aria-selected={tab === 'mail'} className={tab === 'mail' ? 'on' : ''} onClick={() => setTab('mail')}>
+          {t.post.friends} ({old.length})
+        </button>
       </div>
 
-      {list.length === 0 ? (
+      <LetterModal n={again} onClose={() => setAgain(null)} />
+      {tab === 'mail' ? (old.length ? (
+        <ul className="message-list mail-list">
+          {old.map((n) => { const l = letterOf(n); return <li key={n}><button type="button" onClick={() => { sfx('open'); setAgain(n); }}><SenderFace id={l.from} size={38} /><span><b style={{ color: SENDERS[l.from].ink }}>{SENDERS[l.from].name}</b><small>{l.text[lang]}</small></span></button></li>; })}
+        </ul>
+      ) : <div className="empty-state"><Yumori expression="curious" size={80} /><p>{t.post.friendsEmpty}</p></div>) : list.length === 0 ? (
         <div className="empty-state">
           <Yumori expression="sleepy" size={80} />
           <p>{tab === 'fav' ? t.messages.emptyFav : t.messages.emptyAll}</p>

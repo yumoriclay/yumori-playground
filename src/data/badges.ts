@@ -24,6 +24,9 @@ const GAME_IDS = ['memory', 'stars', 'feed', 'garden', 'puzzle', 'catcher', 'dre
 /** dyed pieces in a saved outfit */
 const tintsIn = (items: Record<string, string | null>) => Object.entries(items).filter(([k, v]) => v && k.startsWith('tint:')).length;
 
+/** friends' letters the player wrote back to */
+const answered = (p: Progress) => Object.values(p.messages.mail?.read ?? {}).filter((v) => v > 0).length;
+
 export const BADGES: BadgeDef[] = [
   // --- original 13 (ids and conditions unchanged) ---
   { id: 'firstStar', art: 'sparkle', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 1 },
@@ -37,6 +40,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'bloomArtist', art: 'treeSakura', color: '#ffd6e4', check: (p) => p.garden.maxItems >= 15, progress: (p) => pr(p.garden.maxItems, 15) },
   { id: 'kindWords', art: 'heart', color: '#ffd6e4', check: (p) => p.messages.seen.length >= 10, progress: (p) => pr(p.messages.seen.length, 10) },
   { id: 'postFriend', art: 'butterfly', color: '#ffe3d6', check: (p) => (p.messages.cards ?? 0) >= 3, progress: (p) => pr(p.messages.cards ?? 0, 3) },
+  { id: 'penPal', art: 'snail', color: '#e7dcff', check: (p) => answered(p) >= 6, progress: (p) => pr(answered(p), 6) },
+  { id: 'calmCloud', art: 'cloud', color: '#d6f3f4', check: (p) => (p.messages.breaths ?? 0) >= 3, progress: (p) => pr(p.messages.breaths ?? 0, 3) },
   { id: 'explorer', art: 'signpost', color: '#d6f3f4', check: (p) => ['memory', 'stars', 'feed', 'garden'].every((g) => p.played.includes(g)), progress: (p) => pr(['memory', 'stars', 'feed', 'garden'].filter((g) => p.played.includes(g)).length, 4) },
   { id: 'starCollector', art: 'rainbow', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 50, progress: (p) => pr(p.totalStarsEarned, 50) },
   { id: 'faceFriend', art: 'yumoriMini', color: '#ffe3d6', check: (p) => ALL_EXPRESSIONS.every((e) => p.feed.expressions.includes(e)), progress: (p) => pr(p.feed.expressions.length, ALL_EXPRESSIONS.length) },
