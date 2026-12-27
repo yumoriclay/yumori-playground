@@ -45,11 +45,30 @@ export const clearNotes = tell;
 const keepSafe = () => { try { void navigator.storage?.persist?.().catch(() => {}); } catch { /* not supported */ } };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export const inJar = (n: Notes, j = n.jar) => n.notes.filter((x) => x.j === j);
+/** months counted from year 0, in the phone's own time */
+export const monthOf = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
+const inside = (n: Notes, j: number) => n.notes.filter((x) => x.j === j);
+/** Every month has its own jar. A full one waits to be opened first; an older one simply moves to the shelf. */
+export function currentJar(n: Notes): number {
+  const now = inside(n, n.jar);
+  return now.length && now.length < JAR_SIZE && monthOf(now[0].t) < monthOf() ? n.jar + 1 : n.jar;
+}
+export const inJar = (n: Notes, j = currentJar(n)) => inside(n, j);
+export interface Shelved { j: number; month: number; /** second, third… jar of the same month */ nth: number; notes: Note[] }
+/** all jars with something in them, oldest first */
+export function allJars(n: Notes): Shelved[] {
+  const seen: Record<number, number> = {};
+  return [...new Set(n.notes.map((x) => x.j))].sort((a, b) => a - b).map((j) => {
+    const notes = inside(n, j);
+    const month = monthOf(notes[0].t);
+    seen[month] = (seen[month] ?? 0) + 1;
+    return { j, month, nth: seen[month], notes };
+  });
+}
 export const todayCount = (n: Notes) => n.notes.filter((x) => mailDay(x.t) === mailDay()).length;
 export function addNote(words: string) {
   keepSafe();
-  return change((n) => (inJar(n).length >= JAR_SIZE ? n : { ...n, notes: [...n.notes, { id: newId(), t: Date.now(), text: words, c: Math.floor(Math.random() * 5), j: n.jar }] }));
+  return change((n) => (inJar(n).length >= JAR_SIZE ? n : { ...n, jar: currentJar(n), notes: [...n.notes, { id: newId(), t: Date.now(), text: words, c: Math.floor(Math.random() * 5), j: currentJar(n) }] }));
 }
 export const dropNote = (id: string) => change((n) => ({ ...n, notes: n.notes.filter((x) => x.id !== id) }));
 export const nextJar = () => change((n) => (inJar(n).length >= JAR_SIZE ? { ...n, jar: n.jar + 1 } : n));

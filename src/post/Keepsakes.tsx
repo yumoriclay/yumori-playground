@@ -5,13 +5,13 @@ import { useApp } from '../context/AppContext';
 import Modal, { ConfirmModal } from '../components/Modal';
 import Yumori from '../components/Yumori';
 import Celebration from '../components/Celebration';
-import { ArtIcon } from '../assets/art/art';
+import { Art, ArtIcon } from '../assets/art/art';
 import { openSpecial } from '../components/SpecialLock';
 import { StampArt } from './CardArt';
 import { STAMP_GROUPS, STAMP_LIST, stampHow, stampName, type StampDef } from './stamps';
 import { hasStamp } from './stampRules';
 import { mailDay } from './mail';
-import { JAR_SIZE, LATER_ROOM, MAX_LATER, MAX_NOTE, PER_DAY, WAITS, addLater, addNote, dropLater, dropNote, inJar, isReady, nextJar, readLater, todayCount, useNotes, type Later, type Note } from './notes';
+import { JAR_SIZE, LATER_ROOM, MAX_LATER, MAX_NOTE, PER_DAY, WAITS, addLater, addNote, allJars, currentJar, dropLater, dropNote, inJar, isReady, monthOf, nextJar, readLater, todayCount, useNotes, type Later, type Note } from './notes';
 
 const COLORS = ['#ffe27a', '#ffb7cf', '#c9b6f7', '#a9e6cc', '#a9d8fb'];
 const PAPER = ['#fff7d6', '#ffe9f0', '#f1eaff', '#e6f8ef', '#e6f4ff'];
@@ -19,16 +19,24 @@ const STAR = 'M0 -15 C3 -15 5 -7 8 -6 C12 -5 17 -5 16 -1 C15 3 10 5 9 8 C9 12 11
 const spot = (i: number) => { const row = Math.floor(i / 5); return { x: 47 + (i % 5) * 25 + (row % 2 ? 6 : 0), y: 198 - row * 38 - ((i * 7) % 5), r: (i * 47) % 70 - 35 }; };
 const Star = ({ c }: { c: number }) => <><path d={STAR} fill={COLORS[c]} stroke="#6b4a5a" strokeWidth={3} strokeLinejoin="round" /><path d="M-7 -3 Q0 3 7 -3" stroke="#fff" strokeWidth={2.4} fill="none" opacity={0.75} strokeLinecap="round" /></>;
 
-function Jar({ notes, drop, small }: { notes: Note[]; drop?: string; small?: boolean }) {
+/** ribbon, lid and charm for January … December */
+const MONTHS: [string, string, string][] = [
+  ['#8fc4ee', '#d9edff', 'snowflake'], ['#ff7fa6', '#ffd6e2', 'heart'], ['#b79af0', '#e8dcff', 'flower'], ['#ff9dbd', '#ffe3ec', 'treeSakura'],
+  ['#6fc9a0', '#d3f3e2', 'butterfly'], ['#f5b942', '#fff0b8', 'sun'], ['#ff9a76', '#ffdfd0', 'balloon'], ['#ef6b6b', '#ffd9d9', 'flagRedWhite'],
+  ['#d98a5b', '#ffe2c9', 'mushroom'], ['#8d7bd6', '#ddd5fb', 'moon'], ['#5fb6b0', '#d2f1ee', 'teacup'], ['#e8567f', '#ffe9a8', 'star'],
+];
+function Jar({ notes, drop, small, month }: { notes: Note[]; drop?: string; small?: boolean; month: number }) {
+  const [ribbon, lid, charm] = MONTHS[month % 12];
   return (
     <svg viewBox="0 0 200 236" width={small ? 62 : 176} aria-hidden="true" overflow="visible">
       <ellipse cx={100} cy={228} rx={70} ry={6} fill="#6b4a5a" opacity={0.12} />
       <path d="M44 38 H156 C184 58 186 80 184 120 V196 C184 216 172 224 156 224 H44 C28 224 16 216 16 196 V120 C14 80 16 58 44 38Z" fill="#eefaff" stroke="#6b4a5a" strokeWidth={small ? 7 : 4} />
       {notes.map((n, i) => { const p = spot(i); return <g key={n.id} transform={`translate(${p.x} ${p.y}) rotate(${p.r}) scale(1.26)`}><g className={drop === n.id ? 'jar-drop' : ''}><Star c={n.c} /></g></g>; })}
       <path d="M32 84 V170" stroke="#fff" strokeWidth={8} strokeLinecap="round" opacity={0.85} />
-      <path d="M40 22 H160 V40 H40Z" fill="none" stroke="#6b4a5a" strokeWidth={small ? 7 : 4} strokeLinejoin="round" />
-      <path d="M50 40 C80 50 120 50 150 40" fill="none" stroke="#ff8fb3" strokeWidth={6} strokeLinecap="round" />
-      <g fill="#ffb3cd" stroke="#6b4a5a" strokeWidth={small ? 5 : 3} strokeLinejoin="round"><path d="M100 48 L80 38 Q75 48 80 59 Z M100 48 L120 38 Q125 48 120 59 Z" /><circle cx={100} cy={48} r={5.5} fill="#ff8fb3" /></g>
+      <path d="M40 20 H160 V40 H40Z" fill={lid} stroke="#6b4a5a" strokeWidth={small ? 7 : 4} strokeLinejoin="round" />
+      <path d="M50 40 C80 50 120 50 150 40" fill="none" stroke={ribbon} strokeWidth={6} strokeLinecap="round" />
+      <g fill={lid} stroke="#6b4a5a" strokeWidth={small ? 5 : 3} strokeLinejoin="round"><path d="M100 48 L80 38 Q75 48 80 59 Z M100 48 L120 38 Q125 48 120 59 Z" /><circle cx={100} cy={48} r={5.5} fill={ribbon} /></g>
+      <g transform="translate(152 74) rotate(9)"><path d="M-36 -22 L-14 -10" stroke={ribbon} strokeWidth={3} /><circle r={24} fill="#fff" stroke="#6b4a5a" strokeWidth={small ? 5 : 3} /><g transform="scale(.4)"><Art id={charm} /></g></g>
     </svg>
   );
 }
@@ -56,11 +64,17 @@ function Papers({ notes }: { notes: Note[] }) {
 }
 
 function StarJar() {
-  const { t, sfx, voice, update, claimReward, pushToast } = useApp();
+  const { t, lang, sfx, voice, update, claimReward, pushToast } = useApp();
   const P = t.post;
   const reduce = useReducedMotion();
   const all = useNotes();
+  const jar = currentJar(all);
   const mine = inJar(all);
+  const month = mine.length ? monthOf(mine[0].t) : monthOf();
+  const jars = allJars(all);
+  const nameOf = (m: number, nth = 1) => `${new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { month: 'long', year: 'numeric' })}${nth > 1 ? ` · ${nth}` : ''}`;
+  const label = (j: number) => { const x = jars.find((k) => k.j === j); return x ? nameOf(x.month, x.nth) : P.jarTitle; };
+  const nthNow = jars.find((k) => k.j === jar)?.nth ?? jars.filter((k) => k.month === month).length + 1;
   const full = mine.length >= JAR_SIZE;
   const left = PER_DAY - todayCount(all);
   const [words, setWords] = useState('');
@@ -87,35 +101,39 @@ function StarJar() {
     window.setTimeout(land, 950);
   };
   const pour = () => {
-    const j = all.jar;
+    const j = jar;
     if (!nextJar()) { pushToast({ kind: 'info', text: P.notSaved, art: 'heart' }); return; }
     sfx('sparkle');
     setDrop('');
     setParty(true);
     setOpen(j);
-    update((p) => ({ ...p, messages: { ...p.messages, jars: Math.max(p.messages.jars ?? 0, j + 1) } }));
-    if (claimReward(`jar:${j}`, 5)) pushToast({ kind: 'info', text: P.jarGift, sub: P.jarGiftSub, art: 'star' });
+    if (claimReward(`jar:${j}`, 5)) {
+      update((p) => ({ ...p, messages: { ...p.messages, jars: (p.messages.jars ?? 0) + 1 } }));
+      pushToast({ kind: 'info', text: P.jarGift, sub: P.jarGiftSub, art: 'star' });
+    }
   };
-  const olds = Array.from({ length: all.jar }, (_, j) => j).filter((j) => inJar(all, j).length);
+  const olds = jars.filter((k) => k.j !== jar).reverse();
+  const years = [...new Set(olds.map((k) => Math.floor(k.month / 12)))];
+  const moved = !mine.length && olds[0] && olds[0].month < month ? olds[0] : null;
   return (
     <section className="card keep">
       <h2>{P.jarTitle}</h2>
-      <p>{full ? P.jarFull : P.jarSub}</p>
+      <p>{full ? P.jarFull : moved ? P.jarMoved(nameOf(moved.month, moved.nth)) : P.jarSub}</p>
       <div className="jar-stage">
-        <button type="button" aria-label={P.jarRead} disabled={!mine.length || full} onClick={() => { sfx('open'); setDrop(''); setParty(false); setOpen(all.jar); }}><Jar notes={mine} drop={drop ? mine[mine.length - 1]?.id : undefined} /></button>
+        <button type="button" aria-label={P.jarRead} disabled={!mine.length || full} onClick={() => { sfx('open'); setDrop(''); setParty(false); setOpen(jar); }}><Jar month={month} notes={mine} drop={drop ? mine[mine.length - 1]?.id : undefined} /></button>
         {fold && <div className="jar-fold" aria-hidden="true"><span>{fold}</span><svg viewBox="-20 -20 40 40" width={54}><Star c={0} /></svg></div>}
       </div>
-      <p className="jar-count"><b>{mine.length}</b> / {JAR_SIZE}{mine.length > 0 && !full && <small>{P.jarTap}</small>}</p>
+      <p className="jar-count"><span className="jar-tag" style={{ background: MONTHS[month % 12][1] }}>{nameOf(month, nthNow)}</span><b>{mine.length}</b> / {JAR_SIZE}{mine.length > 0 && !full && <small>{P.jarTap}</small>}</p>
       {full ? <button type="button" className="btn btn-primary" onClick={pour}>{P.jarOpen}</button> : left <= 0 ? <p className="keep-rest">{P.jarRest}</p> : (
         <>
           <label className="keep-field"><span>{P.ideasGood[idea]}</span><textarea rows={2} maxLength={MAX_NOTE} value={words} disabled={!!fold} placeholder={P.jarHint} onChange={(e) => setWords(e.target.value)} /></label>
           <div className="modal-actions"><button type="button" className="btn btn-soft" onClick={() => { sfx('tap'); setIdea((i) => (i + 1) % P.ideasGood.length); }}>{P.otherIdea}</button><button type="button" className="btn btn-primary" disabled={!words.trim() || !!fold} onClick={save}>{P.foldStar}</button></div>
         </>
       )}
-      {olds.length > 0 && <div className="jar-shelf">{olds.map((j) => <button key={j} type="button" onClick={() => { sfx('open'); setParty(false); setOpen(j); }}><Jar notes={inJar(all, j)} small /><small>{P.jarN(j + 1)}</small></button>)}</div>}
+      {years.map((y) => <div key={y} className="jar-year"><h3>{P.jarShelf(y)}</h3><div className="jar-shelf">{olds.filter((k) => Math.floor(k.month / 12) === y).map((k) => <button key={k.j} type="button" aria-label={`${nameOf(k.month, k.nth)}, ${P.starsN(k.notes.length)}`} onClick={() => { sfx('open'); setParty(false); setOpen(k.j); }}><Jar month={k.month} notes={k.notes} small /><b>{new Date(y, k.month % 12, 1).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { month: 'long' })}{k.nth > 1 && ` · ${k.nth}`}</b><small>{P.starsN(k.notes.length)}</small></button>)}</div></div>)}
       {createPortal(
         <Modal open={open !== null} onClose={() => setOpen(null)} labelledBy="jar-title">
-          {open !== null && <>{party && <Celebration />}<h2 id="jar-title" className="modal-title">{party ? P.jarAll : P.jarN(open + 1)}</h2>
+          {open !== null && <>{party && <Celebration />}<h2 id="jar-title" className="modal-title">{label(open)}</h2>{party && <p className="modal-body">{P.jarAll}</p>}
             {inJar(all, open).length ? <Papers notes={inJar(all, open)} /> : <p>{P.jarEmpty}</p>}
             <div className="modal-actions"><button type="button" className="btn btn-primary" onClick={() => { sfx('tap'); setOpen(null); }}>{t.common.done}</button></div></>}
         </Modal>, document.body)}
