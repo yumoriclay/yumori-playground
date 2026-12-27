@@ -43,7 +43,7 @@ export const GAMES: GameInfo[] = [
   { id: 'cafe', core: true, path: '/cafe', art: ['teacup', 'cake'], bg: 'linear-gradient(135deg,#fff0d6,#ffe2c4 60%,#ffd6e4)', category: 'sim', location: 'bakery', levels: ['easy', 'normal', 'hard'], badges: ['littleChef'], collection: 'recipes', isNew: true },
   { id: 'room', path: '/play/room', art: ['lamp', 'sofa'], bg: 'linear-gradient(135deg,#ffe8dc,#f9dcef 60%,#e7dcff)', category: 'creative', location: 'cozy', badges: ['roomDesigner', 'creativeSoul'], collection: 'furniture', isNew: true },
   { id: 'stack', path: '/play/stack', art: ['cake', 'strawberry'], bg: 'linear-gradient(135deg,#ffe0ec,#fff0d6 60%,#d8f5e7)', category: 'arcade', location: 'bakery', badges: ['perfectTiming', 'sweetTower'], collection: 'cakes', isNew: true },
-  { id: 'seek', path: '/play/seek', art: ['magnifier', 'yumoriMini'], bg: 'linear-gradient(135deg,#d6f3f4,#d8f5e7 60%,#fff3c4)', category: 'puzzle', location: 'village', badges: ['sharpEyes', 'worldExplorer'], collection: 'hidden', isNew: true },
+  { id: 'seek', path: '/play/seek', art: ['magnifier', 'yumoriMini'], bg: 'linear-gradient(135deg,#d6f3f4,#d8f5e7 60%,#fff3c4)', category: 'puzzle', location: 'village', badges: ['sharpEyes', 'worldExplorer', 'littleDetective', 'sharpMind'], collection: 'hidden', isNew: true },
   { id: 'rhythm', path: '/play/rhythm', art: ['musicNote', 'drum'], bg: 'linear-gradient(135deg,#e7dcff,#ffd6e4 60%,#fff0a8)', category: 'rhythm', location: 'sky', levels: ['easy', 'normal', 'hard'], badges: ['rhythmMaster', 'fullCombo', 'encore'], collection: 'instruments', isNew: true },
 ];
 

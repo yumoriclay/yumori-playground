@@ -63,6 +63,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'sweetTower', art: 'cupcake', color: '#fff0d6', check: (p) => p.stack.best >= 20, progress: (p) => pr(p.stack.best, 20) },
   { id: 'sharpEyes', art: 'magnifier', color: '#d8f5e7', check: (p) => p.seek.yumoriFound >= 10, progress: (p) => pr(p.seek.yumoriFound, 10) },
   { id: 'worldExplorer', art: 'mapScroll', color: '#d6f3f4', check: (p) => SEEK_LOCATIONS.every((l) => (p.seek.cleared[l.id] ?? 0) >= 1), progress: (p) => pr(SEEK_LOCATIONS.filter((l) => (p.seek.cleared[l.id] ?? 0) >= 1).length, SEEK_LOCATIONS.length) },
+  { id: 'littleDetective', art: 'key', color: '#ffe9c7', check: (p) => SEEK_LOCATIONS.every((l) => (p.seek.cases?.[l.id] ?? 0) >= 1), progress: (p) => pr(SEEK_LOCATIONS.filter((l) => (p.seek.cases?.[l.id] ?? 0) >= 1).length, SEEK_LOCATIONS.length) },
+  { id: 'sharpMind', art: 'magnifier', color: '#e7dcff', check: (p) => (p.seek.sharp ?? 0) >= 5, progress: (p) => pr(p.seek.sharp ?? 0, 5) },
   { id: 'rhythmMaster', art: 'musicNote', color: '#e7dcff', check: (p) => FIRST_SONGS.every((s) => p.rhythm.cleared.includes(s)), progress: (p) => pr(FIRST_SONGS.filter((s) => p.rhythm.cleared.includes(s)).length, FIRST_SONGS.length) },
   { id: 'fullCombo', art: 'drum', color: '#fff0a8', check: (p) => p.rhythm.fullCombos >= 1 },
 

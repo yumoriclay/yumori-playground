@@ -10,6 +10,9 @@ import Yumori from '../../components/Yumori';
 import { Art, ArtIcon } from '../../assets/art/art';
 import { IconBulb, IconLock } from '../../components/Icons';
 import { SEEK_HINTS, SEEK_LOCATIONS, seekConfig, seekRating, type SeekLocation } from './seekData';
+import { Backdrop } from './Backdrop';
+import CaseRound from './CaseRound';
+import '../puzzle/puzzle.css';
 import './seek.css';
 
 const W = 360, H = 480;
@@ -104,34 +107,6 @@ function makeScene(loc: SeekLocation, cleared: number, seed: number) {
   return { things, covers, targets: [...targets, 'yumoriMini'], level: cfg.level, silhouettes: cfg.silhouettes };
 }
 
-function Backdrop({ loc }: { loc: SeekLocation }) {
-  return (
-    <>
-      <defs>
-        <linearGradient id={`seek-sky-${loc.id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={loc.sky[0]} />
-          <stop offset="1" stopColor={loc.sky[1]} />
-        </linearGradient>
-      </defs>
-      <rect width={W} height={H} fill={`url(#seek-sky-${loc.id})`} />
-      {loc.id === 'sky' && Array.from({ length: 30 }, (_, i) => <circle key={i} cx={(i * 83) % W} cy={(i * 47) % 300} r={i % 5 === 0 ? 2 : 1.1} fill="#fff" opacity={0.7} />)}
-      {loc.id === 'cozy' || loc.id === 'bakery' ? (
-        <>
-          <rect y={0} width={W} height={150} fill={loc.sky[0]} />
-          {Array.from({ length: 10 }, (_, i) => <rect key={i} x={i * 36} y={0} width={18} height={150} fill="#fff" opacity={0.25} />)}
-          <rect y={150} width={W} height={H - 150} fill={loc.ground[0]} />
-          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${170 + i * 28} H${W}`} stroke={loc.ground[1]} strokeWidth={2} opacity={0.5} />)}
-        </>
-      ) : (
-        <>
-          <path d={`M0 170 C 90 130 170 150 240 165 C 300 178 330 150 360 155 L360 480 L0 480Z`} fill={loc.ground[0]} />
-          <path d={`M0 300 C 100 270 200 310 360 285 L360 480 L0 480Z`} fill={loc.ground[1]} opacity={0.7} />
-        </>
-      )}
-    </>
-  );
-}
-
 function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void; onNext: () => void }) {
   const { t, sfx, voice, update, awardStars, track, progress } = useApp();
   const cleared = progress.seek.cleared[loc.id] ?? 0;
@@ -191,6 +166,7 @@ function Round({ loc, onExit, onNext }: { loc: SeekLocation; onExit: () => void;
     update((p) => ({
       ...p,
       seek: {
+        ...p.seek,
         cleared: { ...p.seek.cleared, [loc.id]: (p.seek.cleared[loc.id] ?? 0) + 1 },
         found: [...new Set([...p.seek.found, ...targets.filter((a) => a !== 'yumoriMini')])],
         yumoriFound: p.seek.yumoriFound + 1,
@@ -285,7 +261,9 @@ export default function WhereIsYumori() {
   const { t, progress, sfx, markPlayed } = useApp();
   const [loc, setLoc] = useState<SeekLocation | null>(null);
   const [round, setRound] = useState(0);
-  const unlocked = useMemo(() => SEEK_LOCATIONS.map((_, i) => i === 0 || (progress.seek.cleared[SEEK_LOCATIONS[i - 1].id] ?? 0) > 0), [progress.seek.cleared]);
+  const [mode, setMode] = useState<'case' | 'classic'>('case');
+  const cases = progress.seek.cases ?? {};
+  const unlocked = useMemo(() => SEEK_LOCATIONS.map((_, i) => i === 0 || (progress.seek.cleared[SEEK_LOCATIONS[i - 1].id] ?? 0) + (progress.seek.cases?.[SEEK_LOCATIONS[i - 1].id] ?? 0) > 0), [progress.seek.cleared, progress.seek.cases]);
 
   const start = (l: SeekLocation) => {
     sfx('start');
@@ -296,6 +274,7 @@ export default function WhereIsYumori() {
 
   if (loc) {
     const idx = SEEK_LOCATIONS.findIndex((l) => l.id === loc.id);
+    if (mode === 'case') return <CaseRound key={`case-${loc.id}-${round}`} loc={loc} onExit={() => setLoc(null)} onNext={() => start(loc)} />;
     return (
       <Round
         key={`${loc.id}-${round}`}
@@ -317,10 +296,14 @@ export default function WhereIsYumori() {
             <p className="muted-text">{t.seek.foundCount(progress.seek.yumoriFound)}</p>
           </div>
         </div>
+        <div className="segmented wide" role="group" aria-label={t.seek.modeLabel}>
+          {(['case', 'classic'] as const).map((m) => <button key={m} type="button" className={mode === m ? 'on' : ''} aria-pressed={mode === m} onClick={() => { sfx('switch'); setMode(m); }}>{t.seek.modes[m]}</button>)}
+        </div>
+        <p className="muted-text center seek-mode-note">{t.seek.modeNote[mode]}</p>
         <div className="seek-places">
           {SEEK_LOCATIONS.map((l, i) => {
             const open = unlocked[i];
-            const c = progress.seek.cleared[l.id] ?? 0;
+            const c = (mode === 'case' ? cases[l.id] : progress.seek.cleared[l.id]) ?? 0;
             return (
               <motion.button
                 key={l.id}
@@ -335,7 +318,7 @@ export default function WhereIsYumori() {
                 <span className="sp-art">{l.pool.slice(0, 3).map((a) => <ArtIcon key={a} id={a} size={38} />)}</span>
                 <span className="sp-text">
                   <strong>{t.world2.places[l.id].name}</strong>
-                  <small>{open ? (c ? t.seek.clearedTimes(c, formatTime(progress.seek.bestTime[l.id] ?? 0)) : t.explore.new) : <><IconLock size={12} /> {t.seek.unlockHint}</>}</small>
+                  <small>{open ? (c ? mode === 'case' ? t.seek.case.solved(c) : t.seek.clearedTimes(c, formatTime(progress.seek.bestTime[l.id] ?? 0)) : t.explore.new) : <><IconLock size={12} /> {t.seek.unlockHint}</>}</small>
                 </span>
               </motion.button>
             );
