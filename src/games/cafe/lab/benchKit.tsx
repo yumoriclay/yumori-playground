@@ -1,3 +1,4 @@
+import { buzz } from '../../../services/buzz';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
@@ -15,7 +16,7 @@ export const reduce = typeof window !== 'undefined' && window.matchMedia?.('(pre
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** a tiny tap of the phone's vibration motor (ignored where unsupported) */
-export const buzz = (ms = 12) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
+export { buzz };
 
 /** a little burst of sparkles at a screen point, used when something lands */
 function Burst({ x, y, id }: { x: number; y: number; id: number }) {

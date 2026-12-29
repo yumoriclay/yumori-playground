@@ -96,6 +96,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'skyFriend', art: 'cloud', color: '#cfe8ff', check: (p) => (p.catcher.journey?.wins ?? 0) >= 1 },
   { id: 'wordCatcher', art: 'starRainbow', color: '#fff0a8', check: (p) => (p.catcher.journey?.words ?? 0) >= 1 },
   { id: 'cakeArtist', art: 'palette', color: '#ffe8d2', check: (p) => (p.stack.decoOwned ?? []).length >= 5, progress: (p) => pr((p.stack.decoOwned ?? []).length, 5) },
+  { id: 'cakeOrders', art: 'chefHat', color: '#fff0d6', check: (p) => (p.stack.orders?.served ?? 0) >= 15, progress: (p) => pr(p.stack.orders?.served ?? 0, 15) },
   { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
   { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },
   { id: 'homebody', art: 'bed', color: '#e7dcff', check: (p) => (p.room.acts ?? []).length >= 10, progress: (p) => pr((p.room.acts ?? []).length, 10) },

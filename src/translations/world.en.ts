@@ -25,7 +25,7 @@ const worldEn = {
     dress: ['Choose a slot, then tap an item to wear it.', 'Tap a color to dye what Yumori is wearing.', 'Buy new items with your stars.', 'Save outfits and pick a favorite.'],
     cafe: ['Read the order and add ingredients in order.', 'Tap Serve before the patience bar runs out.', 'Serve well to unlock recipes and friends.'],
     room: ['Pick something from the shelves to place it.', 'Drag to move; tap it for more tools.', 'Change the theme and save your room.'],
-    stack: ['A layer slides back and forth.', 'Tap to drop it on the tower.', 'Perfect drops keep the tower wide!'],
+    stack: ['A layer slides back and forth.', 'Tap to drop it on the tower.', 'Perfect drops keep the tower wide!', 'Cake orders: stack the flavours a guest asks for.'],
     seek: ['Detective cases: open, push, lift or shake things to find the lost items.', 'Each item brings a clue. Put the clues together and point to Yumori’s spot!', 'Quick search: find Yumori and every thing on the list. Wrong taps count!'],
     rhythm: ['Notes fall down three lanes.', 'Pick a song, then tap the pad when a note reaches the ring.', 'Long notes: keep holding until they end.', 'Each pad is a different instrument. Swap them in the Band studio.', 'Keep your combo going for a high score!'],
   } as Record<string, string[]>,
@@ -372,6 +372,12 @@ const worldEn = {
   },
 
   stack: {
+    order: {
+      name: 'Cake orders', desc: 'Stack the flavours in the order each guest asks for!', best: 'Most guests', served: 'Guests', hearts: (n: number) => `${n} hearts left`,
+      hi: ['Bottom to top, please!', 'I dreamed of this cake!', 'It’s for my birthday!', 'A tall one, please!'], hint: 'The flavour changes at every turn. Tap when it is the one you need!',
+      wrong: ['That’s not the flavour!', 'Oops, another one!'], miss: ['It slipped off!', 'Almost!'], yay: ['Yummy! Thank you!', 'Just what I wanted!', 'So pretty!'], perfect: 'Perfect cake! ♥ +1',
+      done: 'The kitchen is closed!', result: (n: number, l: number) => `${n} guests served with ${l} layers`, daily: '3 guests today: +2 ★',
+    },
     perfect: 'Perfect!',
     wobbly: 'Wobbly…',
     height: 'Height',
@@ -611,6 +617,7 @@ const worldEn = {
     yumoriRival: { name: 'Worthy Rival', desc: 'Beat a focused Yumori in Memory Match.' },
     playPals: { name: 'Play Pals', desc: 'Finish 3 two-player Memory games.' },
     cardDesigner: { name: 'Card Designer', desc: 'Buy 4 card backs in Memory Match.' },
+    cakeOrders: { name: 'Cake Courier', desc: 'Serve 15 guests in Cake orders.' },
     cakeArtist: { name: 'Cake Artist', desc: 'Buy 5 decorations in the cake studio of Sweet Tower Stack.' },
     berryPicker: { name: 'Berry Picker', desc: 'Collect 10 golden strawberries in Sweet Tower Stack.' },
     runwayStar: { name: 'Runway Star', desc: 'Win the daily fashion show on 3 different days.' },

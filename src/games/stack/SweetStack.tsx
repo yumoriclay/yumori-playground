@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { navigate } from '../../hooks/useHashRoute';
 import GameHeader from '../../components/GameHeader';
@@ -12,6 +12,9 @@ import CakeStudio from './CakeStudio';
 import { LH, LayerSkin, MittIcon, PlateArt, SceneArt, SHOW_LAYERS, TopperArt, TowerArt, fullLook } from './deco';
 import { saveSvgPhoto } from '../../services/photo';
 import { DESIGNS } from './designs';
+import { Jelly } from './jelly';
+import OrderGame from './OrderGame';
+import { buzz } from '../../services/buzz';
 import Celebration from '../../components/Celebration';
 import { ArtIcon } from '../../assets/art/art';
 import { todayKey } from '../../services/progress';
@@ -36,7 +39,7 @@ const zoneFor = (h: number) => [...ZONES].reverse().find((z) => h >= z.at)!.id;
 export const dailyGoal = (day = todayKey()) => 12 + ([...day].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 9);
 const MAX_BERRIES = 3;
 type ChallengeId = (typeof CHALLENGES)[number]['id'];
-type Mode = 'classic' | ChallengeId;
+type Mode = 'classic' | 'order' | ChallengeId;
 
 /** items that help in Classic: they ride on a layer, landing it catches them */
 const HELPERS = ['cream', 'clock', 'glove'] as const;
@@ -63,6 +66,13 @@ interface Chunk {
 function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (again?: boolean) => void }) {
   const { t, sfx, voice, update, awardStars, track, progress, claimReward, pushToast } = useApp();
   const look = fullLook(progress.stack.look);
+  const calm = !!useReducedMotion();
+  const jelly = useRef<Jelly | null>(null);
+  jelly.current ??= new Jelly(calm);
+  const towerRef = useRef<HTMLDivElement>(null);
+  const bestBefore = useRef(progress.stack.best);
+  const showResult = useRef<(() => void) | null>(null);
+  const [spark, setSpark] = useState(0);
   const photoRef = useRef<SVGSVGElement>(null);
   const [finale, setFinale] = useState(false);
   const [rider, setRider] = useState<Helper | null>(null);
@@ -102,6 +112,10 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     mv.current.running = true;
   }, [ch]);
 
+  useLayoutEffect(() => {
+    if (towerRef.current) jelly.current!.bind([...towerRef.current.querySelectorAll<HTMLElement>('[data-jl]')]);
+  }, [layers]);
+
   // slider loop (moves the next layer back and forth)
   useEffect(() => {
     if (!W) return;
@@ -111,6 +125,8 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const m = mv.current;
+      const j = jelly.current!;
+      j.frame(dt);
       if (m.running) {
         // windy: gusts push the layer faster and slower
         const gust = mode === 'windy' ? 0.45 + 0.95 * (0.5 + 0.5 * Math.sin(now / 330)) : 1;
@@ -124,13 +140,13 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           m.x = 0;
           m.dir = 1;
         }
-        if (moverRef.current) moverRef.current.style.transform = `translateX(${m.x}px)`;
+        if (moverRef.current) moverRef.current.style.transform = `translate(${m.x + j.top.x}px, ${j.top.y - (calm ? 0 : 12)}px)`;
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [W, mode]);
+  }, [W, mode, calm]);
 
   const end = useCallback(
     (height: number, cleared: boolean) => {
@@ -171,14 +187,23 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       }));
       awardStars(earned);
       track('stack', height);
-      window.setTimeout(() => sfx(cleared || best ? 'record' : 'gameover'), 500);
-      window.setTimeout(() => setOver({ height, best, earned, cleared, bestStreak: m.bestStreak }), 1100);
+      // the camera steps back to admire the whole tower; a tap skips ahead
+      const long = height >= 6 && !calm;
+      const good = cleared || best;
+      showResult.current = () => { showResult.current = null; setOver({ height, best, earned, cleared, bestStreak: m.bestStreak }); };
+      window.setTimeout(() => sfx(good ? 'record' : 'gameover'), long ? 2100 : 500);
+      if (long) {
+        window.setTimeout(() => sfx('whoosh'), 500);
+        window.setTimeout(() => { jelly.current?.thump(9); jelly.current?.shove(170); if (good) setParty((x) => x + 1); }, 2050);
+      }
+      window.setTimeout(() => showResult.current?.(), long ? 3900 : 1300);
     },
-    [awardStars, claimReward, mode, progress.stack.best, sfx, t, track, update],
+    [awardStars, calm, claimReward, mode, progress.stack.best, sfx, t, track, update],
   );
 
   const drop = useCallback(() => {
     const m = mv.current;
+    const j = jelly.current!;
     if (!m.running || m.ended || !layers.length) return;
     const top = layers[layers.length - 1];
     const x = m.x, w = m.w;
@@ -195,6 +220,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       m.dir = x < top.x ? 1 : -1;
       m.x = m.dir === 1 ? 0 : W - m.w;
       sfx('boing');
+      j.shove(-m.dir * 120);
       voice('happy');
       setFlash({ k, text: t.stack.helperUsed.glove });
       return;
@@ -207,6 +233,8 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       setBerryOn(false);
       setRider(null);
       sfx('collapse');
+      buzz(40);
+      j.shove(x < top.x ? -260 : 260);
       voice('surprise');
       end(layers.length - 1, false);
       return;
@@ -214,6 +242,9 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
     const offset = Math.abs(x - top.x);
     const perfect = offset <= Math.max(4, W * 0.012);
     let nx = left, nw = overlap;
+    j.land(k, perfect ? 0 : ((x < top.x ? -1 : 1) * Math.min(1, 0.25 + (w - overlap) / 50)));
+    buzz(perfect ? 18 : 8);
+    if (perfect) setSpark(k);
     if (perfect) {
       nx = top.x;
       nw = top.w;
@@ -315,6 +346,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       m.w = w;
       m.x = Math.min(m.x, W - w);
       sfx('bubble');
+      jelly.current?.thump(7);
     } else {
       slowUntil.current = performance.now() + CLOCK_SECS * 1000;
       setSlow((n) => n + 1);
@@ -358,6 +390,10 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const color = (k: number) => d.cake[k % d.cake.length];
   const topW = layers.length ? layers[layers.length - 1].w : 0;
   const wobbly = topW > 0 && topW < W * 0.12;
+  jelly.current.nerves = finale ? 0.2 : W ? Math.min(1, Math.max(0, 1 - topW / (W * 0.3)) + height / 90) : 0;
+  // finale: how far the camera steps back so the whole tower fits
+  const zoom = finale ? Math.min(1, (H * 0.8 - baseY - 58) / Math.max(1, layers.length * LH)) : 1;
+  const markY = (h: number) => baseY + (h + 1) * LH * zoom;
   const zone = zoneFor(height);
   const goal = mode === 'classic' ? dailyGoal() : 0;
   const savePhoto = async () => {
@@ -382,7 +418,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       </GameHeader>
       {party > 0 && <Celebration key={party} count={22} />}
       <div className="stk-wrap">
-      <div className={`stk-field zone-${zone} scene-${look.scene} ${slow ? 'slowed' : ''}`} ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
+      <div className={`stk-field zone-${zone} scene-${look.scene} ${slow ? 'slowed' : ''}`} ref={fieldRef} onPointerDown={(e) => { e.preventDefault(); if (finale) showResult.current?.(); else drop(); }} role="button" tabIndex={0} aria-label={t.stack.aria}>
         <div className="stk-sky" aria-hidden="true">
           {ZONES.map((z) => <div key={z.id} className={`stk-sky-layer sky-${z.id} ${zone === z.id ? 'on' : ''}`} />)}
           <div className={`stk-sky-deco ${zone}`}>
@@ -391,20 +427,29 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
             {zone === 'space' && <span className="stk-planet"><ArtIcon id="moon" size={54} /></span>}
           </div>
         </div>
-        {goal > 0 && (
+        {finale && zoom < 0.95 && (
+          <motion.div className="stk-far" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7, duration: 1 }} aria-hidden="true">
+            {height >= ZONES[1].at && <div className="stk-far-sky" style={{ background: `linear-gradient(0deg, ${(look.scene === 'night' ? ['#a996de', '#5b4f9a', '#a86aa8', '#2f2a63'] : ['#fff0d6', '#bfe0ff', '#ffb3cf', '#5b4f9a']).slice(0, ZONES.findIndex((z) => z.id === zone) + 1).map((c, i) => `${c} ${((markY(ZONES[i].at) + (i ? 24 : 0)) / H) * 100}%`).join(', ')})` }} />}
+            {Array.from({ length: Math.floor(height / 10) }, (_, i) => (i + 1) * 10).map((h) => <span key={h} className="stk-mark" style={{ bottom: markY(h) }}>{h}</span>)}
+            {mode === 'classic' && bestBefore.current > 0 && bestBefore.current <= height && <span className="stk-mark flag" style={{ bottom: markY(bestBefore.current) }}>🚩 {t.explore.best} {bestBefore.current}</span>}
+          </motion.div>
+        )}
+        {finale && !over && height >= 6 && <motion.div className="stk-count" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: calm ? 0 : 1.9, type: 'spring', stiffness: 260, damping: 14 }}>{t.stack.layers(height)}</motion.div>}
+        {goal > 0 && !finale && (
           <div className={`stk-goal ${height >= goal || dailyDone ? 'met' : ''}`}>
             🎯 {dailyDone ? '✓' : `${Math.min(height, goal)}/${goal}`}
           </div>
         )}
-        <div className="stk-world" style={{ transform: `translateY(${camera}px)` }}>
+        <div className={`stk-world ${finale ? 'far' : ''}`} style={{ transform: `translateY(${finale && height >= 6 ? 0 : camera}px)` }}>
           {look.scene !== 'kitchen' && W > 0 && (
             <svg className="stk-scene" viewBox="0 0 360 480" width={W} height={(W * 480) / 360} aria-hidden="true"><SceneArt id={look.scene} /></svg>
           )}
-          <div className={`stk-tower ${wobbly || falling ? 'wobble' : ''}`}>
+          <div className="stk-tower" ref={towerRef} style={{ transformOrigin: `50% calc(100% - ${baseY}px)`, transform: finale ? `scale(${zoom})` : undefined }}>
             {W > 0 && <svg className="stk-plate-art" style={{ left: W * 0.12, bottom: baseY - 18 }} width={W * 0.76} height={24} viewBox={`0 0 ${W * 0.76} 24`} aria-hidden="true"><PlateArt id={look.plate} w={W * 0.76} /></svg>}
             {layers.map((l, i) => (
-              <div key={i} className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH, background: color(i) }}>
+              <div key={i} data-jl className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH, background: color(i) }}>
                 {skin(l)}
+                {i === spark && i > 0 && !calm && <span key={`s${spark}`} className="stk-spark"><i /><i /><i /><i /><i /><i /></span>}
                 {i === layers.length - 1 && i > 0 && !finale && <span className="stk-cherry" style={{ background: d.top }} />}
               </div>
             ))}
@@ -419,7 +464,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
               <motion.svg
                 className="stk-topper" viewBox="-32 -56 64 60" width={64} height={60}
                 style={{ left: topLayer.x + topLayer.w / 2 - 32, bottom: baseY + layers.length * LH - 5 }}
-                initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 13, delay: 0.25 }}
+                initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 13, delay: height >= 6 && !calm ? 1.85 : 0.25 }}
                 aria-hidden="true"
               >
                 <TopperArt id={look.topper} color={d.top} />
@@ -446,7 +491,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
             </motion.div>
           )}
         </div>
-        <div className="stk-yumori"><Yumori expression={falling ? 'surprised' : streak >= 2 ? 'excited' : wobbly ? 'sour' : 'happy'} size={74} alive={false} /></div>
+        <div className="stk-yumori"><Yumori expression={finale && spark >= 0 && height >= 6 && !over ? 'sparkle' : falling ? 'surprised' : streak >= 2 ? 'excited' : wobbly ? 'sour' : 'happy'} size={74} alive={false} /></div>
         {height === 0 && !over && <div className="stk-tap">{t.stack.tapHint}</div>}
       </div>
         {mode === 'classic' && !finale && (
@@ -496,6 +541,9 @@ export default function SweetStack() {
   const [round, setRound] = useState(0);
   const s = progress.stack;
 
+  if (mode === 'order') {
+    return <OrderGame key={round} onExit={(again) => { if (again) { markPlayed('stack'); setRound((r) => r + 1); } else setMode(null); }} />;
+  }
   if (mode) {
     return (
       <Game
@@ -531,6 +579,7 @@ export default function SweetStack() {
         <div className="sc-best card">
           <span>{t.explore.best}: <b>{s.best}</b></span>
           <span>{t.stack.bestStreak}: <b>{s.bestStreak}</b></span>
+          {!!s.orders?.best && <span>{t.stack.order.best}: <b>{s.orders.best}</b></span>}
         </div>
         <div className={`stk-daily card ${progress.claimed?.[`stackDaily:${todayKey()}`] ? 'done' : ''}`}>
           <span className="stk-daily-icon">🎯</span>
@@ -541,6 +590,11 @@ export default function SweetStack() {
           {!progress.claimed?.[`stackDaily:${todayKey()}`] && <em>+2 ★</em>}
         </div>
         <button className="btn btn-primary btn-big" onClick={() => start('classic')}>{t.stack.classic} ▸</button>
+        <button className="stk-order-btn card" onClick={() => start('order')}>
+          <span className="so-guests"><ArtIcon id="bear" size={46} /><ArtIcon id="bunny" size={46} /></span>
+          <span><strong>{t.stack.order.name}</strong><small>{t.stack.order.desc}</small></span>
+          <b>▸</b>
+        </button>
         <p className="muted-text center stk-helphint">{t.stack.helpersHint}</p>
         <CakeStudio />
         <h2 className="section-title">{t.stack.challenges}</h2>

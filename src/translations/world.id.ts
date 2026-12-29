@@ -27,7 +27,7 @@ const worldId: WorldTranslation = {
     dress: ['Pilih bagian, lalu ketuk benda untuk memakainya.', 'Ketuk warna untuk mewarnai yang dipakai Yumori.', 'Beli benda baru dengan bintangmu.', 'Simpan gaya dan pilih favorit.'],
     cafe: ['Baca pesanan dan masukkan bahan sesuai urutan.', 'Ketuk Sajikan sebelum kesabaran habis.', 'Layani dengan baik untuk membuka resep dan teman baru.'],
     room: ['Pilih sesuatu dari rak untuk menaruhnya.', 'Seret untuk memindah; ketuk untuk alat lainnya.', 'Ganti tema dan simpan kamarmu.'],
-    stack: ['Lapisan kue bergeser ke kiri dan kanan.', 'Ketuk untuk menjatuhkannya ke menara.', 'Jatuhkan dengan sempurna agar menara tetap lebar!'],
+    stack: ['Lapisan kue bergeser ke kiri dan kanan.', 'Ketuk untuk menjatuhkannya ke menara.', 'Jatuhkan dengan sempurna agar menara tetap lebar!', 'Pesanan kue: susun rasa yang diminta tamu.'],
     seek: ['Kasus detektif: buka, geser, angkat, atau goyang benda untuk mencari barang yang hilang.', 'Setiap barang membawa petunjuk. Gabungkan petunjuknya, lalu tunjuk tempat Yumori!', 'Cari cepat: temukan Yumori dan semua benda di daftar. Salah ketuk dihitung!'],
     rhythm: ['Not turun di tiga jalur.', 'Pilih lagu, lalu ketuk tombol saat not masuk lingkaran.', 'Not panjang: tahan sampai habis.', 'Setiap tombol alat musik yang berbeda. Ganti di Studio band.', 'Jaga kombomu untuk skor tinggi!'],
   },
@@ -374,6 +374,12 @@ const worldId: WorldTranslation = {
   },
 
   stack: {
+    order: {
+      name: 'Pesanan kue', desc: 'Susun rasa sesuai urutan yang diminta tamu!', best: 'Tamu terbanyak', served: 'Tamu', hearts: (n: number) => `Sisa ${n} hati`,
+      hi: ['Dari bawah ke atas, ya!', 'Aku memimpikan kue ini!', 'Ini untuk ulang tahunku!', 'Yang tinggi, ya!'], hint: 'Rasanya berganti setiap kali berbalik. Ketuk saat rasanya sesuai!',
+      wrong: ['Bukan rasa itu!', 'Ups, rasa yang lain!'], miss: ['Yah, tergelincir!', 'Hampir!'], yay: ['Enak! Terima kasih!', 'Persis yang kumau!', 'Cantik sekali!'], perfect: 'Kue sempurna! ♥ +1',
+      done: 'Dapurnya tutup!', result: (n: number, l: number) => `${n} tamu dilayani dengan ${l} lapis kue`, daily: '3 tamu hari ini: +2 ★',
+    },
     perfect: 'Sempurna!',
     wobbly: 'Goyang…',
     height: 'Tinggi',
@@ -611,6 +617,7 @@ const worldId: WorldTranslation = {
     yumoriRival: { name: 'Lawan Sepadan', desc: 'Kalahkan Yumori yang sedang fokus di Memory Match.' },
     playPals: { name: 'Teman Main', desc: 'Selesaikan 3 permainan Memory berdua.' },
     cardDesigner: { name: 'Desainer Kartu', desc: 'Beli 4 punggung kartu di Cocokkan Kartu.' },
+    cakeOrders: { name: 'Juru Pesanan', desc: 'Layani 15 tamu di Pesanan kue.' },
     cakeArtist: { name: 'Seniman Kue', desc: 'Beli 5 hiasan di studio kue Sweet Tower Stack.' },
     berryPicker: { name: 'Pemetik Stroberi', desc: 'Kumpulkan 10 stroberi emas di Menara Kue Manis.' },
     runwayStar: { name: 'Bintang Panggung', desc: 'Menangkan peragaan busana harian di 3 hari berbeda.' },
