@@ -95,6 +95,19 @@ const base = {
 
   memory: {
     cardLabel: (n: number) => `Card ${n}`,
+    duel: {
+      vsTitle: 'Versus Yumori', vsSub: 'Who remembers more?', twoTitle: 'Two players', twoSub: 'Take turns on one phone', start: 'Play!',
+      how: 'Find a pair and go again. Miss, and it is the other one\u2019s turn. The golden pair is worth 2!',
+      moodTitle: 'How is Yumori today?', wins: (n: number) => `${n} won`,
+      moods: { sleepy: { name: 'Sleepy', desc: 'Forgets a lot. Nice for little ones.' }, cheery: { name: 'Cheerful', desc: 'Remembers quite well.' }, focused: { name: 'Focused', desc: 'Almost never forgets!' } },
+      you: 'You', player: (n: number) => `Player ${n}`, nameLabel: (n: number) => `Name of player ${n}`, faceLabel: (n: number) => `Picture of player ${n}`,
+      faces: { bunny: 'Bunny', kitty: 'Kitty', bear: 'Bear', fox: 'Fox', frog: 'Frog', duck: 'Duck' } as Record<string, string>,
+      turn: { you: (_: string) => 'Your turn!', yumori: (_: string) => 'My turn! Let me think\u2026', name: (s: string) => `${s}\u2019s turn!` },
+      again: (s: string, solo: boolean) => (solo ? 'A pair! Go again!' : `A pair! ${s}, go again!`), golden: 'The golden pair! Two points!', miss: 'Not a pair. Remember them!',
+      yumoriHit: ['I remembered! Once more!', 'Hehe, found it! My turn again!'], yumoriMiss: ['Oops, I mixed them up\u2026', 'Hmm, it was here somewhere\u2026'], over: 'All pairs found!',
+      youWin: 'You win!', youWinBody: 'What a memory! Yumori wants a rematch.', yumoriWins: 'Yumori wins!', yumoriWinsBody: 'That was so much fun! Try again?',
+      nameWins: (s: string) => `${s} wins!`, nameWinsBody: (s: string) => `Well played, ${s}! Up for a rematch?`, rematch: 'Rematch', change: 'Change',
+    },
     adv: {
       title: 'Card Adventure', sub: '20 stages, and the rules keep changing!', stage: (n: number) => `Stage ${n}`, special: 'special', start: 'Play!', toMap: 'Map', prize: 'prize',
       lockedLabel: 'locked', locked: (n: number) => `Finish stage ${n} first.`, allDone: 'You finished the whole adventure! Play any stage again for three stars.',

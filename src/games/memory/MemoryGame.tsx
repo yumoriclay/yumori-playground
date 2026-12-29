@@ -14,12 +14,13 @@ import { todayKey, type MemoryLevel } from '../../services/progress';
 import { CardBack, backOf } from './backs';
 import CardStudio from './CardStudio';
 import AdvMap from './AdvMap';
+import DuelGame, { type DuelKind } from './DuelGame';
 import AdvBoard from './AdvBoard';
 import { STAGES, type Stage } from './advLogic';
 import { LEVELS, dailyDeckId, dateSeed, deckById, isBetter, makeDeck, rating, seeded, type Card } from './logic';
 import './memory.css';
 
-function LevelSelect({ onPick, onDaily, onAdv }: { onPick: (l: MemoryLevel) => void; onDaily: () => void; onAdv: () => void }) {
+function LevelSelect({ onPick, onDaily, onAdv, onDuel }: { onPick: (l: MemoryLevel) => void; onDaily: () => void; onAdv: () => void; onDuel: (k: DuelKind) => void }) {
   const { t, progress } = useApp();
   const dailyDone = progress.claimed[`memoryDaily:${todayKey()}`] !== undefined;
   const daily = deckById(dailyDeckId());
@@ -35,6 +36,10 @@ function LevelSelect({ onPick, onDaily, onAdv }: { onPick: (l: MemoryLevel) => v
         </span>
         <span className="md-reward">{Object.keys(progress.memory.adv ?? {}).length}/{STAGES.length}</span>
       </motion.button>
+      <div className="duel-entries">
+        <button className="card duel-entry vs" onClick={() => onDuel('yumori')}><ArtIcon id="yumoriMini" size={44} /><b>{t.memory.duel.vsTitle}</b><small>{t.memory.duel.vsSub}</small></button>
+        <button className="card duel-entry two" onClick={() => onDuel('friend')}><span><ArtIcon id="bunny" size={40} /><ArtIcon id="kitty" size={40} /></span><b>{t.memory.duel.twoTitle}</b><small>{t.memory.duel.twoSub}</small></button>
+      </div>
       <motion.button className={`card memory-daily ${dailyDone ? 'done' : ''}`} onClick={onDaily} whileTap={{ scale: 0.97 }} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
         <span className="md-icon"><ArtIcon id={daily.art} size={44} /></span>
         <span className="level-text">
@@ -297,6 +302,8 @@ export default function MemoryGame() {
   const [round, setRound] = useState(0);
   const [daily, setDaily] = useState(false);
   const [adv, setAdv] = useState<'off' | 'map' | Stage>('off');
+  const [duel, setDuel] = useState<DuelKind | null>(null);
+  if (duel) return <DuelGame kind={duel} onBack={() => setDuel(null)} />;
   if (adv === 'map') return <AdvMap onBack={() => setAdv('off')} onPick={(s) => { sfx('start'); markPlayed('memory'); setAdv(s); }} />;
   if (adv !== 'off') return <AdvBoard key={`${adv.n}-${round}`} stage={adv} onExit={() => setAdv('map')} onRestart={() => setRound((r) => r + 1)} onNext={() => { sfx('start'); setRound((r) => r + 1); setAdv(STAGES[adv.n]); }} />;
   if (!level) {
@@ -310,6 +317,7 @@ export default function MemoryGame() {
             setDaily(false);
             setLevel(l);
           }}
+          onDuel={(k) => { sfx('open'); setDuel(k); }}
           onAdv={() => { sfx('open'); setAdv('map'); }}
           onDaily={() => {
             sfx('start');

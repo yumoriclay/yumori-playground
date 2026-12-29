@@ -76,6 +76,8 @@ export interface Progress {
   memory: {
     /** Card Adventure: stage number -> best stars */
     adv?: Record<string, number>;
+    /** wins against Yumori per mood, two-player games, and the last players */
+    duel?: { wins?: { sleepy?: number; cheery?: number; focused?: number }; two?: number; names?: string[]; faces?: string[] };
     wins: number;
     best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>>;
     /** chosen card deck */

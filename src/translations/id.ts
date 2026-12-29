@@ -96,6 +96,19 @@ const base: BaseTranslation = {
 
   memory: {
     cardLabel: (n: number) => `Kartu ${n}`,
+    duel: {
+      vsTitle: 'Lawan Yumori', vsSub: 'Siapa yang lebih ingat?', twoTitle: 'Main berdua', twoSub: 'Bergantian di satu HP', start: 'Main!',
+      how: 'Kalau cocok, main lagi. Kalau salah, giliran lawan. Pasangan emas bernilai 2!',
+      moodTitle: 'Yumori hari ini bagaimana?', wins: (n: number) => `${n}\u00d7 menang`,
+      moods: { sleepy: { name: 'Mengantuk', desc: 'Sering lupa. Cocok untuk anak kecil.' }, cheery: { name: 'Ceria', desc: 'Ingatannya lumayan bagus.' }, focused: { name: 'Fokus', desc: 'Hampir tidak pernah lupa!' } },
+      you: 'Kamu', player: (n: number) => `Pemain ${n}`, nameLabel: (n: number) => `Nama pemain ${n}`, faceLabel: (n: number) => `Gambar pemain ${n}`,
+      faces: { bunny: 'Kelinci', kitty: 'Kucing', bear: 'Beruang', fox: 'Rubah', frog: 'Katak', duck: 'Bebek' } as Record<string, string>,
+      turn: { you: (_: string) => 'Giliranmu!', yumori: (_: string) => 'Giliranku! Kupikir dulu\u2026', name: (s: string) => `Giliran ${s}!` },
+      again: (s: string, solo: boolean) => (solo ? 'Cocok! Main lagi!' : `Cocok! ${s}, main lagi!`), golden: 'Pasangan emas! Dua poin!', miss: 'Belum cocok. Ingat-ingat, ya!',
+      yumoriHit: ['Aku ingat! Sekali lagi!', 'Hehe, ketemu! Aku lagi!'], yumoriMiss: ['Ups, tertukar\u2026', 'Hmm, tadi di sekitar sini\u2026'], over: 'Semua pasangan ketemu!',
+      youWin: 'Kamu menang!', youWinBody: 'Ingatanmu hebat! Yumori minta tanding ulang.', yumoriWins: 'Yumori menang!', yumoriWinsBody: 'Tadi seru sekali! Mau coba lagi?',
+      nameWins: (s: string) => `${s} menang!`, nameWinsBody: (s: string) => `Mainmu bagus, ${s}! Mau tanding ulang?`, rematch: 'Tanding ulang', change: 'Ganti',
+    },
     adv: {
       title: 'Petualangan Kartu', sub: '20 babak, dan aturannya terus berubah!', stage: (n: number) => `Babak ${n}`, special: 'spesial', start: 'Main!', toMap: 'Peta', prize: 'hadiah',
       lockedLabel: 'terkunci', locked: (n: number) => `Selesaikan babak ${n} dulu.`, allDone: 'Seluruh petualangan selesai! Mainkan lagi babak mana saja untuk mengejar tiga bintang.',

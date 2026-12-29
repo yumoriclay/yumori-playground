@@ -135,3 +135,21 @@
 .adv-won { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .adv-stars { font-size: 0.85rem; line-height: 1.15; white-space: nowrap; } .adv-stars i { font-style: normal; color: #d9cfdc; } .adv-stars i.on { color: #f0a800; }
 .adv-field { margin-top: 14px; }
+
+/* versus Yumori and two players */
+.duel-entries { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.duel-entry { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 12px 8px; border: 3px solid #fff; color: var(--ink); text-align: center; } .duel-entry b { font-family: var(--display); font-size: 1.05rem; } .duel-entry small { color: var(--ink-soft); font-weight: 700; line-height: 1.25; } .duel-entry span { display: flex; height: 44px; align-items: center; }
+.duel-entry.vs { background: linear-gradient(140deg, #ffe0ec, #fff3d6); } .duel-entry.two { background: linear-gradient(140deg, #d8f5e7, #dfe6ff); }
+.duel-setup { width: 100%; max-width: 460px; margin: 0 auto; padding: 8px 16px 28px; display: grid; gap: 12px; justify-items: center; } .duel-how { margin: 0; text-align: center; font-weight: 700; line-height: 1.4; }
+.duel-moods { width: 100%; display: grid; gap: 10px; } .duel-mood { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 3px solid #fff; text-align: left; color: var(--ink); } .duel-mood.on { border-color: #ff9fc0; background: #fff0f6; } .duel-mood span { flex: 1; } .duel-mood b { font-family: var(--display); font-size: 1.1rem; } .duel-mood small { display: block; color: var(--ink-soft); font-weight: 700; } .duel-mood em { font-style: normal; font-weight: 800; color: #b67a00; text-align: right; white-space: nowrap; }
+.duel-player { width: 100%; padding: 12px; border: 3px solid #fff; display: grid; gap: 10px; } .duel-player.p0 { background: #ffe6ef; } .duel-player.p1 { background: #dcf4ea; }
+.duel-player input { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 16px; background: #fff; color: var(--ink); font: 700 1.05rem 'Nunito', sans-serif; } .duel-faces { display: flex; justify-content: space-between; gap: 4px; } .duel-faces button { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.6); border: 3px solid transparent; } .duel-faces .on { background: #fff; border-color: #ff9fc0; } .p1 .duel-faces .on { border-color: #5fc9a2; } .duel-faces button:disabled { opacity: 0.3; }
+.duel-size button { min-height: 44px; }
+.duel-score { width: min(100% - 24px, 460px); margin: 2px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duel-side { display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 12px 0 8px; border-radius: 20px; border: 3px solid #fff; opacity: 0.6; transition: opacity 0.25s, transform 0.25s, box-shadow 0.25s; } .duel-side.p0 { background: #ffd9e7; } .duel-side.p1 { background: #cdf0e1; } .duel-side.on { opacity: 1; transform: scale(1.03); } .duel-side.p0.on { box-shadow: 0 0 0 3px #ff8fb3; } .duel-side.p1.on { box-shadow: 0 0 0 3px #5fc9a2; }
+.duel-side svg { flex: none; } .duel-side span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; } .duel-side b { font-family: var(--display); font-size: 1.6rem; }
+.duel-says { width: fit-content; max-width: calc(100% - 24px); margin: 10px auto 0; padding: 7px 18px; border-radius: 99px; font-weight: 800; text-align: center; } .duel-says.p0 { background: #fff0f6; } .duel-says.p1 { background: #e6f9f1; }
+.duel-grid.wait .mcard { cursor: default; } .mcard.own0 .mcard-face { border-color: #ff9fc0; } .mcard.own1 .mcard-face { border-color: #5fc9a2; }
+.duel-tag { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); }
+.duel-final { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0; } .duel-final b { font-family: var(--display); font-size: 1.9rem; }
+.duel-setup .card, .duel-entries .card { margin: 0; }
