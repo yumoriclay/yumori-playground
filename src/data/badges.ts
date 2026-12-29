@@ -76,6 +76,8 @@ export const BADGES: BadgeDef[] = [
   // --- deeper Memory & Find the Stars ---
   { id: 'cardCollector', art: 'parfait', color: '#ffe8d2', check: (p) => p.memory.wins >= 10, progress: (p) => pr(p.memory.wins, 10) },
   { id: 'goldenPair', art: 'starHeart', color: '#fff0a8', check: (p) => (p.memory.golden ?? 0) >= 5, progress: (p) => pr(p.memory.golden ?? 0, 5) },
+  { id: 'cardExplorer', art: 'mapScroll', color: '#d8f5e7', check: (p) => !!p.memory.adv?.[5], progress: (p) => pr(Object.keys(p.memory.adv ?? {}).length, 5) },
+  { id: 'cardHero', art: 'crown', color: '#fff0a8', check: (p) => !!p.memory.adv?.[20], progress: (p) => pr(Object.keys(p.memory.adv ?? {}).length, 20) },
   { id: 'cardDesigner', art: 'secretCard', color: '#e7dcff', check: (p) => (p.memory.backs ?? []).length >= 4, progress: (p) => pr((p.memory.backs ?? []).length, 4) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
   { id: 'puzzleTwister', art: 'puzzlePiece', color: '#e7dcff', check: (p) => (p.puzzle.spinDone ?? 0) >= 3, progress: (p) => pr(p.puzzle.spinDone ?? 0, 3) },

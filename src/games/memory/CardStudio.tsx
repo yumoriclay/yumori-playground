@@ -26,7 +26,7 @@ export default function CardStudio() {
   useEffect(() => { setUp(tab === 'deck' ? [true, false, true] : [false, true, false]); }, [tab]);
 
   const setBack = (id: string) => update((p) => ({ ...p, memory: { ...p.memory, back: id } }));
-  const need = (b: BackDef) => (b.goal === 'hard' ? T.backNeed.hard : b.goal === 'golden' ? T.backNeed.golden(Math.max(1, GOLDEN_GOAL - (progress.memory.golden ?? 0))) : T.backNeed.combo(COMBO_GOAL));
+  const need = (b: BackDef) => (b.goal === 'adv' ? T.adv.backNeed(b.stage ?? 0) : b.goal === 'hard' ? T.backNeed.hard : b.goal === 'golden' ? T.backNeed.golden(Math.max(1, GOLDEN_GOAL - (progress.memory.golden ?? 0))) : T.backNeed.combo(COMBO_GOAL));
 
   const tapBack = (b: BackDef) => {
     if (ownsBack(progress, b)) { sfx('equip'); setBack(b.id); } else if (b.special) openSpecial({ pack: b.special, label: T.backs[b.id], art: <BackThumb id={b.id} size={84} /> });
@@ -95,7 +95,7 @@ export default function CardStudio() {
               <button key={b.id} role="radio" aria-checked={back === b.id} aria-label={lock ? `${T.backs[b.id]} — ${lock}` : T.backs[b.id]} className={`deck-chip ${back === b.id ? 'on' : ''} ${open || b.cost ? '' : 'locked'}`} onClick={() => tapBack(b)}>
                 <BackThumb id={b.id} size={48} deck={deck.id} />
                 <b>{T.backs[b.id]}</b>
-                {!open && <small>{b.special ? <SpecialTag pack={b.special} /> : b.goal ? <><IconLock size={11} /> {T.goalShort[b.goal]}</> : <><IconStar size={13} /> {b.cost}</>}</small>}
+                {!open && <small>{b.special ? <SpecialTag pack={b.special} /> : b.goal ? <><IconLock size={11} /> {b.goal === 'adv' ? T.adv.stage(b.stage ?? 0) : T.goalShort[b.goal]}</> : <><IconStar size={13} /> {b.cost}</>}</small>}
               </button>
             );
           })}

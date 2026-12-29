@@ -13,16 +13,28 @@ import Yumori from '../../components/Yumori';
 import { todayKey, type MemoryLevel } from '../../services/progress';
 import { CardBack, backOf } from './backs';
 import CardStudio from './CardStudio';
+import AdvMap from './AdvMap';
+import AdvBoard from './AdvBoard';
+import { STAGES, type Stage } from './advLogic';
 import { LEVELS, dailyDeckId, dateSeed, deckById, isBetter, makeDeck, rating, seeded, type Card } from './logic';
 import './memory.css';
 
-function LevelSelect({ onPick, onDaily }: { onPick: (l: MemoryLevel) => void; onDaily: () => void }) {
+function LevelSelect({ onPick, onDaily, onAdv }: { onPick: (l: MemoryLevel) => void; onDaily: () => void; onAdv: () => void }) {
   const { t, progress } = useApp();
   const dailyDone = progress.claimed[`memoryDaily:${todayKey()}`] !== undefined;
   const daily = deckById(dailyDeckId());
   return (
     <div className="level-select">
       <Yumori expression="happy" size={96} />
+      <motion.button className="card adv-entry" onClick={onAdv} whileTap={{ scale: 0.97 }} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+        <span className="md-icon"><ArtIcon id="mapScroll" size={44} /></span>
+        <span className="level-text">
+          <strong>{t.memory.adv.title}</strong>
+          <small>{t.memory.adv.sub}</small>
+          <span className="adv-bar"><i style={{ width: `${(Object.keys(progress.memory.adv ?? {}).length / STAGES.length) * 100}%` }} /></span>
+        </span>
+        <span className="md-reward">{Object.keys(progress.memory.adv ?? {}).length}/{STAGES.length}</span>
+      </motion.button>
       <motion.button className={`card memory-daily ${dailyDone ? 'done' : ''}`} onClick={onDaily} whileTap={{ scale: 0.97 }} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
         <span className="md-icon"><ArtIcon id={daily.art} size={44} /></span>
         <span className="level-text">
@@ -212,7 +224,7 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
                 className={`mcard ${faceUp ? 'up' : ''} ${c.matched ? 'matched' : ''} ${c.golden && faceUp ? 'golden' : ''} ${shake.includes(i) ? 'shake' : ''} ${peek ? 'peek' : ''}`}
                 style={{ ['--d' as string]: `${i * 30}ms` }}
                 onClick={() => flip(i)}
-                aria-label={faceUp ? c.art : 'card'}
+                aria-label={faceUp ? c.art : t.memory.cardLabel(i + 1)}
                 initial={{ scale: 0, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ delay: i * 0.025, type: 'spring', stiffness: 300, damping: 18 }}
@@ -284,6 +296,9 @@ export default function MemoryGame() {
   }, []);
   const [round, setRound] = useState(0);
   const [daily, setDaily] = useState(false);
+  const [adv, setAdv] = useState<'off' | 'map' | Stage>('off');
+  if (adv === 'map') return <AdvMap onBack={() => setAdv('off')} onPick={(s) => { sfx('start'); markPlayed('memory'); setAdv(s); }} />;
+  if (adv !== 'off') return <AdvBoard key={`${adv.n}-${round}`} stage={adv} onExit={() => setAdv('map')} onRestart={() => setRound((r) => r + 1)} onNext={() => { sfx('start'); setRound((r) => r + 1); setAdv(STAGES[adv.n]); }} />;
   if (!level) {
     return (
       <div className="game-screen">
@@ -295,6 +310,7 @@ export default function MemoryGame() {
             setDaily(false);
             setLevel(l);
           }}
+          onAdv={() => { sfx('open'); setAdv('map'); }}
           onDaily={() => {
             sfx('start');
             markPlayed('memory');

@@ -94,6 +94,25 @@ const base = {
   },
 
   memory: {
+    cardLabel: (n: number) => `Card ${n}`,
+    adv: {
+      title: 'Card Adventure', sub: '20 stages, and the rules keep changing!', stage: (n: number) => `Stage ${n}`, special: 'special', start: 'Play!', toMap: 'Map', prize: 'prize',
+      lockedLabel: 'locked', locked: (n: number) => `Finish stage ${n} first.`, allDone: 'You finished the whole adventure! Play any stage again for three stars.',
+      chapters: { meadow: 'Windy Meadow', shadow: 'Shadow Sky', snow: 'Snowy Peak', party: 'Star Party' },
+      friends: 'Things that belong together', goal: (n: number) => `Three stars in ${n} moves or fewer.`,
+      rules: {
+        wind: { name: 'Naughty wind', desc: 'Every few moves, two cards trade places. Keep your eyes on them!' },
+        pairs: { name: 'Belong together', desc: 'Match things that go together, like bee and honey.' },
+        shadow: { name: 'Shadow cards', desc: 'Match each picture with its shadow.' },
+        ice: { name: 'Frozen cards', desc: 'Find a match right next to the ice to break it.' },
+        triple: { name: 'Triplets', desc: 'Find three of the same card in one turn.' },
+      },
+      go: 'Ready? Tap a card!', frozen: 'Brrr, frozen! Find a match next to it.', oneMore: 'One more just like it!', thawed: 'Crack! The ice is melting.', sun: 'The sun came out and melted the ice!',
+      gustNow: 'Whoosh! Watch those two!', gustDone: 'Did you see where they went?', gustIn: (n: number) => `Wind in ${n} moves`, iceCard: 'Frozen card',
+      hit: ['A match!', 'Lovely!', 'You remembered!'], miss: ['Oops, not those.', 'Hmm, remember these!', 'Almost!'], done: 'You did it!',
+      winTitle: (n: number) => `Stage ${n} clear!`, lastTitle: 'Adventure complete!', winBody: (m: number) => `Finished in ${m} moves.`, gotBack: (s: string) => `New card back: ${s}!`,
+      backNeed: (n: number) => `Finish stage ${n} of Card Adventure to earn this card back.`,
+    },
     chooseLevel: 'Choose a level',
     easy: 'Easy',
     normal: 'Normal',
@@ -121,7 +140,7 @@ const base = {
     studio: 'Card studio',
     studioTabs: { deck: 'Pictures', back: 'Card backs' },
     flipPreview: 'Flip the sample card',
-    backs: { deck: 'Matches the set', dots: 'Mint dots', hearts: 'Hearts', candy: 'Candy stripes', gingham: 'Picnic cloth', clouds: 'Cloudy', berries: 'Berry field', sakura: 'Sakura', midnight: 'Midnight', combo: 'Magic ribbon', rainbow: 'Rainbow', golden: 'Golden rays', royal: 'Royal', mochi: 'Mochi bunny', clay: 'Hand-shaped clay', moonlight: 'Moonlight', snow: 'First snow' } as Record<string, string>,
+    backs: { 'adv-meadow': 'Windy meadow', 'adv-shadow': 'Constellation', 'adv-snow': 'Snowy peak', 'adv-party': 'Confetti', deck: 'Matches the set', dots: 'Mint dots', hearts: 'Hearts', candy: 'Candy stripes', gingham: 'Picnic cloth', clouds: 'Cloudy', berries: 'Berry field', sakura: 'Sakura', midnight: 'Midnight', combo: 'Magic ribbon', rainbow: 'Rainbow', golden: 'Golden rays', royal: 'Royal', mochi: 'Mochi bunny', clay: 'Hand-shaped clay', moonlight: 'Moonlight', snow: 'First snow' } as Record<string, string>,
     goalShort: { hard: 'Win on Hard', golden: '5× golden', combo: 'Combo ×4' },
     backNeed: {
       hard: 'Win a game on Hard to earn this card back.',

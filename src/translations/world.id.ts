@@ -18,7 +18,7 @@ const worldId: WorldTranslation = {
   },
 
   howTo: {
-    memory: ['Ketuk kartu untuk membaliknya.', 'Cari dua kartu dengan gambar yang sama.', 'Cocokkan semua pasangan untuk dapat bintang.'],
+    memory: ['Ketuk kartu untuk membaliknya.', 'Cari dua kartu dengan gambar yang sama.', 'Cocokkan semua pasangan untuk dapat bintang.', 'Petualangan Kartu: 20 babak dengan angin, es, bayangan, dan kembar tiga!'],
     stars: ['Perhatikan gambarnya baik-baik.', 'Ketuk setiap bintang kecil yang berkilau.', 'Bingung? Pakai petunjuk!'],
     feed: ['Seret camilan ke Yumori atau cukup ketuk.', 'Elus Yumori pelan-pelan, atau pilih permainan.', 'Kumpulkan semua ekspresi Yumori.'],
     garden: ['Ketuk benda untuk menanamnya.', 'Seret untuk memindah; pakai alat untuk ubah ukuran atau membalik.', 'Simpan tamanmu dan ubah kapan saja.'],
@@ -604,6 +604,8 @@ const worldId: WorldTranslation = {
     colorStylist: { name: 'Penata Warna', desc: 'Simpan gaya dengan 3 barang yang diwarnai.' },
     skyFriend: { name: 'Sahabat Awan', desc: 'Hibur awan cemberut di Petualangan Langit.' },
     wordCatcher: { name: 'Y-U-M-O-R-I', desc: 'Kumpulkan keenam huruf dalam satu Petualangan Langit.' },
+    cardExplorer: { name: 'Penjelajah Kartu', desc: 'Selesaikan 5 babak pertama Petualangan Kartu.' },
+    cardHero: { name: 'Pahlawan Kartu', desc: 'Selesaikan semua 20 babak Petualangan Kartu.' },
     cardDesigner: { name: 'Desainer Kartu', desc: 'Beli 4 punggung kartu di Cocokkan Kartu.' },
     cakeArtist: { name: 'Seniman Kue', desc: 'Beli 5 hiasan di studio kue Sweet Tower Stack.' },
     berryPicker: { name: 'Pemetik Stroberi', desc: 'Kumpulkan 10 stroberi emas di Menara Kue Manis.' },

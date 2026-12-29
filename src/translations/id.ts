@@ -95,6 +95,25 @@ const base: BaseTranslation = {
   },
 
   memory: {
+    cardLabel: (n: number) => `Kartu ${n}`,
+    adv: {
+      title: 'Petualangan Kartu', sub: '20 babak, dan aturannya terus berubah!', stage: (n: number) => `Babak ${n}`, special: 'spesial', start: 'Main!', toMap: 'Peta', prize: 'hadiah',
+      lockedLabel: 'terkunci', locked: (n: number) => `Selesaikan babak ${n} dulu.`, allDone: 'Seluruh petualangan selesai! Mainkan lagi babak mana saja untuk mengejar tiga bintang.',
+      chapters: { meadow: 'Padang Berangin', shadow: 'Langit Bayangan', snow: 'Puncak Salju', party: 'Pesta Bintang' },
+      friends: 'Benda yang serasi', goal: (n: number) => `Tiga bintang kalau selesai dalam ${n} langkah atau kurang.`,
+      rules: {
+        wind: { name: 'Angin nakal', desc: 'Setiap beberapa langkah, dua kartu bertukar tempat. Ikuti dengan matamu!' },
+        pairs: { name: 'Pasangan serasi', desc: 'Cocokkan benda yang berjodoh, seperti lebah dan madu.' },
+        shadow: { name: 'Kartu bayangan', desc: 'Cocokkan setiap gambar dengan bayangannya.' },
+        ice: { name: 'Kartu beku', desc: 'Temukan pasangan tepat di sebelah es supaya esnya pecah.' },
+        triple: { name: 'Kembar tiga', desc: 'Temukan tiga kartu yang sama dalam satu giliran.' },
+      },
+      go: 'Siap? Ketuk satu kartu!', frozen: 'Brrr, beku! Cocokkan kartu di sebelahnya.', oneMore: 'Satu lagi yang sama!', thawed: 'Krak! Esnya mencair.', sun: 'Matahari muncul dan mencairkan esnya!',
+      gustNow: 'Wuss! Perhatikan dua kartu itu!', gustDone: 'Kamu lihat pindahnya ke mana?', gustIn: (n: number) => `Angin datang ${n} langkah lagi`, iceCard: 'Kartu beku',
+      hit: ['Cocok!', 'Bagus!', 'Ingatanmu tajam!'], miss: ['Ups, bukan itu.', 'Hmm, ingat-ingat yang ini!', 'Hampir!'], done: 'Kamu berhasil!',
+      winTitle: (n: number) => `Babak ${n} selesai!`, lastTitle: 'Petualangan tamat!', winBody: (m: number) => `Selesai dalam ${m} langkah.`, gotBack: (s: string) => `Punggung kartu baru: ${s}!`,
+      backNeed: (n: number) => `Selesaikan babak ${n} di Petualangan Kartu untuk mendapat punggung kartu ini.`,
+    },
     chooseLevel: 'Pilih tingkat',
     easy: 'Mudah',
     normal: 'Sedang',
@@ -122,7 +141,7 @@ const base: BaseTranslation = {
     studio: 'Studio kartu',
     studioTabs: { deck: 'Gambar', back: 'Punggung kartu' },
     flipPreview: 'Balik contoh kartu',
-    backs: { deck: 'Sesuai set', dots: 'Polkadot mint', hearts: 'Hati', candy: 'Garis permen', gingham: 'Kain piknik', clouds: 'Berawan', berries: 'Kebun stroberi', sakura: 'Sakura', midnight: 'Tengah malam', combo: 'Pita ajaib', rainbow: 'Pelangi', golden: 'Sinar emas', royal: 'Kerajaan', mochi: 'Kelinci mochi', clay: 'Tanah liat', moonlight: 'Cahaya bulan', snow: 'Salju pertama' },
+    backs: { 'adv-meadow': 'Padang angin', 'adv-shadow': 'Rasi bintang', 'adv-snow': 'Puncak salju', 'adv-party': 'Konfeti', deck: 'Sesuai set', dots: 'Polkadot mint', hearts: 'Hati', candy: 'Garis permen', gingham: 'Kain piknik', clouds: 'Berawan', berries: 'Kebun stroberi', sakura: 'Sakura', midnight: 'Tengah malam', combo: 'Pita ajaib', rainbow: 'Pelangi', golden: 'Sinar emas', royal: 'Kerajaan', mochi: 'Kelinci mochi', clay: 'Tanah liat', moonlight: 'Cahaya bulan', snow: 'Salju pertama' },
     goalShort: { hard: 'Menang Sulit', golden: '5× emas', combo: 'Combo ×4' },
     backNeed: {
       hard: 'Menangkan tingkat Sulit untuk mendapat punggung kartu ini.',

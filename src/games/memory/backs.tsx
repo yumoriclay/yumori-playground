@@ -9,7 +9,9 @@ export interface BackDef {
   /** stars; 0 = not for sale (free, earned or exclusive) */
   cost: number;
   /** earned by playing */
-  goal?: 'hard' | 'golden' | 'combo';
+  goal?: 'hard' | 'golden' | 'combo' | 'adv';
+  /** adventure stage that gives this back */
+  stage?: number;
   /** exclusive pack */
   special?: string;
 }
@@ -26,6 +28,10 @@ export const BACKS: BackDef[] = [
   { id: 'combo', cost: 0, goal: 'combo' },
   { id: 'rainbow', cost: 0, goal: 'hard' },
   { id: 'golden', cost: 0, goal: 'golden' },
+  { id: 'adv-meadow', cost: 0, goal: 'adv', stage: 5 },
+  { id: 'adv-shadow', cost: 0, goal: 'adv', stage: 10 },
+  { id: 'adv-snow', cost: 0, goal: 'adv', stage: 15 },
+  { id: 'adv-party', cost: 0, goal: 'adv', stage: 20 },
   { id: 'royal', cost: 0, special: 'royal' },
   { id: 'mochi', cost: 0, special: 'bunny' },
   { id: 'clay', cost: 0, special: 'artisan' },
@@ -38,6 +44,7 @@ export const backById = (id?: string) => BACKS.find((b) => b.id === id) ?? BACKS
 
 export function ownsBack(p: Progress, b: BackDef): boolean {
   if (b.special) return hasExtra(p, `back:${b.id}`) || !!p.extras.packs[b.special];
+  if (b.goal === 'adv') return !!p.memory.adv?.[b.stage ?? 0];
   if (b.goal === 'hard') return !!p.memory.best.hard;
   if (b.goal === 'golden') return (p.memory.golden ?? 0) >= GOLDEN_GOAL;
   if (b.goal === 'combo') return (p.memory.bestCombo ?? 0) >= COMBO_GOAL;
@@ -71,6 +78,10 @@ const LOOK: Record<string, { bg: string; art?: string; draw: () => ReactNode; ri
   combo: { bg: '#e7dcff', art: 'butterfly', ring: '#a98be0', draw: () => [0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M-4 ${i * 14 - 4} L8 ${i * 14 + 5} L20 ${i * 14 - 4} L32 ${i * 14 + 5} L44 ${i * 14 - 4} L56 ${i * 14 + 5} L68 ${i * 14 - 4}`} fill="none" stroke={['#b79bf0', '#fff', '#ff9fc4'][i % 3]} strokeWidth={3.6} strokeLinejoin="round" />) },
   rainbow: { bg: '#e3f4ff', art: 'star', ring: '#ffb3c8', draw: () => ['#ffb3c8', '#ffd8a8', '#fff3a8', '#c4efc9', '#bfe0ff', '#d9c9ff'].map((c, i) => <circle key={c} cx={30} cy={82} r={76 - i * 10} fill={c} />) },
   golden: { bg: '#ffd76a', art: 'starHeart', ring: '#e8a92e', draw: () => <>{Array.from({ length: 16 }, (_, i) => <path key={i} d="M30 40 L24 -26 L36 -26Z" fill="#fff0a8" opacity={0.75} transform={`rotate(${i * 22.5} 30 40)`} />)}</> },
+  'adv-meadow': { bg: '#bfead0', art: 'balloon', ring: '#7fcf9f', draw: () => <>{[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M-4 ${i * 15 + 6} H${i % 2 ? 40 : 26} q9 0 8 -7 q-2 -5 -7 -3`} fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" />)}</> },
+  'adv-shadow': { bg: '#3f4384', art: 'starHeart', ring: '#b9a5f5', draw: () => <><path d="M8 12 L24 7 L40 16 L52 9 M8 66 L20 73 L38 65 L52 71 M8 12 L6 40 L8 66 M52 9 L55 38 L52 71" fill="none" stroke="#b9a5f5" strokeWidth={1} />{[[8, 12], [24, 7], [40, 16], [52, 9], [6, 40], [55, 38], [8, 66], [20, 73], [38, 65], [52, 71]].map(([x, y], i) => <path key={i} d={STAR} fill="#ffe9a0" transform={`translate(${x} ${y}) scale(.7)`} />)}</> },
+  'adv-snow': { bg: '#d8f0ff', art: 'pine', ring: '#8cc9ee', draw: () => <><path d="M-2 30 L10 12 L22 30 L36 8 L52 32 L62 20 V82 H-2Z" fill="#b7ddf5" /><path d="M5 20 L10 12 L15 20Z M29 19 L36 8 L43 19Z" fill="#fff" /><path d="M-2 58 Q15 48 30 58 T62 56 V82 H-2Z" fill="#fff" /></> },
+  'adv-party': { bg: '#ffd1e3', art: 'crown', ring: '#ffc93d', draw: () => scatter((x, y, i) => <rect x={x - 2.4} y={y - 1.6} width={5} height={3.2} rx={1} fill={['#ffe27a', '#fff', '#b9a5f5', '#9fe0cf'][i % 4]} transform={`rotate(${(i * 47) % 180} ${x} ${y})`} />, 11, 8) },
   royal: { bg: '#8f6fc8', art: 'crown', ring: '#ffd76a', draw: () => <>{scatter((x, y) => <path d="M0 -6 L6 0 L0 6 L-6 0Z" fill="none" stroke="#ffd76a" strokeWidth={1.2} transform={`translate(${x} ${y})`} />, 12, 6)}</> },
   mochi: { bg: '#ffe3ec', art: 'bunny', ring: '#ffafc6', draw: () => scatter((x, y) => <g transform={`translate(${x} ${y})`} fill="#fff"><ellipse cx={-2.2} cy={-4} rx={1.6} ry={3.6} /><ellipse cx={2.2} cy={-4} rx={1.6} ry={3.600} /><circle r={4} /></g>, 19, 16) },
   clay: { bg: '#e2a385', art: 'teacup', ring: '#b8694a', draw: () => <>{[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M-2 ${i * 13 + 2} Q 8 ${i * 13 - 5} 16 ${i * 13 + 2} T 34 ${i * 13 + 2} T 52 ${i * 13 + 2} T 70 ${i * 13 + 2}`} fill="none" stroke={i % 2 ? '#c97f60' : '#f7d2bd'} strokeWidth={3} strokeLinecap="round" />)}</> },

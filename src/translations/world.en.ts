@@ -16,7 +16,7 @@ const worldEn = {
   },
 
   howTo: {
-    memory: ['Tap a card to flip it over.', 'Find two cards with the same picture.', 'Match every pair to win stars.'],
+    memory: ['Tap a card to flip it over.', 'Find two cards with the same picture.', 'Match every pair to win stars.', 'Card Adventure: 20 stages with wind, ice, shadows and triplets!'],
     stars: ['Look closely at the picture.', 'Tap each tiny glowing star you spot.', 'Stuck? Use a hint!'],
     feed: ['Drag a treat to Yumori or just tap it.', 'Pat Yumori gently, or pick a game to play.', 'Collect all of Yumori’s faces.'],
     garden: ['Tap an item to plant it.', 'Drag things around; use the tools to resize or flip.', 'Save your garden and edit it any time.'],
@@ -604,6 +604,8 @@ const worldEn = {
     colorStylist: { name: 'Color Stylist', desc: 'Save an outfit with 3 dyed pieces.' },
     skyFriend: { name: 'Cloud Whisperer', desc: 'Cheer up the grumpy cloud in Sky Journey.' },
     wordCatcher: { name: 'Y-U-M-O-R-I', desc: 'Collect all six letters in one Sky Journey.' },
+    cardExplorer: { name: 'Card Explorer', desc: 'Finish the first 5 stages of Card Adventure.' },
+    cardHero: { name: 'Card Hero', desc: 'Finish all 20 stages of Card Adventure.' },
     cardDesigner: { name: 'Card Designer', desc: 'Buy 4 card backs in Memory Match.' },
     cakeArtist: { name: 'Cake Artist', desc: 'Buy 5 decorations in the cake studio of Sweet Tower Stack.' },
     berryPicker: { name: 'Berry Picker', desc: 'Collect 10 golden strawberries in Sweet Tower Stack.' },

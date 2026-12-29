@@ -74,6 +74,8 @@ export interface Progress {
   badges: Record<string, number>;
   played: string[];
   memory: {
+    /** Card Adventure: stage number -> best stars */
+    adv?: Record<string, number>;
     wins: number;
     best: Partial<Record<MemoryLevel, { moves: number; time: number; stars: number }>>;
     /** chosen card deck */
