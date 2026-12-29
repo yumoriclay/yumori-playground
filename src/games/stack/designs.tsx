@@ -18,6 +18,12 @@ export const DESIGNS = [
   { id: 'merahPutih', need: 0, special: 'merdeka', cake: ['#ff8a8a', '#fff'], cream: '#fff', top: '#ff6b6b' },
 ] as { id: string; need: number; special?: string; cake: string[]; cream: string; top: string }[];
 
+/** strawberry sponge is golden, but strawberry jelly, mochi, macarons… are pink */
+export const layerColor = (d: { id: string; cake: string[] }, kind: string, k: number) => {
+  const c = d.id === 'strawberry' && !['cake', 'pancake', 'cookie'].includes(kind) ? ['#ffb0c6', '#ffcfdc'] : d.cake;
+  return c[k % c.length];
+};
+
 export function CakePreview({ design, size = 70 }: { design: string; size?: number }) {
   const d = DESIGNS.find((x) => x.id === design) ?? DESIGNS[0];
   return (

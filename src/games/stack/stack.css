@@ -123,3 +123,9 @@
 .so-cake { position: absolute; inset: 0; } .so-hearts { letter-spacing: 1px; color: #ff6f9b; } .so-hearts i { font-style: normal; color: #e3d6df; }
 @media (prefers-reduced-motion: reduce) { .stk-spark { display: none; } .stk-world.far, .stk-world.far .stk-tower { transition: none; } }
 .so-hint { left: 24px; right: 24px; top: 30%; font-size: 1.05rem; line-height: 1.25; }
+
+/* ---- kinds and shapes: the drawing itself is the layer ---- */
+.stk-layer, .stk-layer.base { border: 0; border-radius: 0; background: none; box-shadow: none; } .stk-skin { left: 0; top: 0; overflow: visible; }
+.ta-layer { transform-box: fill-box; transform-origin: 50% 100%; }
+.stk-live { display: block; width: 100%; padding: 0; border-radius: 20px; cursor: pointer; }
+.stk-feel { font: 800 0.68rem/1.1 Nunito, sans-serif; color: #a274d8; }

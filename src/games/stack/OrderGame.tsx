@@ -8,7 +8,7 @@ import Celebration from '../../components/Celebration';
 import { ArtIcon } from '../../assets/art/art';
 import { todayKey } from '../../services/progress';
 import { buzz } from '../../services/buzz';
-import { DESIGNS } from './designs';
+import { DESIGNS, layerColor } from './designs';
 import { LH, LayerSkin, PlateArt, SceneArt, TopperArt, fullLook } from './deco';
 import { Jelly } from './jelly';
 
@@ -20,6 +20,7 @@ const FLAVOURS = [
 const GUESTS = ['bunny', 'bear', 'kitty', 'fox', 'frog', 'duck', 'hedgehog', 'owl'];
 const BASE_Y = 70;
 const HEARTS = 3;
+const paint = (f: number, kind = 'cake') => (f < 0 ? '#ffe7c4' : layerColor(FLAVOURS[f].d, kind, 0));
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 /** more flavours and taller cakes as more guests are served */
 export const orderFor = (served: number) => {
@@ -39,7 +40,7 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
   const tower = useRef<HTMLDivElement>(null);
   const mover = useRef<HTMLDivElement>(null);
   const jelly = useRef<Jelly | null>(null);
-  jelly.current ??= new Jelly(calm);
+  jelly.current ??= new Jelly(calm, look.kind);
   const [W, setW] = useState(0);
   const [served, setServed] = useState(0);
   const [guest, setGuest] = useState(() => pick(GUESTS));
@@ -153,7 +154,8 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
     } else setSpark(k);
     j.land(k, perfect ? 0 : side * 0.6);
     buzz(perfect ? 18 : 8);
-    sfx(perfect ? 'perfect' : 'drop', { pitch: 1 + k * 0.05 });
+    sfx(j.feel.sound);
+    if (perfect) sfx('perfect', { pitch: 1 + k * 0.05 });
     s.laid += 1;
     setLayers([...layers, { x, w, f: s.f }]);
     if (k < order.length) { ready(W, w, order[k]); return; }
@@ -188,8 +190,7 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
   }, []);
 
   const face = (f: number) => (f < 0 ? null : <span className="so-badge"><ArtIcon id={FLAVOURS[f].art} size={22} /></span>);
-  const body = (l: { w: number; f: number }, k: number) => <><LayerSkin w={l.w} k={k} cream={look.cream} stripe={l.f < 0 ? '#fff' : FLAVOURS[l.f].d.cream} sprinkles={look.sprinkle} />{face(l.f)}</>;
-  const paint = (f: number) => (f < 0 ? '#ffe7c4' : FLAVOURS[f].d.cake[0]);
+  const body = (l: { w: number; f: number }, k: number) => <><LayerSkin w={l.w} k={k} fill={paint(l.f, look.kind)} kind={look.kind} shape={look.shape} cream={look.cream} stripe={l.f < 0 ? '#fff' : FLAVOURS[l.f].d.cream} sprinkles={look.sprinkle} />{face(l.f)}</>;
   const top = layers[layers.length - 1];
   const happy = phase === 'serve' || phase === 'away';
 
@@ -208,7 +209,7 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
             <div className="stk-tower" ref={tower}>
               {W > 0 && <svg className="stk-plate-art" style={{ left: W * 0.16, bottom: BASE_Y - 18 }} width={W * 0.68} height={24} viewBox={`0 0 ${W * 0.68} 24`} aria-hidden="true"><PlateArt id={look.plate} w={W * 0.68} /></svg>}
               {layers.map((l, i) => (
-                <div key={`${served}-${i}`} data-jl className={`stk-layer ${i ? '' : 'base'}`} style={{ left: l.x, width: l.w, bottom: BASE_Y + i * LH, background: paint(l.f) }}>
+                <div key={`${served}-${i}`} data-jl className={`stk-layer ${i ? '' : 'base'}`} style={{ left: l.x, width: l.w, bottom: BASE_Y + i * LH }}>
                   {body(l, i)}
                   {i === spark && i > 0 && !calm && <span className="stk-spark"><i /><i /><i /><i /><i /><i /></span>}
                 </div>
@@ -221,11 +222,11 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
             </div>
           </motion.div>
           {phase === 'play' && W > 0 && (
-            <div ref={mover} className="stk-layer moving" style={{ left: 0, width: m.current.w, bottom: BASE_Y + layers.length * LH, background: paint(flavour) }}>{body({ w: m.current.w, f: flavour }, layers.length)}</div>
+            <div ref={mover} className="stk-layer moving" style={{ left: 0, width: m.current.w, bottom: BASE_Y + layers.length * LH }} data-f={flavour}>{body({ w: m.current.w, f: flavour }, layers.length)}</div>
           )}
           <AnimatePresence>
             {chunks.map((c) => (
-              <motion.div key={c.id} className="stk-layer chunk" style={{ left: c.x, width: c.w, bottom: BASE_Y + c.y, background: paint(c.f) }} initial={{ y: 0, rotate: 0, opacity: 1 }} animate={{ y: [0, -26, 420], rotate: c.dir * 70, x: c.dir * 60, opacity: [1, 1, 0] }} transition={{ duration: 1.1, times: [0, 0.2, 1] }} />
+              <motion.div key={c.id} className="stk-layer chunk" style={{ left: c.x, width: c.w, bottom: BASE_Y + c.y }} initial={{ y: 0, rotate: 0, opacity: 1 }} animate={{ y: [0, -26, 420], rotate: c.dir * 70, x: c.dir * 60, opacity: [1, 1, 0] }} transition={{ duration: 1.1, times: [0, 0.2, 1] }}>{body(c, 1)}</motion.div>
             ))}
           </AnimatePresence>
           <div className="so-card" aria-live="polite">
@@ -234,7 +235,7 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
             </AnimatePresence>
             <div>
               <p>{say}</p>
-              <div className="so-list">{order.map((f, i) => <span key={i} className={i < layers.length - 1 ? 'ok' : i === layers.length - 1 && phase === 'play' ? 'now' : ''} style={{ background: paint(f) }}><ArtIcon id={FLAVOURS[f].art} size={24} /></span>)}</div>
+              <div className="so-list">{order.map((f, i) => <span key={i} data-f={f} className={i < layers.length - 1 ? 'ok' : i === layers.length - 1 && phase === 'play' ? 'now' : ''} style={{ background: paint(f, look.kind) }}><ArtIcon id={FLAVOURS[f].art} size={24} /></span>)}</div>
             </div>
           </div>
           {served === 0 && layers.length < 3 && phase === 'play' && <div className="stk-tap so-hint">{O.hint}</div>}

@@ -8,14 +8,15 @@ import { memo, type ReactElement } from 'react';
 import type { Progress } from '../../services/progress';
 import { hasExtra } from '../../data/specials';
 import { Art } from '../../assets/art/art';
-import { DESIGNS } from './designs';
+import { DESIGNS, layerColor } from './designs';
+import { LayerBody } from './layerBody';
 
 const O = '#6b4a5a';
 const S = { stroke: O, strokeWidth: 2.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 export const LH = 26; // layer height
 
-export type DecoSlot = 'cream' | 'sprinkle' | 'topper' | 'plate' | 'scene';
-export const DECO_SLOTS: DecoSlot[] = ['cream', 'sprinkle', 'topper', 'plate', 'scene'];
+export type DecoSlot = 'kind' | 'shape' | 'cream' | 'sprinkle' | 'topper' | 'plate' | 'scene';
+export const DECO_SLOTS: DecoSlot[] = ['kind', 'shape', 'cream', 'sprinkle', 'topper', 'plate', 'scene'];
 export type CakeLook = Partial<Record<DecoSlot, string>>;
 
 export interface DecoItem {
@@ -36,6 +37,22 @@ const item = (slot: DecoSlot, id: string, cost = 0, more: Partial<DecoItem> = {}
 
 /** the first item of each slot is the free default */
 export const DECO: DecoItem[] = [
+  item('kind', 'cake'),
+  item('kind', 'jelly'),
+  item('kind', 'pudding', 2),
+  item('kind', 'pancake', 3),
+  item('kind', 'macaron', 4),
+  item('kind', 'mochi', 5),
+  item('kind', 'cookie', 0, { best: 10 }),
+  item('kind', 'icecream', 0, { best: 18 }),
+
+  item('shape', 'soft'),
+  item('shape', 'block'),
+  item('shape', 'round', 2),
+  item('shape', 'wavy', 3),
+  item('shape', 'cloud', 3),
+  item('shape', 'gem', 0, { streak: 4 }),
+
   item('cream', 'classic'),
   item('cream', 'milk', 0, { color: '#fffaf0' }),
   item('cream', 'berry', 2, { color: '#ff9fbd' }),
@@ -135,14 +152,14 @@ function sprinkle(id: string, x: number, y: number, r: number, i: number): React
   }
 }
 
-export function LayerDeco({ w, k, cream, stripe, sprinkles }: { w: number; k: number; cream: string; stripe: string; sprinkles: string }) {
+export function LayerDeco({ w, k, cream, stripe, sprinkles, kind = 'cake' }: { w: number; k: number; cream: string; stripe: string; sprinkles: string; kind?: string }) {
   const color = DECO.find((d) => d.slot === 'cream' && d.id === cream)?.color;
   const count = sprinkles === 'none' || w < 14 ? 0 : Math.max(1, Math.floor(w / 13));
   return (
     <g>
       {color
-        ? w > 8 && <path d={dripPath(w, k)} fill={color} />
-        : w > 10 && <rect x={5} y={5} width={w - 10} height={6} rx={3} fill={stripe} />}
+        ? w > 8 && <path d={dripPath(w, k)} fill={color} transform={kind === 'cake' ? undefined : 'translate(0 1.2) scale(1 0.55)'} />
+        : kind === 'cake' && w > 10 && <rect x={5} y={5} width={w - 10} height={6} rx={3} fill={stripe} />}
       {Array.from({ length: count }, (_, i) => {
         const x = 7 + ((i + 0.2 + rnd(k, i + 40) * 0.6) / count) * (w - 14);
         return sprinkle(sprinkles, x, 15.5 + rnd(k, i + 80) * 5.5, rnd(k, i + 120), i + k);
@@ -152,9 +169,10 @@ export function LayerDeco({ w, k, cream, stripe, sprinkles }: { w: number; k: nu
 }
 
 /** the decoration of one layer in the running game (drawn once per width) */
-export const LayerSkin = memo(function LayerSkin(p: { w: number; k: number; cream: string; stripe: string; sprinkles: string }) {
+export const LayerSkin = memo(function LayerSkin(p: { w: number; k: number; fill: string; kind: string; shape: string; cream: string; stripe: string; sprinkles: string }) {
   return (
     <svg className="stk-skin" width={p.w} height={LH} viewBox={`0 0 ${p.w} ${LH}`} aria-hidden="true">
+      <LayerBody w={p.w} k={p.k} fill={p.fill} cream={p.stripe} kind={p.kind} shape={p.shape} />
       <LayerDeco {...p} />
     </svg>
   );
@@ -337,8 +355,10 @@ export function TowerArt({ layers, fieldW, design, look, zone, crop = 480, class
       <g transform={`translate(180 ${floor}) scale(${s}) translate(${-cx} 0)`}>
         {layers.map((l, k) => (
           <g key={k} transform={`translate(${l.x} ${-(k + 1) * LH})`}>
-            <rect x={1.2} y={1.2} width={Math.max(1, l.w - 2.4)} height={LH - 2.4} rx={Math.min(7, l.w / 3)} fill={d.cake[k % d.cake.length]} {...S} />
-            <LayerDeco w={l.w} k={k} cream={L.cream} stripe={d.cream} sprinkles={L.sprinkle} />
+            <g data-jl className="ta-layer">
+              <LayerBody w={l.w} k={k} fill={layerColor(d, L.kind, k)} cream={d.cream} kind={L.kind} shape={L.shape} />
+              <LayerDeco w={l.w} k={k} cream={L.cream} stripe={d.cream} sprinkles={L.sprinkle} kind={L.kind} />
+            </g>
           </g>
         ))}
       </g>
@@ -367,8 +387,8 @@ export function DecoThumb({ item: it, design, size = 58 }: { item: DecoItem; des
     <svg viewBox="0 -2 84 58" width={size * 1.2} height={size * 0.83} aria-hidden="true">
       {[1, 0].map((k) => (
         <g key={k} transform={`translate(${k ? 8 : 2} ${k ? 1 : 27})`}>
-          <rect x={1.2} y={1.2} width={(k ? 68 : 80) - 2.4} height={LH - 2.4} rx={7} fill={d.cake[k % d.cake.length]} {...S} />
-          <LayerDeco w={k ? 68 : 80} k={k + 2} cream={it.slot === 'cream' ? it.id : 'classic'} stripe={d.cream} sprinkles={it.slot === 'sprinkle' ? it.id : 'none'} />
+          <LayerBody w={k ? 68 : 80} k={k + 2} fill={layerColor(d, it.slot === 'kind' ? it.id : 'cake', k)} cream={d.cream} kind={it.slot === 'kind' ? it.id : 'cake'} shape={it.slot === 'shape' ? it.id : 'soft'} />
+          <LayerDeco kind={it.slot === 'kind' ? it.id : 'cake'} w={k ? 68 : 80} k={k + 2} cream={it.slot === 'cream' ? it.id : 'classic'} stripe={d.cream} sprinkles={it.slot === 'sprinkle' ? it.id : 'none'} />
         </g>
       ))}
     </svg>

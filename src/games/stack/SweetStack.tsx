@@ -11,7 +11,7 @@ import './stack.css';
 import CakeStudio from './CakeStudio';
 import { LH, LayerSkin, MittIcon, PlateArt, SceneArt, SHOW_LAYERS, TopperArt, TowerArt, fullLook } from './deco';
 import { saveSvgPhoto } from '../../services/photo';
-import { DESIGNS } from './designs';
+import { DESIGNS, layerColor } from './designs';
 import { Jelly } from './jelly';
 import OrderGame from './OrderGame';
 import { buzz } from '../../services/buzz';
@@ -68,7 +68,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const look = fullLook(progress.stack.look);
   const calm = !!useReducedMotion();
   const jelly = useRef<Jelly | null>(null);
-  jelly.current ??= new Jelly(calm);
+  jelly.current ??= new Jelly(calm, look.kind);
   const towerRef = useRef<HTMLDivElement>(null);
   const bestBefore = useRef(progress.stack.best);
   const showResult = useRef<(() => void) | null>(null);
@@ -257,12 +257,13 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
         nx -= grow / 2;
         nw += grow;
       }
+      if (look.kind !== 'cake') sfx(j.feel.sound);
       sfx('perfect', { pitch: 1 + Math.min(0.6, m.streak * 0.06) });
       if (m.streak >= 3) sfx('combo');
       setFlash({ k, text: m.streak >= 2 ? `${t.stack.perfect} ×${m.streak}` : t.stack.perfect });
     } else {
       m.streak = 0;
-      sfx('drop');
+      sfx(j.feel.sound);
       const cutX = x < top.x ? x : right;
       const cutW = w - overlap;
       setChunks((c) => [...c.slice(-6), { id: ++chunkId.current, x: cutX, y: yFromBottom, w: cutW, k, dir: x < top.x ? -1 : 1 }]);
@@ -326,7 +327,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       sfx('collapse');
       end(height, false);
     }
-  }, [W, ch, end, layers, sfx, t, voice, berryOn, rider, held, mode]);
+  }, [W, ch, end, layers, sfx, t, voice, berryOn, rider, held, mode, look.kind]);
 
   const applyHelper = (id: Helper) => {
     const m = mv.current;
@@ -387,7 +388,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
   const height = Math.max(0, layers.length - 1);
   const baseY = 70; // plate position from the bottom
   const camera = Math.max(0, (layers.length + 2) * LH + baseY - H * 0.62);
-  const color = (k: number) => d.cake[k % d.cake.length];
+  const color = (k: number) => layerColor(d, look.kind, k);
   const topW = layers.length ? layers[layers.length - 1].w : 0;
   const wobbly = topW > 0 && topW < W * 0.12;
   jelly.current.nerves = finale ? 0.2 : W ? Math.min(1, Math.max(0, 1 - topW / (W * 0.3)) + height / 90) : 0;
@@ -406,7 +407,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
       pushToast({ kind: 'info', text: t.stack.photoFail, art: 'cake' });
     }
   };
-  const skin = (l: { w: number; k: number }) => <LayerSkin w={l.w} k={l.k} cream={look.cream} stripe={d.cream} sprinkles={look.sprinkle} />;
+  const skin = (l: { w: number; k: number }) => <LayerSkin w={l.w} k={l.k} fill={color(l.k)} kind={look.kind} shape={look.shape} cream={look.cream} stripe={d.cream} sprinkles={look.sprinkle} />;
   const topLayer = layers[layers.length - 1];
   const dailyDone = !!progress.claimed?.[`stackDaily:${todayKey()}`];
 
@@ -447,14 +448,14 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           <div className="stk-tower" ref={towerRef} style={{ transformOrigin: `50% calc(100% - ${baseY}px)`, transform: finale ? `scale(${zoom})` : undefined }}>
             {W > 0 && <svg className="stk-plate-art" style={{ left: W * 0.12, bottom: baseY - 18 }} width={W * 0.76} height={24} viewBox={`0 0 ${W * 0.76} 24`} aria-hidden="true"><PlateArt id={look.plate} w={W * 0.76} /></svg>}
             {layers.map((l, i) => (
-              <div key={i} data-jl className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH, background: color(i) }}>
+              <div key={i} data-jl className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH }}>
                 {skin(l)}
                 {i === spark && i > 0 && !calm && <span key={`s${spark}`} className="stk-spark"><i /><i /><i /><i /><i /><i /></span>}
                 {i === layers.length - 1 && i > 0 && !finale && <span className="stk-cherry" style={{ background: d.top }} />}
               </div>
             ))}
             {mv.current.running && !over && W > 0 && (
-              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH, background: color(layers.length) }}>
+              <div ref={moverRef} className="stk-layer moving" style={{ left: 0, width: mv.current.w, bottom: baseY + layers.length * LH }}>
                 {skin({ w: mv.current.w, k: layers.length })}
                 {rider && <span className="stk-berry stk-rider"><HelperIcon id={rider} size={30} /></span>}
                 {berryOn && <span className="stk-berry"><ArtIcon id="strawberry" size={26} /></span>}
@@ -476,7 +477,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
               <motion.div
                 key={c.id}
                 className="stk-layer chunk"
-                style={{ left: c.x, width: c.w, bottom: baseY + c.y, background: color(c.k) }}
+                style={{ left: c.x, width: c.w, bottom: baseY + c.y }}
                 initial={{ y: 0, rotate: 0, opacity: 1 }}
                 animate={{ y: 420, rotate: c.dir * 50, x: c.dir * 40, opacity: 0 }}
                 transition={{ duration: 1.1, ease: 'easeIn' }}
