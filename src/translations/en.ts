@@ -282,6 +282,17 @@ const base = {
   },
 
   garden: {
+    life: {
+      skies: { day: 'Day', sunset: 'Dusk', night: 'Night' }, skyLabel: 'Time of day', rain: 'Rain', raining: 'Raining', book: 'Guest book', met: (n: number, t: number) => `${n} of ${t} guests met`,
+      tip: 'Stroke the grass, shake a tree, or say hello to a guest!', next: (s: string) => `Someone might like: ${s}`,
+      newGuest: (s: string) => `New guest: ${s}!`, friend: (s: string) => `${s} is your friend now!`, gift: 'A gift for your garden is in the tray.', surprise: 'A star was hiding in the tree!',
+      visits: (n: number) => `${n} of 3 visiting days`, isFriend: 'Good friend', how: 'Each guest counts one visit a day. After 3 visiting days they bring a decoration.', giftFrom: (s: string) => `${s} brings this after 3 visiting days.`, giftUnknown: 'A guest brings this. Look in the guest book!', rare: 'Rare',
+      guests: {
+        butterfly: { name: 'Butterfly', clue: '3 flowers, before night' }, bee: { name: 'Bee', clue: '5 flowers on a dry day' }, bunny: { name: 'Bunny', clue: 'a bush and a clover, before night' }, hedgehog: { name: 'Hedgehog', clue: '2 mushrooms at dusk or night' },
+        snail: { name: 'Snail', clue: 'a tree or bush in the rain' }, frog: { name: 'Frog', clue: 'a pond in the rain' }, duck: { name: 'Duck', clue: 'a pond, before night' }, bird: { name: 'Little bird', clue: '2 leafy trees on a dry day' },
+        owl: { name: 'Owl', clue: 'a pine tree at night' }, fox: { name: 'Fox', clue: '3 trees at dusk' }, kitty: { name: 'Kitty', clue: 'a bench at dusk or night' }, starDeer: { name: 'Star Deer', clue: '2 stars, a moon and 5 flowers at night' },
+      } as Record<string, { name: string; clue: string }>,
+    },
     myGardens: 'My gardens',
     newGarden: 'New garden',
     empty: 'No gardens yet. Plant your first one!',
@@ -331,6 +342,7 @@ const base = {
       friends: 'Friends',
       sky: 'Sky',
       decor: 'Decor',
+      gifts: 'Gifts',
     } as Record<string, string>,
   },
 

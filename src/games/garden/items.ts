@@ -11,6 +11,7 @@ export const CATEGORIES: { id: string; items: string[] }[] = [
   { id: 'friends', items: ['butterfly', 'bee', 'bunny', 'snail', 'frog', 'yumoriMini'] },
   { id: 'sky', items: ['cloud', 'star', 'moon', 'rainbow', 'sparkle'] },
   { id: 'decor', items: ['fence', 'bench', 'pond', 'stoneLantern', 'paperLantern', 'torii', 'stones', 'signpost', 'windChime', 'swing'] },
+  { id: 'gifts', items: ['ribbon', 'honey', 'carrot', 'basket', 'seashell', 'handbell', 'ball', 'letter', 'lamp', 'apple', 'cushion', 'starMoon'] },
 ];
 
 /** natural starting size for each item inside the 360×480 garden */
@@ -21,6 +22,7 @@ const BASE: Record<string, number> = {
   butterfly: 0.5, bee: 0.45, bunny: 0.65, snail: 0.55, frog: 0.55, yumoriMini: 0.8,
   cloud: 0.9, star: 0.5, moon: 0.8, rainbow: 1.4, sparkle: 0.4,
   fence: 0.9, bench: 0.8, pond: 1.2, stoneLantern: 0.8, paperLantern: 0.6, torii: 1.2, stones: 0.8, signpost: 0.8, windChime: 0.6, swing: 1,
+  ribbon: 0.5, honey: 0.55, carrot: 0.5, basket: 0.65, seashell: 0.5, handbell: 0.55, ball: 0.5, letter: 0.5, lamp: 0.8, apple: 0.45, cushion: 0.6, starMoon: 0.6,
 };
 
 export const baseScale = (type: string) => BASE[type] ?? 0.7;

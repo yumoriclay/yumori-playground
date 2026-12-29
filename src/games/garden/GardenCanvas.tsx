@@ -1,4 +1,4 @@
-import { forwardRef, memo, type PointerEvent as RPE } from 'react';
+import { forwardRef, memo, type PointerEvent as RPE, type ReactNode } from 'react';
 import { Art } from '../../assets/art/art';
 import type { GardenItem, SkyId, WeatherId } from '../../services/progress';
 import { FLOATS, GH, GW, SWAYS } from './items';
@@ -54,10 +54,14 @@ interface Props {
   onBgDown?: (e: RPE<SVGSVGElement>) => void;
   onMove?: (e: RPE<SVGSVGElement>) => void;
   onUp?: (e: RPE<SVGSVGElement>) => void;
+  /** living layers: in the sky behind the hills, on the grass behind the items, and in front */
+  skyLayer?: ReactNode;
+  ground?: ReactNode;
+  front?: ReactNode;
 }
 
 const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
-  { items, sky, weather = 'clear', poked, onItemTap, selected, animated, className = '', idPrefix = 'g', onItemDown, onBgDown, onMove, onUp },
+  { items, sky, weather = 'clear', poked, onItemTap, selected, animated, className = '', idPrefix = 'g', onItemDown, onBgDown, onMove, onUp, skyLayer, ground, front },
   ref,
 ) {
   const c = SKY[sky];
@@ -85,19 +89,22 @@ const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
       ) : (
         <circle cx={sky === 'day' ? 300 : 80} cy={sky === 'day' ? 64 : 200} r={sky === 'day' ? 30 : 40} fill={sky === 'day' ? '#fff0a8' : '#ffb98a'} opacity={0.75} />
       )}
+      {skyLayer}
       <path d="M0 250 C 80 205 160 225 220 240 C 280 255 320 215 360 225 L360 480 L0 480Z" fill={c.hill1} />
       <path d="M0 300 C 90 272 170 310 250 292 C 300 282 330 292 360 284 L360 480 L0 480Z" fill={c.hill2} />
       <path d="M0 380 C 100 360 200 392 360 370 L360 480 L0 480Z" fill={c.hill3} />
-      {items.map((it) => {
+      {ground}
+      {items.map((it, i) => {
         const sel = selected === it.uid;
         const anim = animated ? (SWAYS.has(it.type) ? 'sway' : FLOATS.has(it.type) ? 'float' : '') : '';
         return (
           <g
             key={it.uid}
+            data-uid={it.uid}
             transform={`translate(${it.x} ${it.y})`}
             onPointerDown={onItemDown ? (e) => onItemDown(e, it) : onItemTap ? () => onItemTap(it) : undefined}
             className={`g-item ${sel ? 'selected' : ''} ${poked?.has(it.uid) ? 'poked' : ''}`}
-            style={{ cursor: onItemDown ? 'grab' : onItemTap ? 'pointer' : undefined }}
+            style={{ cursor: onItemDown ? 'grab' : onItemTap ? 'pointer' : undefined, ['--i' as string]: Math.min(i, 30) }}
           >
             {sel && <circle r={54 * it.s} className="sel-ring" />}
             <g transform={`scale(${it.flip ? -it.s : it.s} ${it.s})`}>
@@ -112,6 +119,7 @@ const GardenCanvas = forwardRef<SVGSVGElement, Props>(function GardenCanvas(
         );
       })}
       <Weather kind={weather} moving={!!animated || !!onItemDown} />
+      {front}
     </svg>
   );
 });

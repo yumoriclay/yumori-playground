@@ -283,6 +283,17 @@ const base: BaseTranslation = {
   },
 
   garden: {
+    life: {
+      skies: { day: 'Siang', sunset: 'Senja', night: 'Malam' }, skyLabel: 'Waktu', rain: 'Hujan', raining: 'Hujan turun', book: 'Buku tamu', met: (n: number, t: number) => `${n} dari ${t} tamu sudah bertemu`,
+      tip: 'Usap rumputnya, goyang pohonnya, atau sapa tamu yang datang!', next: (s: string) => `Ada yang suka: ${s}`,
+      newGuest: (s: string) => `Tamu baru: ${s}!`, friend: (s: string) => `${s} sekarang sahabatmu!`, gift: 'Hadiah untuk tamanmu ada di tab Hadiah.', surprise: 'Ada bintang bersembunyi di pohon!',
+      visits: (n: number) => `${n} dari 3 hari berkunjung`, isFriend: 'Sahabat', how: 'Setiap tamu dihitung satu kali sehari. Setelah 3 hari berkunjung, mereka membawa hiasan.', giftFrom: (s: string) => `${s} membawa ini setelah 3 hari berkunjung.`, giftUnknown: 'Dibawa oleh seorang tamu. Lihat buku tamu!', rare: 'Langka',
+      guests: {
+        butterfly: { name: 'Kupu-kupu', clue: '3 bunga, sebelum malam' }, bee: { name: 'Lebah', clue: '5 bunga di siang yang cerah' }, bunny: { name: 'Kelinci', clue: 'semak dan semanggi, sebelum malam' }, hedgehog: { name: 'Landak', clue: '2 jamur saat senja atau malam' },
+        snail: { name: 'Siput', clue: 'pohon atau semak saat hujan' }, frog: { name: 'Katak', clue: 'kolam saat hujan' }, duck: { name: 'Bebek', clue: 'kolam, sebelum malam' }, bird: { name: 'Burung kecil', clue: '2 pohon rindang di siang yang cerah' },
+        owl: { name: 'Burung hantu', clue: 'pohon pinus saat malam' }, fox: { name: 'Rubah', clue: '3 pohon saat senja' }, kitty: { name: 'Kucing', clue: 'bangku saat senja atau malam' }, starDeer: { name: 'Rusa Bintang', clue: '2 bintang, bulan, dan 5 bunga saat malam' },
+      } as Record<string, { name: string; clue: string }>,
+    },
     myGardens: 'Tamanku',
     newGarden: 'Taman baru',
     empty: 'Belum ada taman. Ayo tanam yang pertama!',
@@ -332,6 +343,7 @@ const base: BaseTranslation = {
       friends: 'Teman',
       sky: 'Langit',
       decor: 'Hiasan',
+      gifts: 'Hadiah',
     },
   },
 

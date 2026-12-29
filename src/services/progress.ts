@@ -105,7 +105,7 @@ export interface Progress {
     wishDay: string;
     wishToday: number;
   };
-  garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null; wishes?: number; watered?: number };
+  garden: { saves: number; maxItems: number; gardens: SavedGarden[]; draft: GardenDraft | null; wishes?: number; watered?: number; /** animals who visited: on how many days, and the last one */ guests?: Record<string, { n: number; day: string }> };
   messages: { seen: number[]; favorites: number[]; /** greeting cards sent */ cards?: number; /** letters from friends */ mail?: MailSave; /** finished breathing minutes */ breaths?: number; /** stamps in the album */ stamps?: string[]; /** stars folded, jars filled, own letters opened */ notes?: number; jars?: number; opened?: number };
   daily: {
     lastGift: string | null;

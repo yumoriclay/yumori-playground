@@ -12,8 +12,10 @@ import {
   IconCheck, IconDownload, IconEdit, IconFlip, IconLayers, IconMinus, IconPlus, IconTrash,
 } from '../../components/Icons';
 import { todayKey, uid, type GardenDraft, type GardenItem, type SavedGarden, type SkyId } from '../../services/progress';
-import { FLOWER_TYPES, WEATHERS, WEATHER_ICON, countFor, needIcon, wishForDay, wishMet } from './wishes';
+import { WEATHERS, WEATHER_ICON, countFor, needIcon, wishForDay, wishMet } from './wishes';
 import GardenCanvas from './GardenCanvas';
+import LivingGarden, { GuestBook } from './LivingGarden';
+import { FRIEND_AT, GIFTS, GUESTS } from './guests';
 import { CATEGORIES, GH, GW, MAX_ITEMS, SKIES, baseScale, clampPos, spawnPoint } from './items';
 import './garden.css';
 
@@ -27,6 +29,7 @@ const emptyDraft = (name: string): GardenDraft => ({ editingId: null, name, sky:
 function GardenList({ onNew, onEdit, onView }: { onNew: () => void; onEdit: (g: SavedGarden) => void; onView: (g: SavedGarden) => void }) {
   const { t, lang, progress, update, sfx } = useApp();
   const [del, setDel] = useState<SavedGarden | null>(null);
+  const [book, setBook] = useState(false);
   const gardens = progress.garden.gardens.slice().sort((a, b) => b.updatedAt - a.updatedAt);
   const fmt = (ts: number) => new Date(ts).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short' });
   return (
@@ -39,6 +42,12 @@ function GardenList({ onNew, onEdit, onView }: { onNew: () => void; onEdit: (g: 
         <strong>{t.garden.newGarden}</strong>
         <IconPlus size={26} />
       </motion.button>
+      <button className="card guest-entry" onClick={() => { sfx('open'); setBook(true); }}>
+        <ArtIcon id="hedgehog" size={42} />
+        <span><b>{t.garden.life.book}</b><small>{t.garden.life.met(Object.keys(progress.garden.guests ?? {}).length, GUESTS.length)}</small></span>
+        <ArtIcon id="memoryBook" size={34} />
+      </button>
+      <GuestBook open={book} onClose={() => setBook(false)} />
 
       <h2 className="section-title">{t.garden.myGardens}</h2>
       {gardens.length === 0 ? (
@@ -107,85 +116,23 @@ function GardenList({ onNew, onEdit, onView }: { onNew: () => void; onEdit: (g: 
 async function exportPng(svg: SVGSVGElement, name: string) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelectorAll('.sel-ring').forEach((n) => n.remove());
+  // bends rely on the page's styles, so the picture shows everything standing straight
+  clone.querySelectorAll<SVGElement>('.g-poke').forEach((n) => n.removeAttribute('style'));
+  clone.querySelectorAll('.lv-drop').forEach((n, i) => n.setAttribute('transform', `translate(0 ${(i * 67) % GH})`));
   await saveSvgPhoto(clone, { w: GW, h: GH, name, fallback: 'yumori-garden' });
 }
 
-const FRIEND_TYPES = new Set(CATEGORIES.find((c) => c.id === 'friends')!.items);
 
 function GardenView({ garden, celebrate, onEdit, onDone }: { garden: SavedGarden; celebrate: boolean; onEdit: () => void; onDone: () => void }) {
-  const { t, sfx, claimReward, update, pushToast } = useApp();
+  const { t, sfx } = useApp();
   const ref = useRef<SVGSVGElement>(null);
-  const [poked, setPoked] = useState<Set<string>>(() => new Set());
-  const [watering, setWatering] = useState(false);
-  const [visitors, setVisitors] = useState<{ k: number; art: string; y: number; dir: 1 | -1 }[]>([]);
-  const timers = useRef<number[]>([]);
-  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach((x) => window.clearTimeout(x)), []);
   useEffect(() => {
     if (celebrate) sfx('win');
   }, [celebrate, sfx]);
-
-  const poke = (ids: string[]) => {
-    setPoked((p) => new Set([...p, ...ids]));
-    later(() => setPoked((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n; }), 720);
-  };
-  const onItemTap = (it: GardenItem) => {
-    if (poked.has(it.uid)) return;
-    poke([it.uid]);
-    if (FLOWER_TYPES.has(it.type)) sfx('grow');
-    else if (FRIEND_TYPES.has(it.type)) sfx('bubble');
-    else if (it.type === 'pond') sfx('water');
-    else if (it.type === 'windChime' || it.type === 'star' || it.type === 'sparkle') sfx('twinkle');
-    else sfx('pop');
-  };
-
-  const water = () => {
-    if (watering) return;
-    setWatering(true);
-    sfx('water');
-    const flowers = garden.items.filter((i) => FLOWER_TYPES.has(i.type));
-    // flowers perk up one after another
-    flowers.forEach((f, idx) => later(() => poke([f.uid]), 700 + idx * 90));
-    later(() => sfx('grow'), 800);
-    // a few little friends come to visit a watered garden
-    const guests = Math.min(3, 1 + Math.floor(flowers.length / 3));
-    later(() => {
-      setVisitors(Array.from({ length: guests }, (_, i) => ({ k: Date.now() + i, art: i % 2 ? 'bee' : 'butterfly', y: 18 + i * 17 + Math.random() * 8, dir: i % 2 ? -1 : 1 })));
-      sfx('sparkle');
-    }, 1000);
-    later(() => {
-      setWatering(false);
-      if (claimReward(`gardenWater:${todayKey()}`, 1)) {
-        update((p) => ({ ...p, garden: { ...p.garden, watered: (p.garden.watered ?? 0) + 1 } }));
-        pushToast({ kind: 'stars', text: t.garden.wateredToast, sub: t.common.starsEarned(1), art: 'tulip' });
-      }
-    }, 1600);
-    later(() => setVisitors([]), 6200);
-  };
   return (
     <div className="garden-view">
       {celebrate && <Celebration count={34} />}
-      <motion.div className="garden-frame big" initial={{ scale: 0.85, opacity: 0, rotate: -2 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 16 }}>
-        <GardenCanvas ref={ref} items={garden.items} sky={garden.sky} weather={garden.weather} poked={poked} onItemTap={onItemTap} animated idPrefix="view" />
-        {watering && (
-          <div className="water-rain" aria-hidden="true">
-            {Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.12}s` }} />)}
-          </div>
-        )}
-        {visitors.map((v) => (
-          <motion.div
-            key={v.k}
-            className="visitor"
-            style={{ top: `${v.y}%` }}
-            initial={{ left: v.dir === 1 ? '-15%' : '105%', y: 0 }}
-            animate={{ left: v.dir === 1 ? '105%' : '-15%', y: [0, -18, 8, -12, 0] }}
-            transition={{ duration: 5, ease: 'easeInOut' }}
-          >
-            <div style={{ transform: v.dir === -1 ? 'scaleX(-1)' : undefined }}><ArtIcon id={v.art} size={40} /></div>
-          </motion.div>
-        ))}
-      </motion.div>
-      <p className="garden-tip">{t.garden.tapTip}</p>
+      <LivingGarden garden={garden} svgRef={ref} />
       <motion.div className="garden-view-text" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }}>
         <Yumori expression="sparkle" size={74} wave />
         <div>
@@ -197,7 +144,6 @@ function GardenView({ garden, celebrate, onEdit, onDone }: { garden: SavedGarden
         <button className="btn btn-soft" onClick={() => { sfx('tap'); if (ref.current) void exportPng(ref.current, garden.name); }}>
           <IconDownload size={18} /> {t.garden.downloadImage}
         </button>
-        <button className="btn btn-soft" disabled={watering} onClick={water}>💧 {t.garden.water}</button>
         <button className="btn btn-soft" onClick={onEdit}><IconEdit size={18} /> {t.garden.keepEditing}</button>
         <button className="btn btn-primary" onClick={onDone}>{t.common.done}</button>
       </div>
@@ -260,6 +206,13 @@ function Editor({
     if (!m) return { x: 0, y: 0 };
     const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
+  };
+
+  const guests = progress.garden.guests ?? {};
+  const owns = (type: string) => !GIFTS[type] || (guests[GIFTS[type]]?.n ?? 0) >= FRIEND_AT;
+  const askGift = (type: string) => {
+    sfx('wrong');
+    pushToast({ kind: 'info', text: guests[GIFTS[type]] ? t.garden.life.giftFrom(t.garden.life.guests[GIFTS[type]].name) : t.garden.life.giftUnknown, art: 'memoryBook' });
   };
 
   const add = (type: string) => {
@@ -450,7 +403,7 @@ function Editor({
         </div>
         <motion.div key={cat} className="tray-items" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
           {CATEGORIES.find((c) => c.id === cat)!.items.map((it) => (
-            <motion.button key={it} className="tray-item" onClick={() => add(it)} whileTap={{ scale: 0.85 }} aria-label={it}>
+            <motion.button key={it} className={`tray-item ${owns(it) ? '' : 'locked'}`} onClick={() => (owns(it) ? add(it) : askGift(it))} whileTap={{ scale: 0.85 }} aria-label={it} aria-disabled={!owns(it)}>
               <ArtIcon id={it} size={46} />
             </motion.button>
           ))}
