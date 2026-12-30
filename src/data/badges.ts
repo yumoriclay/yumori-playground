@@ -106,6 +106,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'berryPicker', art: 'strawberry', color: '#ffe0ec', check: (p) => (p.stack.berries ?? 0) >= 10, progress: (p) => pr(p.stack.berries ?? 0, 10) },
   { id: 'runwayStar', art: 'ribbon', color: '#ffe0ec', check: (p) => (p.dress.showWins ?? 0) >= 3, progress: (p) => pr(p.dress.showWins ?? 0, 3) },
   { id: 'homebody', art: 'bed', color: '#e7dcff', check: (p) => (p.room.acts ?? []).length >= 10, progress: (p) => pr((p.room.acts ?? []).length, 10) },
+  { id: 'roomMoments', art: 'frame', color: '#ffe0ec', check: (p) => (p.room.moments ?? []).length >= 4, progress: (p) => pr((p.room.moments ?? []).length, 4) },
+  { id: 'homeMovie', art: 'fireplace', color: '#fff0c8', check: (p) => (p.room.moments ?? []).length >= 8, progress: (p) => pr((p.room.moments ?? []).length, 8) },
   { id: 'roomWisher', art: 'sofa', color: '#ffe8dc', check: (p) => (p.room.wishes ?? 0) >= 3, progress: (p) => pr(p.room.wishes ?? 0, 3) },
   { id: 'wishGranter', art: 'starHeart', color: '#fff0a8', check: (p) => (p.feed.wishes ?? 0) >= 10, progress: (p) => pr(p.feed.wishes ?? 0, 10) },
   { id: 'wishMaker', art: 'starRainbow', color: '#ffe0ec', check: (p) => (p.stars.shooting ?? 0) >= 3, progress: (p) => pr(p.stars.shooting ?? 0, 3) },
