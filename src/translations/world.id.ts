@@ -203,6 +203,20 @@ const worldId: WorldTranslation = {
   },
 
   catcher: {
+    giants: {
+      title: 'Awan Raksasa', desc: 'Empat awan raksasa sedang murung. Setiap awan punya cara sendiri untuk dihibur!',
+      locked: (n: string) => `Buat ${n} tertawa dulu.`, round: 'Babak',
+      tickle: 'Kelitiki awannya! Usap dengan jari.', party: 'Awannya tertawa! Tangkap bintangnya!', watch: 'Perhatikan awannya baik-baik…', pick: 'Di mana ia sembunyi? Ketuk satu awan!',
+      laughs: ['Hihi!', 'Haha!', 'Hehehe!', 'Lagi!', 'Geli!'], again: ['Sekali lagi…', 'Hampir tertawa!'],
+      dodged: 'Aman!', zapped: 'Bzzt!', found: 'Ketemu!', notHere: 'Bukan di sini…', cold: 'Brrr!', notThat: 'Bukan yang itu…', thanks: 'Terima kasih!',
+      won: (n: string) => `${n} tertawa!`, body: (n: number) => `${n} bintang jatuh ke keranjangmu.`, newFriend: 'Teman baru melayang di langitmu!',
+      list: {
+        rintik: { name: 'Rintik', mood: 'Suka menangis', goal: 'Air mata', why: 'Ia tidak bisa berhenti menangis. Tangkap air matanya!', hint: 'Tangkap air matanya, hindari es batu.', bye: 'Sekarang aku ringan sekali!' },
+        gluduk: { name: 'Gluduk', mood: 'Suka mengomel', goal: 'Selamat', why: 'Ia sedang kesal. Jauhi sorot cahaya terangnya!', hint: 'Menjauh dari sorot cahaya terang.', bye: 'Maaf, tadi aku berisik!' },
+        samar: { name: 'Samar', mood: 'Sangat pemalu', goal: 'Ketemu', why: 'Ia malu menyapa. Cari tempat sembunyinya!', hint: 'Perhatikan ia sembunyi di mana.', bye: 'Kamu menemukanku… aku senang.' },
+        lelap: { name: 'Lelap', mood: 'Susah tidur', goal: 'Hadiah', why: 'Ia lelah tapi tidak bisa tidur. Tangkap yang ia impikan!', hint: 'Tangkap hanya yang ada di gelembung.', bye: 'Sekarang aku bisa mimpi indah!' },
+      },
+    },
     sky: {
       isNew: 'Petualangan baru', name: 'Petualangan Langit', desc: 'Empat langit, pola bintang, dan awan cemberut yang perlu dihibur!',
       classic: 'Klasik 60 detik', classicDesc: 'Tangkap bintang sebanyak mungkin.',
@@ -645,6 +659,8 @@ const worldId: WorldTranslation = {
     cloudBaker: { name: 'Pembuat Kue Langit', desc: 'Susun menara kue sampai langit senja (25 lapis).' },
     colorStylist: { name: 'Penata Warna', desc: 'Simpan gaya dengan 3 barang yang diwarnai.' },
     skyFriend: { name: 'Sahabat Awan', desc: 'Hibur awan cemberut di Petualangan Langit.' },
+    laughMaker: { name: 'Pembawa Tawa', desc: 'Buat 2 awan raksasa tertawa di Penangkap Bintang.' },
+    cloudFamily: { name: 'Keluarga Awan', desc: 'Buat keempat awan raksasa tertawa.' },
     wordCatcher: { name: 'Y-U-M-O-R-I', desc: 'Kumpulkan keenam huruf dalam satu Petualangan Langit.' },
     cardExplorer: { name: 'Penjelajah Kartu', desc: 'Selesaikan 5 babak pertama Petualangan Kartu.' },
     cardHero: { name: 'Pahlawan Kartu', desc: 'Selesaikan semua 20 babak Petualangan Kartu.' },

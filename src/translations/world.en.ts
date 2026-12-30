@@ -201,6 +201,20 @@ const worldEn = {
   },
 
   catcher: {
+    giants: {
+      title: 'Giant Clouds', desc: 'Four gloomy giants need a good laugh. Each one is helped in its own way!',
+      locked: (n: string) => `Make ${n} laugh first.`, round: 'Round',
+      tickle: 'Tickle the cloud! Rub it with your finger.', party: 'It’s laughing! Catch the stars!', watch: 'Watch the clouds closely…', pick: 'Where is it hiding? Tap a cloud!',
+      laughs: ['Hihi!', 'Haha!', 'Hehehe!', 'Again!', 'It tickles!'], again: ['One more time…', 'Almost laughing!'],
+      dodged: 'Safe!', zapped: 'Bzzt!', found: 'Found you!', notHere: 'Not here…', cold: 'Brrr!', notThat: 'Not that one…', thanks: 'Thank you!',
+      won: (n: string) => `${n} is laughing!`, body: (n: number) => `${n} stars rained into your basket.`, newFriend: 'A new friend floats in your sky!',
+      list: {
+        rintik: { name: 'Drizzle', mood: 'Always crying', goal: 'Tears', why: 'It can’t stop crying. Catch its tears!', hint: 'Catch the tears, avoid the ice.', bye: 'I feel so light now!' },
+        gluduk: { name: 'Rumble', mood: 'Very grumpy', goal: 'Dodged', why: 'It’s puffing with anger. Stay out of the bright beams!', hint: 'Move away from the bright beams.', bye: 'Sorry I was so loud!' },
+        samar: { name: 'Misty', mood: 'Very shy', goal: 'Found', why: 'It’s too shy to say hello. Find where it hides!', hint: 'Watch where it hides.', bye: 'You found me… I’m glad.' },
+        lelap: { name: 'Dozy', mood: 'Can’t sleep', goal: 'Gifts', why: 'It’s tired but can’t sleep. Catch what it’s dreaming of!', hint: 'Catch only what’s in the bubble.', bye: 'Now I’ll have sweet dreams!' },
+      } as Record<string, { name: string; mood: string; goal: string; why: string; hint: string; bye: string }>,
+    },
     sky: {
       isNew: 'New adventure', name: 'Sky Journey', desc: 'Four skies, star patterns, and a grumpy cloud to cheer up!',
       classic: 'Classic 60 seconds', classicDesc: 'Catch as many stars as you can.',
@@ -645,6 +659,8 @@ const worldEn = {
     cloudBaker: { name: 'Sky Baker', desc: 'Stack a cake tower all the way to the sunset sky (25 layers).' },
     colorStylist: { name: 'Color Stylist', desc: 'Save an outfit with 3 dyed pieces.' },
     skyFriend: { name: 'Cloud Whisperer', desc: 'Cheer up the grumpy cloud in Sky Journey.' },
+    laughMaker: { name: 'Laugh Maker', desc: 'Make 2 giant clouds laugh in Starry Catcher.' },
+    cloudFamily: { name: 'Cloud Family', desc: 'Make all 4 giant clouds laugh.' },
     wordCatcher: { name: 'Y-U-M-O-R-I', desc: 'Collect all six letters in one Sky Journey.' },
     cardExplorer: { name: 'Card Explorer', desc: 'Finish the first 5 stages of Card Adventure.' },
     cardHero: { name: 'Card Hero', desc: 'Finish all 20 stages of Card Adventure.' },

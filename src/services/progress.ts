@@ -125,7 +125,9 @@ export interface Progress {
   catcher: { best: number; plays: number; totalCaught: number; special: Record<string, number>; basket: string;
     /** basket trail, Classic sky, and whether Yumori wears the Dress Up favourite */
     look?: { trail?: string; sky?: string; outfit?: boolean }; owned?: string[];
-    journey?: { best: number; wins: number; words: number; plays: number; friends: number } };
+    journey?: { best: number; wins: number; words: number; plays: number; friends: number };
+    /** giant clouds that were made to laugh, with the best star rating */
+    giants?: Record<string, { wins: number; best: number }> };
   dress: { owned: string[]; /** last dye used on each piece */ tints?: Record<string, string>; current: Record<string, string | null>; saved: Outfit[]; favorite: Outfit | null; tried: string[]; shows?: number; showBest?: number; showWins?: number; /** well-timed poses in the fashion show */ poses?: number };
   cafe: { served: number; perfect: number; cafeStars: number; customers: string[]; recipes: string[]; bestShift: number; shifts: number; happy: number };
   room: { owned: string[]; themes: string[]; rooms: SavedRoom[]; saves: number; maxItems: number; wishes?: number; acts?: string[]; /** little scenes seen while visiting */ moments?: string[]; draft: (Omit<SavedRoom, 'createdAt' | 'updatedAt' | 'id'> & { editingId: string | null; dirty: boolean }) | null };
