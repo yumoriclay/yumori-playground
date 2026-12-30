@@ -15,6 +15,7 @@ import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { uid, type Outfit } from '../../services/progress';
 import FashionShow, { SHOW_GOAL, themeForDay } from './fashionShow';
 import { todayKey } from '../../services/progress';
+import DressStage from './DressStage';
 import './dress.css';
 
 export const BACKDROPS = [
@@ -50,7 +51,6 @@ export default function DressUp() {
   const theme = themeForDay();
   const showDone = !!progress.claimed?.[`dressShow:${todayKey()}`];
   const cur = progress.dress.current;
-  const outfit = cur;
   const worn = SLOTS.filter((s) => cur[s]).length;
 
   useEffect(() => markPlayed('dress'), [markPlayed]);
@@ -187,18 +187,8 @@ export default function DressUp() {
         <span className="ds-deco a"><ArtIcon id={backdrop.art[0]} size={64} /></span>
         <span className="ds-deco b"><ArtIcon id={backdrop.art[1]} size={44} /></span>
         {party > 0 && <Celebration key={party} />}
-        <motion.button
-          className="yumori-btn ds-yumori"
-          onClick={() => { setPose(POSES[Math.floor(Math.random() * POSES.length)]); voice('laugh'); }}
-          whileTap={{ scale: 0.94 }}
-          aria-label={t.dress.tapYumori}
-          key={JSON.stringify(cur)}
-          initial={{ scale: 0.96, rotate: -2 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 12 }}
-        >
-          <Yumori expression={pose} size={190} wave {...OutfitLayers(outfit)} />
-        </motion.button>
+        <DressStage outfit={cur} pose={pose} onTap={() => { setPose(POSES[Math.floor(Math.random() * POSES.length)]); voice('laugh'); }} />
+        <span className="ds-hint">{t.dress.swing}</span>
         <div className="ds-tools">
           <button className="icon-btn" onClick={() => { sfx('remove'); setCur({ bg: cur.bg ?? null }); setPose('surprised'); }} aria-label={t.dress.reset}><IconRefresh size={20} /></button>
           <button
@@ -361,7 +351,7 @@ export default function DressUp() {
       </AnimatePresence>
       <p className="muted-text center dress-foot">{t.dress.favHint}</p>
 
-      {show && <FashionShow outfit={cur} bg={backdrop.bg} onClose={() => setShow(false)} />}
+      {show && <FashionShow outfit={cur} bg={backdrop} onClose={() => setShow(false)} />}
 
       <Modal open={!!buy} onClose={() => setBuy(null)} labelledBy="buy-title">
         {buy && (

@@ -1,6 +1,5 @@
 .dress-game { padding-bottom: 28px; }
-.dress-stage { position: relative; margin: 6px 14px 0; border-radius: 28px; height: 280px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
-.ds-yumori { margin-bottom: 10px; }
+.dress-stage { position: relative; margin: 6px 14px 0; border-radius: 28px; height: 304px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .ds-deco { position: absolute; animation: bob 3.4s ease-in-out infinite; }
 .ds-deco.a { left: 14px; bottom: 26px; }
 .ds-deco.b { right: 18px; top: 22px; animation-delay: -1.4s; }
@@ -44,7 +43,7 @@
 .fashion-show { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 14px 20px; background: rgba(60, 40, 80, 0.55); backdrop-filter: blur(6px); overflow-y: auto; }
 .fs-stage { position: relative; width: min(100%, 420px); height: 330px; border-radius: 28px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; box-shadow: var(--shadow); flex: none; }
 .fs-theme { position: absolute; top: 12px; left: 0; right: 0; text-align: center; margin: 0; font-family: var(--display); color: #fff; text-shadow: 0 2px 0 rgba(107, 74, 90, 0.5); font-size: 1.3rem; z-index: 2; }
-.fs-model { position: relative; z-index: 2; margin-bottom: 26px; }
+.fs-model { position: relative; z-index: 2; margin-bottom: 26px; pointer-events: none; }
 .fs-runway { position: absolute; left: 10%; right: 10%; bottom: 0; height: 44px; background: linear-gradient(180deg, #fff, #ffe0ec); border-radius: 50% 50% 0 0 / 30% 30% 0 0; box-shadow: inset 0 3px 0 rgba(107, 74, 90, 0.12); }
 .fs-lights i { position: absolute; top: -40px; width: 90px; height: 380px; background: linear-gradient(180deg, rgba(255, 246, 176, 0.75), rgba(255, 246, 176, 0)); transform-origin: 50% 0; animation: fs-sweep 2.6s ease-in-out infinite alternate; }
 .fs-lights i:nth-child(1) { left: 8%; }
@@ -76,3 +75,26 @@
 .dye-tip { margin: 2px 14px 0; font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); }
 .fs-match { margin: 0; font-weight: 800; color: #8a5fc7; }
 @media (min-width: 700px) { .dye-row { flex-wrap: wrap; } }
+
+/* ---- clothes that move ---- */
+.ds-model { transform-origin: 50% 94%; will-change: transform; line-height: 0; }
+.ds-model-box { position: relative; margin-bottom: 26px; }
+.ds-model-box > .ds-model { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; } .ds-model-box > .ds-model:active { cursor: grabbing; }
+.ds-model:focus-visible { filter: drop-shadow(0 0 5px #ff8fb1); }
+.ds-hint { position: absolute; left: 0; right: 0; bottom: 7px; padding: 0 60px; text-align: center; font-size: .72rem; font-weight: 800; color: #6b4a5a; text-shadow: 0 0 5px #fff, 0 0 5px #fff; pointer-events: none; }
+.ds-spark { position: absolute; left: 50%; top: 55%; font-size: 1.3rem; line-height: 1; pointer-events: none; z-index: 4; text-shadow: 0 0 3px #fff; }
+.ds-swirl { position: absolute; left: 50%; bottom: -10px; width: 240px; margin-left: -120px; z-index: 3; pointer-events: none; overflow: visible; }
+.ds-swirl ellipse { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 34 66; opacity: 0; animation: ds-swirl 1.15s ease-in-out both; } @keyframes ds-swirl { 0% { stroke-dashoffset: 0; opacity: 0; transform: translateY(40px); } 20%, 75% { opacity: .95; } 100% { stroke-dashoffset: -260; opacity: 0; transform: translateY(-34px); } }
+/* ---- the runway ---- */
+.fs-stage { cursor: pointer; touch-action: manipulation; outline: none; user-select: none; -webkit-user-select: none; }
+.fs-runway { left: 0; right: 0; height: 150px; border-radius: 0; clip-path: polygon(40% 0, 60% 0, 96% 100%, 4% 100%); }
+.fs-ring { position: absolute; z-index: 3; left: 50%; bottom: 96px; width: 128px; height: 128px; margin: 0 0 -28px -64px; border-radius: 50%; border: 4px dashed rgba(255,255,255,.95); pointer-events: none; animation-name: none; }
+.fs-ring i { position: absolute; inset: -4px; border-radius: 50%; border: 6px solid #ff6f9b; animation: fs-ring linear both; animation-duration: inherit; } @keyframes fs-ring { from { transform: scale(2.3); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+.fs-say { position: absolute; z-index: 4; bottom: 8px; padding: 5px 14px; border-radius: 999px; background: rgba(255,255,255,.88); font-weight: 800; font-size: .82rem; color: #a0527a; pointer-events: none; } .fs-say.on { background: #ff6f9b; color: #fff; }
+.fs-snaps { position: absolute; z-index: 3; top: 48px; right: 12px; display: flex; flex-direction: column; gap: 5px; } .fs-snaps i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.7); font-style: normal; font-size: .85rem; } .fs-snaps .good { background: #ffd34d; color: #fff; } .fs-snaps .ok { opacity: .55; }
+.fs-flash { position: absolute; inset: 0; z-index: 5; background: #fff; pointer-events: none; animation: fs-flash .45s ease-out both; } @keyframes fs-flash { from { opacity: .85; } to { opacity: 0; } }
+.fs-judge.cheer > svg { animation: fs-cheer .5s ease-out; } @keyframes fs-cheer { 40% { transform: translateY(-14px) scale(1.1); } }
+.fs-album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 6px 0; }
+.fs-album button { position: relative; padding: 5px 5px 16px; background: #fff; border-radius: 6px; box-shadow: var(--shadow-sm); transition: transform .2s; } .fs-album button:nth-child(1) { transform: rotate(-3deg); } .fs-album button:nth-child(3) { transform: rotate(3deg); } .fs-album button.on { transform: scale(1.07); box-shadow: 0 0 0 3px #ff9fbd; z-index: 1; }
+.fs-album em { position: absolute; right: 6px; bottom: 0; font-style: normal; color: #ffb800; } .fs-photo { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) { .fs-flash { animation-duration: .01s; } .ds-swirl { display: none; } }

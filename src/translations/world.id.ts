@@ -245,6 +245,12 @@ const worldId: WorldTranslation = {
   },
 
   dress: {
+    swing: '↔ Ayunkan atau sentil Yumori!',
+    poseNow: 'Ketuk saat lingkarannya pas!',
+    poseWait: 'Siap-siap berpose…',
+    poseBonus: 'Pose yang cantik: +1 ♥',
+    photoN: (n: number) => `Foto ${n}`,
+    savePhoto: 'Simpan foto',
     dyes: { pink: 'Merah muda', lavender: 'Lavender', mint: 'Mint', sky: 'Biru langit', lemon: 'Lemon', peach: 'Persik', berry: 'Merah beri', cocoa: 'Cokelat', cream: 'Vanila', midnight: 'Biru malam', gold: 'Emas kerajaan', mochi: 'Mutiara mochi', clay: 'Terakota', galaxy: 'Ungu galaksi' },
     dye: 'Warna',
     dyeOriginal: 'Asli',
@@ -651,6 +657,7 @@ const worldId: WorldTranslation = {
     runwayStar: { name: 'Bintang Panggung', desc: 'Menangkan peragaan busana harian di 3 hari berbeda.' },
     roomMoments: { name: 'Kolektor Momen', desc: 'Lihat 4 momen spesial di kamar.' },
     homeMovie: { name: 'Film Rumahan', desc: 'Lihat semua 8 momen spesial.' },
+    coverStar: { name: 'Bintang Sampul', desc: 'Lakukan 10 pose tepat waktu di peragaan busana.' },
     homebody: { name: 'Anak Rumahan', desc: 'Lihat Yumori melakukan 10 kegiatan berbeda di kamarnya.' },
     roomWisher: { name: 'Penghias Impian', desc: 'Kabulkan 3 permintaan kamar harian Yumori.' },
     wishGranter: { name: 'Pengabul Keinginan', desc: 'Kabulkan 10 keinginan camilan Yumori.' },

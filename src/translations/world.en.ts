@@ -243,6 +243,12 @@ const worldEn = {
   },
 
   dress: {
+    swing: '↔ Swing or flick Yumori!',
+    poseNow: 'Tap when the ring closes!',
+    poseWait: 'Get ready to pose…',
+    poseBonus: 'Lovely poses: +1 ♥',
+    photoN: (n: number) => `Photo ${n}`,
+    savePhoto: 'Save photo',
     dyes: { pink: 'Candy pink', lavender: 'Lavender', mint: 'Mint', sky: 'Sky blue', lemon: 'Lemon', peach: 'Peach', berry: 'Berry red', cocoa: 'Cocoa', cream: 'Vanilla', midnight: 'Midnight blue', gold: 'Royal gold', mochi: 'Mochi pearl', clay: 'Terracotta', galaxy: 'Galaxy purple' } as Record<string, string>,
     dye: 'Color',
     dyeOriginal: 'Original',
@@ -651,6 +657,7 @@ const worldEn = {
     runwayStar: { name: 'Runway Star', desc: 'Win the daily fashion show on 3 different days.' },
     roomMoments: { name: 'Moment Collector', desc: 'See 4 special moments in the room.' },
     homeMovie: { name: 'Home Movie', desc: 'See all 8 special moments.' },
+    coverStar: { name: 'Cover Star', desc: 'Strike 10 well-timed poses in fashion shows.' },
     homebody: { name: 'Homebody', desc: 'See Yumori do 10 different things in its room.' },
     roomWisher: { name: 'Dream Decorator', desc: 'Grant 3 of Yumori’s daily room requests.' },
     wishGranter: { name: 'Wish Granter', desc: 'Grant 10 of Yumori’s treat wishes.' },

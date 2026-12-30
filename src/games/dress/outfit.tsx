@@ -350,7 +350,7 @@ export const itemById = (id: string | null | undefined) => (id ? DRESS_ITEMS.fin
 /** turn an outfit (slot -> item id, plus optional `tint:<slot>` dyes) into Yumori's layer props */
 export function OutfitLayers(items: Record<string, string | null | undefined>): { hat?: ReactNode; over?: ReactNode; under?: ReactNode } {
   const get = (s: Slot) => itemById(items[s] ?? null);
-  const art = (i: DressItem) => dyed(i.id, i.draw, items[tintKey(i.slot)]);
+  const art = (i: DressItem) => <g data-sway={i.id}>{dyed(i.id, i.draw, items[tintKey(i.slot)])}</g>;
   const hat = get('hat');
   const back = get('back');
   const overParts = (['body', 'neck', 'face', 'hand'] as Slot[]).map((s) => get(s)).filter(Boolean) as DressItem[];
