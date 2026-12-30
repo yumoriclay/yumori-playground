@@ -221,7 +221,7 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
           ref={stageRef}
         >
           <motion.div className="drink-glass" animate={fizz && !reduce ? { y: [0, -3, 0] } : {}} transition={{ repeat: 2, duration: 0.25 }}>
-            <GlassView look={look} pourColor={pouring ? DRINK_BASES[baseSel] : null} shake={0} />
+            <GlassView look={look} jug={stage === 'base' ? DRINK_BASES[baseSel] : null} pouring={pouring} shake={0} />
           </motion.div>
           <AnimatePresence>
             {drops.map((d) => (

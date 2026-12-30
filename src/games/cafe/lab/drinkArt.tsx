@@ -1,4 +1,5 @@
 import { memo, useId } from 'react';
+import { TipVessel } from './tipArt';
 import { H, W, blend } from './CakeArt';
 import type { DrinkLook } from './looks';
 
@@ -29,7 +30,7 @@ export function mixedColor(look: Pick<DrinkLook, 'layers' | 'syrup'>) {
   return c;
 }
 
-export const GlassView = memo(function GlassView({ look, pourColor, shake = 0 }: { look: DrinkLook; pourColor?: string | null; shake?: number }) {
+export const GlassView = memo(function GlassView({ look, jug, pouring = false, shake = 0 }: { look: DrinkLook; jug?: string | null; pouring?: boolean; shake?: number }) {
   const id = useId();
   const g = glassBox(look.cup);
   const hgt = g.bottom - g.top;
@@ -94,8 +95,7 @@ export const GlassView = memo(function GlassView({ look, pourColor, shake = 0 }:
       {!cold && look.base !== 'soda' && look.layers.length > 0 && (
         <g className="drink-steam" opacity={0.7}>{[-14, 0, 14].map((dx, i) => <path key={i} d={`M${150 + dx} ${g.top - 10} c -6 -8 6 -14 0 -22`} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" style={{ animationDelay: `${i * 0.3}s` }} />)}</g>
       )}
-      {pourColor && <path d={`M196 18 C 172 26 160 40 158 ${surface}`} fill="none" stroke={pourColor} strokeWidth={8} strokeLinecap="round" className="bench-stream" />}
-      {pourColor && <g transform="translate(206 16) rotate(-55)"><rect x={-14} y={-30} width={28} height={44} rx={8} fill="#fff" {...S} /><rect x={-14} y={-6} width={28} height={20} rx={4} fill={pourColor} /></g>}
+      {jug && <TipVessel x={146} y={Math.max(34, g.top - 22)} to={surface} r={28} color={jug} pour={pouring} />}
       {look.ice === 0 && look.toppings.length === 0 && stack.length === 0 && (
         <text x={150} y={g.top + hgt / 2} textAnchor="middle" fontSize={14} fill="#c9b5d4" fontWeight={800}>{look.cup}</text>
       )}

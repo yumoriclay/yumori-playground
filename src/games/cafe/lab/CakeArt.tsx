@@ -35,45 +35,13 @@ export const BowlFront = memo(function BowlFront({ level, color }: { level: numb
       <ellipse cx={150} cy={110} rx={92} ry={22} fill="#dcd2f3" {...S} />
       {l > 0 && (
         <g clipPath={`url(#rim${id})`}>
-          <ellipse cx={150} cy={118 - l * 8} rx={56 + l * 34} ry={13 + l * 7} fill={color} />
-          <ellipse cx={136} cy={114 - l * 8} rx={18 + l * 10} ry={4} fill="#fff" opacity={0.45} />
+          <ellipse cx={150} cy={118 - l * 8} rx={56 + l * 34} ry={13 + l * 7} fill={color} className="bowl-fill" />
+          <ellipse className="bowl-fill" cx={136} cy={114 - l * 8} rx={18 + l * 10} ry={4} fill="#fff" opacity={0.45} />
         </g>
       )}
       <path d="M58 110 C 60 170 105 192 150 192 C 195 192 240 170 242 110 C 220 128 80 128 58 110 Z" fill="#f4eefe" {...S} />
       <path d="M78 140 C 100 168 130 176 150 176" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
       <path d="M58 110 C 80 128 220 128 242 110" fill="none" {...S} />
-    </svg>
-  );
-});
-
-/* ───────────── pouring batter into the tin ───────────── */
-export const MoldPour = memo(function MoldPour({ level, pouring, color, target }: { level: number; pouring: boolean; color: string; target: number }) {
-  const l = Math.max(0, Math.min(1, level));
-  const bottom = 186;
-  const top = 128;
-  const surf = bottom - (bottom - top) * l;
-  const ty = bottom - (bottom - top) * target;
-  const id = useId();
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
-      <ellipse cx={150} cy={196} rx={90} ry={9} fill="#e9d6f0" opacity={0.6} />
-      {/* the tin */}
-      <path d={`M88 ${top} L88 ${bottom} C 110 ${bottom + 12} 190 ${bottom + 12} 212 ${bottom} L212 ${top}`} fill="#eef0f6" {...S} />
-      <defs>
-        <clipPath id={`tin${id}`}><path d={`M90 ${top} L90 ${bottom} C 110 ${bottom + 10} 190 ${bottom + 10} 210 ${bottom} L210 ${top} Z`} /></clipPath>
-      </defs>
-      <g clipPath={`url(#tin${id})`}>
-        <rect x={86} y={surf} width={130} height={80} fill={color} />
-        <ellipse cx={150} cy={surf} rx={61} ry={10} fill={blend(color, '#ffffff', 0.25)} />
-      </g>
-      <ellipse cx={150} cy={top} rx={62} ry={11} fill="none" {...S} />
-      <line x1={80} x2={220} y1={ty} y2={ty} stroke="#ff8fb1" strokeWidth={2.5} strokeDasharray="6 5" />
-      {/* the bowl tipping over it */}
-      <g transform={`rotate(${pouring ? -38 : -12} 118 64)`} style={{ transition: 'transform 0.35s ease' }}>
-        <path d="M60 50 C 62 92 92 104 118 104 C 144 104 174 92 176 50 Z" fill="#f4eefe" {...S} />
-        <ellipse cx={118} cy={50} rx={58} ry={13} fill={color} {...S} />
-      </g>
-      {pouring && l < 1 && <path d={`M146 82 C 150 100 152 ${surf - 30} 152 ${surf}`} fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" className="bench-stream" />}
     </svg>
   );
 });
@@ -94,8 +62,8 @@ export const OvenView = memo(function OvenView({ temp, d, running, batter }: { t
       {/* heating coils */}
       <path d="M72 168 Q 84 160 96 168 T 120 168 T 144 168 T 168 168 T 192 168 T 216 168 T 230 168" fill="none" stroke={running ? '#ff8a5c' : '#8d7a92'} strokeWidth={3} />
       {/* the tin and the cake rising */}
-      <rect x={104} y={150} width={92} height={14} rx={3} fill="#c9cbd6" stroke={O} strokeWidth={2.5} />
-      <path d={`M106 150 L106 ${150 - ch + sink} C 120 ${150 - ch - 10 + sink * 1.4} 180 ${150 - ch - 10 + sink * 1.4} 194 ${150 - ch + sink} L194 150 Z`} fill={cake} stroke={O} strokeWidth={2.5} />
+      <g className="oven-tin"><rect x={104} y={150} width={92} height={14} rx={3} fill="#c9cbd6" stroke={O} strokeWidth={2.5} />
+      <path d={`M106 150 L106 ${150 - ch + sink} C 120 ${150 - ch - 10 + sink * 1.4} 180 ${150 - ch - 10 + sink * 1.4} 194 ${150 - ch + sink} L194 150 Z`} fill={cake} stroke={O} strokeWidth={2.5} /></g>
       <rect x={58} y={60} width={184} height={118} rx={18} fill="#ff9a4a" opacity={glow} className={running ? 'oven-glow' : ''} />
       <rect x={70} y={68} width={50} height={8} rx={4} fill="#fff" opacity={0.25} />
       {d > 0.98 && <g className="bench-smoke">{[0, 1, 2].map((i) => <circle key={i} cx={130 + i * 20} cy={92 - i * 6} r={10 + i * 3} fill="#7d6b7f" opacity={0.5} />)}</g>}

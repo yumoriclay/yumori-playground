@@ -7,10 +7,11 @@ import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
 import IngIcon from '../cook/IngIcon';
 import type { KStep } from '../kitchen';
+import { TipIn, isPourable } from './tipArt';
 import KitchenStage from '../kitchen/KitchenStage';
 import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
 import { dishName } from './CreationView';
-import { BowlFront, CakeSvg, CakeView, CELLS, H, MoldPour, OvenView, SWIRLS, TOP, Topping, W, bakedColor, blend, onTop } from './CakeArt';
+import { BowlFront, CakeSvg, CakeView, CELLS, H, OvenView, SWIRLS, TOP, Topping, W, bakedColor, blend, onTop } from './CakeArt';
 
 /* ───────────── data for the cake bench ───────────── */
 type Stage = 'bowl' | 'mix' | 'mold' | 'oven' | 'cream' | 'decorate' | 'result';
@@ -66,9 +67,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   /* mix */
   const mixScore = useRef(0.8);
   /* tin */
-  const [tin, setTin] = useState(0);
-  const [pouring, setPouring] = useState(false);
-  const [spilled, setSpilled] = useState(false);
   const tinScore = useRef(0);
   /* oven */
   const [temp, setTemp] = useState(170);
@@ -127,11 +125,10 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
     const key = ++dropKey.current;
     const x = at ? clamp(at.x, 90, 210) : 120 + Math.random() * 60;
     setDrops((d) => [...d, { key, id, x }]);
-    window.setTimeout(() => setDrops((d) => d.filter((k) => k.key !== key)), 800);
+    window.setTimeout(() => setDrops((d) => d.filter((k) => k.key !== key)), 1200);
     if (id === 'flour' || id === 'sugar' || id === 'cocoa' || id === 'matcha') {
-      sfx('whoosh');
-      setPuffs((p) => [...p, key]);
-      window.setTimeout(() => setPuffs((p) => p.filter((k) => k !== key)), 900);
+      window.setTimeout(() => { sfx('rustle'); setPuffs((p) => [...p, key]); }, 520);
+      window.setTimeout(() => setPuffs((p) => p.filter((k) => k !== key)), 1450);
       if (id === 'flour' && !sneezed.current) { sneezed.current = true; window.setTimeout(() => say('flour', L.yumori.flour, 2400), 350); }
     } else sfx(id === 'milk' || id === 'honey' ? 'pour' : 'drop');
   };
@@ -165,39 +162,9 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
   const mixDone = (q: number) => { mixScore.current = q; sfx('correct'); window.setTimeout(() => go('mold'), 700); };
 
-  /* ── tin ── */
-  useEffect(() => {
-    if (!pouring) return;
-    let raf = 0;
-    let last = performance.now();
-    let tick = 0;
-    const loop = (now: number) => {
-      const dt = (now - last) / 1000;
-      last = now;
-      setTin((l) => {
-        const n = l + dt * 0.3;
-        if (n >= 1) { setPouring(false); setSpilled(true); sfx('wobble'); return 1; }
-        return n;
-      });
-      tick += dt;
-      if (tick > 0.45) { tick = 0; sfx('pour', { pitch: 0.9 }); }
-      raf = requestAnimationFrame(loop);
-    };
-    sfx('pour');
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [pouring, sfx]);
-  const finishTin = () => {
-    if (tin < 0.15) return;
-    setPouring(false);
-    const dist = Math.abs(tin - TIN_TARGET);
-    tinScore.current = spilled ? 0.35 : dist <= 0.07 ? 1 : clamp(1 - (dist - 0.07) * 2.5, 0.4);
-    sfx(tinScore.current >= 0.85 ? 'correct' : 'select');
-    window.setTimeout(() => go('oven'), 500);
-  };
-  useEffect(() => {
-    if (spilled) setNote(L.mold.spill);
-  }, [spilled, L]);
+  /* ── tin: the batter leaves the bowl over its lip, on the shared cooking stage ── */
+  const tinStep = useMemo<KStep>(() => ({ k: 'fill', vessel: 'tin', layers: [{ c: batter, to: TIN_TARGET }] }), [batter]);
+  const tinDone = (q: number) => { tinScore.current = q; sfx(q >= 0.85 ? 'correct' : 'select'); window.setTimeout(() => go('oven'), 600); };
 
   /* ── oven ── */
   useEffect(() => {
@@ -334,7 +301,8 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       <BenchHead stages={STAGES} current={stage} labels={L.stages} chef={chef} />
 
       {stage === 'mix' && <KitchenStage step={mixStep} upgrades={upgrades} onDone={mixDone} compact />}
-      {stage !== 'result' && stage !== 'mix' && (
+      {stage === 'mold' && <KitchenStage step={tinStep} upgrades={upgrades} onDone={tinDone} compact />}
+      {stage !== 'result' && stage !== 'mix' && stage !== 'mold' && (
         <div
           className={`bench-stage stage-${stage}`}
           ref={stageRef}
@@ -367,14 +335,14 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             <>
               <BowlFront level={bowlLevel} color={batter} />
               <AnimatePresence>
-                {drops.map((d) => (
+                {drops.map((d) => !reduce && isPourable(d.id) ? <TipIn key={d.key} id={d.id} x={clamp(d.x, 122, 190)} /> : (
                   <motion.span
                     key={d.key}
                     className="bench-drop"
                     style={{ left: `${(d.x / W) * 100}%` }}
-                    initial={{ top: '0%', opacity: 1, rotate: -20, scale: 1 }}
-                    animate={{ top: '46%', opacity: [1, 1, 0], rotate: 20, scale: 0.7 }}
-                    transition={{ duration: reduce ? 0.2 : 0.7, ease: 'easeIn' }}
+                    initial={{ top: '-4%', opacity: 1, rotate: -20, scaleX: 1, scaleY: 1 }}
+                    animate={{ top: ['-4%', '46%', '41%', '49%'], opacity: [1, 1, 1, 0], rotate: [-20, 14, 20, 24], scaleX: [0.9, 1.14, 0.95, 0.8], scaleY: [1.08, 0.8, 1, 0.6] }}
+                    transition={{ duration: reduce ? 0.2 : 0.85, times: [0, 0.45, 0.65, 1], ease: ['easeIn', 'easeOut', 'easeIn'] }}
                   >
                     {d.id === 'yolk' ? <span className="bench-yolk" /> : <IngIcon id={d.id} size="100%" />}
                   </motion.span>
@@ -391,8 +359,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
               )}
             </>
           )}
-
-          {stage === 'mold' && <MoldPour level={tin} pouring={pouring} color={batter} target={TIN_TARGET} />}
 
           {stage === 'oven' && (
             <>
@@ -451,26 +417,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             <Tray items={BATTER_FLAVORS} onDrop={addToBowl} target={stageRef} label={L.bowl.flavor} mark={(id) => flavors.includes(id) && <b className="bench-check">✓</b>} />
             <button className="btn btn-primary" disabled={!baseReady} onClick={() => { sfx('confirm'); go('mix'); }}>{L.bowl.next} ▸</button>
             {!baseReady && !egg && <small className="muted-text center">{L.bowl.missing}</small>}
-          </>
-        )}
-
-        {stage === 'mold' && (
-          <>
-            <p className="cook-hint">{L.mold.hint}</p>
-            <div className="bench-row">
-              <button
-                className="btn btn-primary grow"
-                disabled={spilled || tin >= 1}
-                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setPouring(true); }}
-                onPointerUp={() => setPouring(false)}
-                onPointerCancel={() => setPouring(false)}
-                onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); setPouring(true); } }}
-                onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') setPouring(false); }}
-              >
-                {L.mold.hold}
-              </button>
-              <button className="btn" disabled={tin < 0.15 || pouring} onClick={finishTin}>{L.mold.enough}</button>
-            </div>
           </>
         )}
 

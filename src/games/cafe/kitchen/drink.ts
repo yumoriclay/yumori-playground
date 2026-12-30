@@ -1,5 +1,6 @@
 /** Drinks: pouring with a moving surface, espresso, milk foam, latte art, ice, shaker. */
 import { Fluid } from './fluid';
+import { Jet, leanFor, lipOf, paw, puddle, tipBowl, tipJug, type Bowl } from './pour';
 import { Scene, type Host, type Pt } from './scene';
 import { CX, INK, TAU, W, ball, clamp, counterTop, dark, ell, lerp, lite, mixc, rnd, rr, shadow, sideView, steam, stream, text, topArea, vgrad, CY, dishTop, type G } from './draw';
 
@@ -14,30 +15,42 @@ export interface Layer { c: string; to: number; id?: string; turns?: string }
 
 /** Fill: hold to tip the jug; the liquid falls, splashes and rocks. */
 export class Fill extends Scene {
-  private v: Vessel; private cups: Cup[]; private layers: Layer[]; private li = 0; private lv: number[]; private made: { c: string; to: number }[][]; private tilt = 0; private jx = CX; private on = false; private surf: Float32Array[]; private sv: Float32Array[]; private idle = 0; private spilt = 0; private ice: number; private errs: number[] = []; private cream: string | null; private pearls: boolean; private cur = 0;
+  private v: Vessel; private cups: Cup[]; private layers: Layer[]; private li = 0; private lv: number[]; private made: { c: string; to: number }[][]; private tilt = 0; private jx = CX; private on = false; private surf: Float32Array[]; private sv: Float32Array[]; private idle = 0; private spilt = 0; private ice: number; private errs: number[] = []; private cream: string | null; private pearls: boolean; private cur = 0; private jet = new Jet(); private batter: boolean; private lipY: number; private auto = 0; private wet = 0; private left = 1; private started: boolean; private wetX = 0; private jy = -60;
   constructor(h: Host, o: { vessel: Vessel; layers: Layer[]; ice?: number; foam?: string; pearls?: boolean; start?: { c: string; to: number } }) {
-    super(h); this.v = o.vessel; this.cups = CUPS[o.vessel]; this.layers = o.layers; this.lv = this.cups.map(() => o.start?.to ?? 0); this.made = this.cups.map(() => (o.start ? [{ ...o.start }] : [])); this.surf = this.cups.map(() => new Float32Array(25)); this.sv = this.cups.map(() => new Float32Array(25)); this.ice = o.ice ?? 0; this.cream = o.foam ?? null; this.pearls = !!o.pearls; this.jx = this.cups[0].x;
+    super(h); this.v = o.vessel; this.cups = CUPS[o.vessel]; this.layers = o.layers; this.lv = this.cups.map(() => o.start?.to ?? 0); this.made = this.cups.map(() => (o.start ? [{ ...o.start }] : [])); this.surf = this.cups.map(() => new Float32Array(25)); this.sv = this.cups.map(() => new Float32Array(25)); this.ice = o.ice ?? 0; this.cream = o.foam ?? null; this.pearls = !!o.pearls; this.started = !!o.start; this.jx = this.cups[0].x;
+    // batter comes in its mixing bowl, drinks in a jug; both are held close above the rim
+    this.batter = ['tin', 'cases', 'shells', 'ramekin'].includes(o.vessel); this.lipY = this.cups[0].top - (this.batter ? 74 : 46);
   }
-  guide(t: number) { return { x: this.cups[this.cur].x - 46, y: (t % 1.6) < 1.1 ? 104 : 92 }; }
-  down(p: Pt) { this.on = true; this.pick(p.x + 46); } move(p: Pt) { this.pick(p.x + 46); } up() { this.on = false; }
-  private pick(x: number) { this.jx = clamp(x, 60, 320); }
-  private pour(i: number, dq: number, flow: number) {
+  guide(t: number) { return { x: this.cups[this.cur].x - 46, y: this.lipY + ((t % 1.6) < 1.1 ? 8 : -4) }; }
+  down(p: Pt) { this.on = true; this.auto = 0; this.pick(p.x + 46); } move(p: Pt) { this.pick(p.x + 46); } up() { this.on = false; }
+  private tx = -1;
+  /** milk leaves the jug white; it only turns brown once it meets the coffee */
+  private get out() { const L = this.layers[this.li]; return !this.started ? L.c : L.id === 'milk' ? '#fffaf4' : L.id === 'water' ? '#cdeafc' : L.c; }
+  private pick(x: number) { this.tx = clamp(x, 60, 320); }
+  /** where the liquid leaves: the spout of the jug, or the lip of the bowl */
+  private lip(): [number, number] { return this.batter ? lipOf(this.bowl()) : [this.jx - 7, this.jy + this.lipY]; }
+  private bowl(): Bowl { const R = 58, lean = this.tilt * (leanFor(this.left) + 0.06); const b: Bowl = { x: 0, y: 0, r: R, tilt: lean, dir: 1, left: this.left }; const [x, y] = lipOf(b); b.x = this.jx - 7 - x; b.y = this.jy + this.lipY - y; return b; }
+  private fillUp(i: number, dq: number, x: number) {
     const L = this.layers[this.li]; const list = this.made[i]; this.lv[i] += dq; let q = list.find((k) => k.c === L.c); if (!q) { q = { c: L.c, to: 0 }; list.push(q); } q.to += dq;
-    if (L.turns) list.forEach((k) => { k.c = k === q ? k.c : mixc(k.c, L.turns!, clamp(dq * 5)); }); const m = clamp(Math.round((this.jx - this.cups[i].x) / this.cups[i].w * 11) + 12, 1, 23); this.sv[i][m] += flow * 42; if (Math.random() < 0.3) this.bits.splash(this.jx, this.level(i), lite(L.c, 0.2), 1, 34);
+    if (L.turns) list.forEach((k) => { k.c = k === q ? k.c : mixc(k.c, L.turns!, clamp(dq * 5)); }); const m = clamp(Math.round((x - this.cups[i].x) / this.cups[i].w * 11) + 12, 1, 23); this.sv[i][m] += dq * (this.batter ? 5200 : 9000); if (Math.random() < (this.batter ? 0.05 : 0.3)) this.bits.splash(x, this.level(i), lite(L.c, 0.2), 1, 34);
   }
   private level(i: number) { const c = this.cups[i]; return lerp(c.bot - 3, c.top + 2, clamp(this.lv[i])); }
   update(dt: number) {
-    this.tilt += ((this.on ? 1 : 0) - this.tilt) * Math.min(1, dt * (this.on ? 2.4 : 8)); const L = this.layers[this.li]; const flow = clamp((this.tilt - 0.35) / 0.65);
-    if (flow > 0 && !this.done) { const i = this.cups.findIndex((c) => Math.abs(this.jx - c.x) < c.w - 3); if (i >= 0) { if (this.lv[i] < 1.02) this.pour(i, flow * dt * (this.cups.length > 1 ? 0.42 : 0.235), flow); else { this.spilt += dt * 0.4; this.bits.splash(this.cups[i].x + (Math.random() < 0.5 ? -1 : 1) * this.cups[i].w, this.cups[i].top, L.c, 1, 40); this.tip = 'spill'; } } else { this.spilt += dt * 0.25; this.tip = 'spill'; this.bits.splash(this.jx, 334, L.c, 1, 60); } this.snd('pour', 0.42, 0.9 + (this.lv[0] ?? 0) * 0.4); this.idle = 0; } else if (!this.on) this.idle += dt;
+    const L = this.layers[this.li]; this.auto = Math.max(0, this.auto - dt); if (this.auto && this.lv[this.cur] >= L.to - 0.09) this.auto = 0;
+    if (this.tx < 0) this.tx = this.jx; const far = Math.abs(this.tx - this.jx); this.jx += (this.tx - this.jx) * Math.min(1, dt * 16); this.jy += (0 - this.jy) * Math.min(1, dt * 6);
+    // it leans first; only then does anything come out
+    const on = (this.on || this.auto > 0) && far < 26 && !this.done; this.tilt = clamp(this.tilt + clamp((on ? 1 : 0) - this.tilt, -dt * 5, dt * 2.1)); const flow = clamp((this.tilt - 0.72) / 0.28);
+    if (flow > 0 && on) { const [x, y] = this.lip(); this.jet.emit(x, y, 38, (this.batter ? 8 : 6.5) + flow * (this.batter ? 7 : 6), this.out, flow * dt * (this.cups.length > 1 ? 0.42 : 0.26)); this.left = Math.max(0.12, this.left - flow * dt * (this.cups.length > 1 ? 0.12 : 0.2)); this.snd('pour', 0.42, 0.9 + (this.lv[0] ?? 0) * 0.4); this.idle = 0; } else { this.jet.stop(); if (!this.on && !this.jet.busy) this.idle += dt; }
+    this.jet.step(dt, (x) => { const i = this.cups.findIndex((c) => Math.abs(x - c.x) < c.w); return i < 0 ? 334 : this.level(i); }, (x, q) => { const i = this.cups.findIndex((c) => Math.abs(x - c.x) < c.w); if (i >= 0 && this.lv[i] < 1.02) this.fillUp(i, q, x); else if (i >= 0) { this.spilt += q; this.bits.splash(this.cups[i].x + (Math.random() < 0.5 ? -1 : 1) * this.cups[i].w, this.cups[i].top, L.c, 1, 40); } else { this.spilt += q; this.wet = Math.min(1, this.wet + q * 2); this.wetX = x; this.tip = 'spill'; } });
     this.surf.forEach((s, k) => { const v = this.sv[k]; for (let i = 0; i < 25; i++) { const l = s[Math.max(0, i - 1)], r = s[Math.min(24, i + 1)]; v[i] += ((l + r - 2 * s[i]) * 190 - s[i] * 26) * dt; v[i] *= Math.exp(-dt * 2.1); } for (let i = 0; i < 25; i++) s[i] = clamp(s[i] + v[i] * dt, -13, 13); });
     this.bits.step(dt); const done = this.lv.map((l) => l >= L.to - 0.055); this.cur = Math.max(0, done.findIndex((d) => !d)); const prev = this.li ? this.layers[this.li - 1].to : 0; this.progress = clamp((this.li + clamp(Math.min(...this.lv.map((l) => (l - prev) / Math.max(0.05, L.to - prev))))) / this.layers.length);
-    if (flow > 0) { const i = this.cups.findIndex((c) => Math.abs(this.jx - c.x) < c.w); if (i >= 0) this.tip = this.lv[i] > L.to + 0.06 ? 'tooFull' : this.lv[i] > L.to - 0.06 ? 'stopNow' : 'pouring'; }
-    if (done.every(Boolean) && this.idle > 0.35 && !this.done) { this.lv.forEach((l) => this.errs.push(Math.max(0, Math.abs(l - L.to) - 0.055))); this.h.sfx('correct', { pitch: 1 + this.li * 0.1 }); this.li++; this.idle = 0; if (this.li >= this.layers.length) { this.li = this.layers.length - 1; this.end(1 - this.errs.reduce((a, b) => a + b, 0) / this.errs.length * 3.4 - this.spilt * 0.35); } }
+    if (flow > 0) { const i = this.cups.findIndex((c) => Math.abs(this.jx - c.x) < c.w); if (i >= 0) this.tip = this.lv[i] > L.to + 0.07 ? 'tooFull' : this.lv[i] > L.to - 0.09 ? 'stopNow' : 'pouring'; }
+    if (done.every(Boolean) && this.idle > 0.35 && !this.done) { this.lv.forEach((l) => this.errs.push(Math.max(0, Math.abs(l - L.to) - 0.075))); this.h.sfx('correct', { pitch: 1 + this.li * 0.1 }); this.li++; this.idle = 0; if (this.li < this.layers.length) { this.left = 1; this.jy = -150; } if (this.li >= this.layers.length) { this.li = this.layers.length - 1; this.end(1 - this.errs.reduce((a, b) => a + b, 0) / this.errs.length * 3.4 - this.spilt * 0.35); } }
   }
-  assist() { const L = this.layers[this.li]; const i = this.lv.findIndex((l) => l < L.to - 0.055); if (i >= 0) { this.jx = this.cups[i].x; this.tilt = 0.6; this.pour(i, Math.min(0.16, L.to - this.lv[i] - 0.02), 1); this.h.sfx('pour'); } }
+  assist() { const L = this.layers[this.li]; const i = this.lv.findIndex((l) => l < L.to - 0.055); if (i >= 0) { this.tx = this.cups[i].x; this.auto = 1.1; } }
   private shape(g: G, c: Cup) { g.beginPath(); const round = this.v === 'teacup' || this.v === 'bowl' || this.v === 'shells'; g.moveTo(c.x - c.w, c.top); if (round) g.bezierCurveTo(c.x - c.w, c.bot - 22, c.x - c.w2, c.bot, c.x - c.w2 * 0.6, c.bot); else { g.lineTo(c.x - c.w2, c.bot - 8); g.quadraticCurveTo(c.x - c.w2, c.bot, c.x - c.w2 + 9, c.bot); } if (round) { g.lineTo(c.x + c.w2 * 0.6, c.bot); g.bezierCurveTo(c.x + c.w2, c.bot, c.x + c.w, c.bot - 22, c.x + c.w, c.top); } else { g.lineTo(c.x + c.w2 - 9, c.bot); g.quadraticCurveTo(c.x + c.w2, c.bot, c.x + c.w2, c.bot - 8); g.lineTo(c.x + c.w, c.top); } }
   draw(g: G) {
-    sideView(g, 322); const L = this.layers[this.li];
+    sideView(g, 322); const L = this.layers[this.li]; if (this.jet.busy) this.jet.draw(g);
     this.cups.forEach((c, i) => {
       shadow(g, c.x + 4, c.bot + 6, c.w * 1.25, 12, 0.32); const solid = this.v === 'mug' || this.v === 'teacup'; if (solid) { g.strokeStyle = INK; g.lineWidth = 17; g.beginPath(); g.arc(c.x + c.w + 6, (c.top + c.bot) / 2 - 6, 23, -1.5, 1.6); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 12; g.stroke(); }
       this.shape(g, c); g.fillStyle = solid ? '#fffaf6' : this.v === 'cases' ? '#ffd9e6' : this.v === 'ramekin' ? '#fff4ee' : 'rgba(235,245,255,.55)'; g.fill(); g.save(); this.shape(g, c); g.closePath(); g.clip();
@@ -51,9 +64,10 @@ export class Fill extends Scene {
       this.shape(g, c); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke(); if (this.v === 'glass' || this.v === 'tin' || this.v === 'bowl') { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(c.x - c.w + 12, c.top + 18); g.lineTo(c.x - lerp(c.w, c.w2, 0.75) + 12, c.bot - 32); g.stroke(); } if (this.v === 'cases') { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; for (const q of [-0.6, -0.2, 0.2, 0.6]) { g.beginPath(); g.moveTo(c.x + q * c.w, c.top + 3); g.lineTo(c.x + q * c.w2, c.bot - 3); g.stroke(); } }
       const ty = lerp(c.bot - 3, c.top + 2, L.to); const hit = Math.abs(this.lv[i] - L.to) < 0.06; g.setLineDash([7, 5]); g.strokeStyle = hit ? '#3fb981' : '#ff6f98'; g.lineWidth = 3; g.beginPath(); g.moveTo(c.x - c.w - 9, ty); g.lineTo(c.x + c.w + 9, ty); g.stroke(); g.setLineDash([]); g.fillStyle = hit ? '#3fb981' : '#ff6f98'; g.beginPath(); g.moveTo(c.x + c.w + 8, ty); g.lineTo(c.x + c.w + 18, ty - 6); g.lineTo(c.x + c.w + 18, ty + 6); g.fill();
     });
-    const flow = clamp((this.tilt - 0.35) / 0.65), i = this.cups.findIndex((c) => Math.abs(this.jx - c.x) < c.w); if (flow > 0) stream(g, this.jx - 2, 96, this.jx, i >= 0 ? this.level(i) + this.surf[i][12] : 330, 3 + flow * 7, L.c, this.t);
-    // the jug, tipping around its spout
-    g.save(); g.translate(this.jx - 4, 92 - (1 - this.tilt) * 10); g.rotate(this.tilt * 0.95 - 0.12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-16, 5); g.lineTo(-82, 3); g.bezierCurveTo(-92, 40, -92, 62, -80, 84); g.lineTo(-20, 84); g.bezierCurveTo(-8, 60, -12, 34, -8, 12); g.closePath(); g.fillStyle = 'rgba(240,248,255,.92)'; g.fill(); g.save(); g.clip(); g.fillStyle = L.c; g.rotate(-(this.tilt * 0.95 - 0.12)); g.fillRect(-160, 8 + (1 - this.tilt) * 12 + this.progress * 16, 240, 170); g.restore(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = INK; g.lineWidth = 12; g.beginPath(); g.arc(-90, 42, 22, 1.7, 4.6); g.stroke(); g.strokeStyle = '#ffc2d6'; g.lineWidth = 7; g.stroke(); g.restore(); if (L.id) this.sprite(g, L.id.includes(':') ? L.id : 'ing:' + L.id, 34, 36, 44);
+    puddle(g, this.wetX, 334, this.wet, this.out);
+    if (this.batter) { const b = this.bowl(); tipBowl(g, b, L.c, 'liquid'); paw(g, b.x - b.r * 0.98 * Math.cos(b.tilt), b.y + b.r * 0.4 - b.r * 0.98 * Math.sin(b.tilt), 1.1, b.tilt * 0.6); }
+    else { tipJug(g, this.jx - 7, this.jy + this.lipY, this.tilt * (0.5 + (1 - this.left) * 0.75) - 0.12, this.left, this.out, clamp((this.tilt - 0.4) / 0.32)); }
+    if (L.id) this.sprite(g, L.id.includes(':') ? L.id : 'ing:' + L.id, 324, 74, 42);
     this.bits.draw(g); if (this.layers.length > 1) text(g, `${this.li + 1}/${this.layers.length}`, 326, 30, 18);
   }
 }
@@ -114,7 +128,7 @@ export class LatteArt extends Scene {
   guide(t: number) { const k = t * 1.6; return this.art === 'heart' ? { x: CX + Math.sin(k) * 40, y: CY - 20 + Math.sin(k * 0.5) * 34 } : { x: CX + Math.sin(k * 1.7) * 44, y: CY + Math.sin(k * 0.6) * 60 }; }
   private pour(x: number, y: number, vx: number, vy: number, dt: number) { const r = this.art === 'drizzle' ? 0.1 : this.art === 'heart' || this.art === 'bear' ? 0.2 : 0.14; this.f.blob(x, y, r, this.ink, Math.min(1, dt * 26), 0.5); const sp = Math.hypot(vx, vy), k = sp > 1.6 ? 1.6 / sp : 1; this.f.stir(x, y, vx * k * 0.5, vy * k * 0.5, r * 1.2); this.milk -= dt / (this.art === 'drizzle' ? 8 : 7); }
   up() { this.last0 = null; }
-  private lumB = 0; private lumI = 0;
+  private lean = 0; private lumB = 0; private lumI = 0;
   /** 0 bare surface … 1 fully covered with the poured colour */
   private cover(x: number, y: number) { const sum = (h: string) => [1, 3, 5].reduce((a, k) => a + parseInt(h.slice(k, k + 2), 16), 0); if (!this.lumI) { this.lumB = sum(this.base); this.lumI = sum(this.ink); } const c = this.f.at(x, y); return clamp((c[0] + c[1] + c[2] - this.lumB) / (this.lumI - this.lumB)); }
   private rate() { let a = 0, an = 0, b = 0, bn = 0; for (let y = -0.88; y < 0.9; y += 0.07) for (let x = -0.88; x < 0.9; x += 0.07) { if (Math.hypot(x, y) > 0.88) continue; const w = this.cover(x, y); if (inside(this.art, x, y)) { a += w; an++; } else { b += w; bn++; } } return { inn: a / an, out: b / bn }; }
@@ -127,7 +141,7 @@ export class LatteArt extends Scene {
   assist() { const pts: [number, number][] = []; for (let y = -0.8; y < 0.8; y += 0.1) for (let x = -0.8; x < 0.8; x += 0.1) if (inside(this.art, x, y) && this.cover(x, y) < 0.6) pts.push([x, y]); if (pts.length < 6) { this.finish(); return; } for (let i = 0; i < 26 && pts.length; i++) { const [x, y] = pts.splice(Math.floor(Math.random() * pts.length), 1)[0]; this.f.blob(x, y, 0.13, this.ink, 0.8, 0.3); } this.milk -= 0.08; this.h.sfx('pour', { pitch: 1.3 }); this.canFinish = true; }
   draw(g: G) {
     counterTop(g, '#f3dcc4'); dishTop(g, 'cup', this.base); this.f.draw(g, CX, CY, 100, 100, 0.55); g.save(); g.globalAlpha = 0.62 + Math.sin(this.t * 4) * 0.14; g.drawImage(this.mask, CX - 100, CY - 100); g.restore(); const k = g.createRadialGradient(CX, CY, 70, CX, CY, 101); k.addColorStop(0, 'rgba(90,45,30,0)'); k.addColorStop(1, 'rgba(90,45,30,.35)'); ell(g, CX, CY, 101, 101, k, null);
-    const x = this.p?.x ?? 300, y = this.p?.y ?? 90; if (this.p && this.milk > 0) stream(g, x, y - 40, x, y, 5, this.ink, this.t); g.save(); g.translate(x, y - 44); g.rotate(this.p ? 0.5 : 0); if (this.art === 'drizzle') { g.beginPath(); g.moveTo(-5, 4); g.lineTo(5, 4); g.lineTo(18, -26); g.lineTo(18, -86); g.lineTo(-18, -86); g.lineTo(-18, -26); g.closePath(); g.fillStyle = ball(g, 0, -50, 26, 50, this.ink); } else { g.beginPath(); g.moveTo(2, 4); g.lineTo(-14, 0); g.lineTo(-66, -4); g.lineTo(-72, 58); g.lineTo(-8, 58); g.closePath(); g.fillStyle = vgrad(g, 0, 58, '#f4f7fc', '#aab4c8'); } g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); g.restore(); rr(g, 60, 366, 240, 16, 8, '#fff', INK, 2); rr(g, 63, 369, Math.max(0, 234 * clamp(this.milk)), 10, 5, this.ink === '#fffaf2' ? '#ffd9e6' : this.ink, null); this.bits.draw(g); void W; void topArea;
+    const x = this.p?.x ?? 300, y = this.p?.y ?? 90; if (this.p && this.milk > 0) stream(g, x, y - 40, x, y, 5, this.ink, this.t); g.save(); g.translate(x, y - 44); this.lean += ((this.p ? 0.55 + (1 - this.milk) * 0.55 : 0) - this.lean) * 0.2; g.rotate(this.lean); if (this.art === 'drizzle') { g.beginPath(); g.moveTo(-5, 4); g.lineTo(5, 4); g.lineTo(18, -26); g.lineTo(18, -86); g.lineTo(-18, -86); g.lineTo(-18, -26); g.closePath(); g.fillStyle = ball(g, 0, -50, 26, 50, this.ink); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); paw(g, 2, -62, 1, 0); } g.restore(); if (this.art !== 'drizzle') { g.save(); g.translate(x, y - 40); g.scale(0.74, 0.74); tipJug(g, 0, 0, this.lean, this.milk, this.ink, this.p ? 1 : 0); g.restore(); } rr(g, 60, 366, 240, 16, 8, '#fff', INK, 2); rr(g, 63, 369, Math.max(0, 234 * clamp(this.milk)), 10, 5, this.ink === '#fffaf2' ? '#ffd9e6' : this.ink, null); this.bits.draw(g); void W; void topArea;
   }
 }
 

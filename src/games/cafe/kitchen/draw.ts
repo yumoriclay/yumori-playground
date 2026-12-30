@@ -93,6 +93,9 @@ export function bowlGloss(g: G, x: number, y: number, r: number) {
 
 /* ─── tools ─── */
 export type Tool = 'whisk' | 'spatula' | 'spoon' | 'chopsticks';
+/** lean of a tool whose handle stays near the hand while its tip travels */
+export const wrist = (x: number, y: number, v = 0) => clamp(Math.atan2(80 - x * 0.55, 112 + y * 0.55) - 0.6 + clamp(v * 0.02, -0.14, 0.14), -0.65, 0.65);
+const grip = (g: G, y: number) => { ell(g, 1, y, 15, 12, '#fff5e8', INK, 2.4); ell(g, -3, y - 4, 6, 3, 'rgba(255,255,255,.95)', null); g.strokeStyle = 'rgba(107,74,90,.55)'; g.lineWidth = 1.8; for (const k of [-4, 1, 6]) { g.beginPath(); g.moveTo(-9, y + k); g.lineTo(-4, y + k); g.stroke(); } };
 export function tool(g: G, t: Tool, x: number, y: number, a = 0, dip = '') {
   g.save(); g.translate(x, y); g.lineCap = 'round'; g.lineJoin = 'round';
   g.save(); g.translate(10, 14); g.globalAlpha = 0.16; g.strokeStyle = '#5a2f2a'; g.lineWidth = 14; g.beginPath(); g.moveTo(0, 0); g.lineTo(62, -92); g.stroke(); g.restore();
@@ -115,7 +118,7 @@ export function tool(g: G, t: Tool, x: number, y: number, a = 0, dip = '') {
   } else {
     rr(g, -5, -140, 10, 120, 5, wood); ell(g, 0, 0, 19, 24, ball(g, 0, 0, 19, 24, '#e9b57c')); ell(g, 0, 2, 13, 17, dip || '#d9a066', null);
   }
-  g.restore();
+  grip(g, -112); g.restore();
 }
 
 /** a rope of piped cream along points; ridged like a star nozzle */

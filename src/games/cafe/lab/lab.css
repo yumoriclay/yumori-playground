@@ -226,3 +226,30 @@
   .bench-enter, .bench-tick, .bench-steps li.now, .bench-stars span.on, .bench-plate.lifted .bench-plate-dish, .bench-rays { animation: none !important; }
   .bench-stage.drop-ok { transform: none; }
 }
+
+/* pouring: everything turns around the lip, and what is inside stays level */
+.tip-vessel .tip-move { transform: translate(-22px, -14px); transition: transform 0.3s ease; }
+.tip-vessel .tip-rot { transform: rotate(4deg); transition: transform 0.38s cubic-bezier(0.4, 0, 0.3, 1); }
+.tip-vessel .tip-level { transform: rotate(-4deg) translateY(9px); transition: transform 0.38s cubic-bezier(0.4, 0, 0.3, 1); }
+.tip-vessel.pour .tip-move { transform: none; }
+.tip-vessel.pour .tip-rot { transform: rotate(48deg); }
+.tip-vessel.pour .tip-level { transform: rotate(-48deg) translateY(0); }
+.tip-vessel .tip-head { transform-origin: 0 0; animation: tip-head 0.2s 0.26s ease-in both; }
+@keyframes tip-head { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.tip-in { pointer-events: none; }
+.tip-in .tip-move { animation: tip-move 1.15s ease-in-out both; }
+.tip-in .tip-rot { animation: tip-rot 1.15s ease-in-out both; }
+.tip-in .tip-level { animation: tip-level 1.15s ease-in-out both; }
+.tip-in .tip-head { transform-origin: 0 0; animation: tip-head 0.18s 0.34s ease-in both; }
+.tip-in .tip-tail { transform-origin: 0 54px; animation: tip-tail 0.2s 0.78s ease-in both; }
+.tip-in .tip-grain { animation: tip-grain 0.25s linear infinite; }
+@keyframes tip-move { 0% { transform: translate(-34px, -46px); opacity: 0; } 18% { opacity: 1; } 26%, 72% { transform: none; opacity: 1; } 100% { transform: translate(-34px, -46px); opacity: 0; } }
+@keyframes tip-rot { 0%, 14% { transform: rotate(0deg); } 32% { transform: rotate(40deg); } 68% { transform: rotate(92deg); } 100% { transform: rotate(20deg); } }
+@keyframes tip-level { 0%, 14% { transform: rotate(0deg) translateY(7px); } 32% { transform: rotate(-40deg); } 68% { transform: rotate(-92deg); } 70%, 100% { transform: rotate(-20deg) translateY(90px); } }
+@keyframes tip-tail { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes tip-grain { to { stroke-dashoffset: -20; } }
+.bowl-fill { transition: cx 0.5s 0.4s, cy 0.5s 0.4s, rx 0.5s 0.4s, ry 0.5s 0.4s, fill 0.6s 0.4s; }
+@media (prefers-reduced-motion: reduce) { .tip-in { display: none; } .tip-vessel * { transition: none !important; animation: none !important; } }
+.oven-tin { transform-box: fill-box; transform-origin: 50% 100%; animation: oven-tin 0.7s cubic-bezier(0.3, 0, 0.3, 1) both; }
+@keyframes oven-tin { from { transform: translateY(34px) scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .oven-tin { animation: none; } }
