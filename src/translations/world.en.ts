@@ -413,7 +413,7 @@ const worldEn = {
     designNames: { strawberry: 'Strawberry', chocolate: 'Chocolate', matcha: 'Matcha', blueberry: 'Blueberry', lemon: 'Lemon', rainbow: 'Rainbow', honey: 'Honey', mochi: 'Mochi', caramel: 'Caramel', galaxy: 'Galaxy', peppermint: 'Peppermint', kurma: 'Date palm', sakura: 'Sakura', merahPutih: 'Red & white' } as Record<string, string>,
     studio: 'Cake studio',
     wiggle: 'Tap to wobble the cake',
-    feel: { cake: 'Soft bounce', jelly: 'Very wobbly', pudding: 'Slow jiggle', pancake: 'Fluffy', macaron: 'Light', mochi: 'Squishy', cookie: 'Firm', icecream: 'Cool and steady' } as Record<string, string>,
+    feel: { cake: 'Soft bounce', jelly: 'Very wobbly', pudding: 'Slow jiggle', pancake: 'Fluffy', macaron: 'Light', mochi: 'Squishy', cookie: 'No wobble', icecream: 'Cool and steady' } as Record<string, string>,
     studioHint: 'Mix and match — your tower is built just like this.',
     surprise: 'Surprise me',
     tabs: { kind: 'Kind', shape: 'Shape', cake: 'Flavour', cream: 'Cream', sprinkle: 'Sprinkles', topper: 'Topper', plate: 'Plate', scene: 'Place' } as Record<string, string>,

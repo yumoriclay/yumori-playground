@@ -415,7 +415,7 @@ const worldId: WorldTranslation = {
     designNames: { strawberry: 'Stroberi', chocolate: 'Cokelat', matcha: 'Matcha', blueberry: 'Bluberi', lemon: 'Lemon', rainbow: 'Pelangi', honey: 'Madu', mochi: 'Mochi', caramel: 'Karamel', galaxy: 'Galaksi', peppermint: 'Permen mint', kurma: 'Kurma', sakura: 'Sakura', merahPutih: 'Merah putih' },
     studio: 'Studio kue',
     wiggle: 'Ketuk untuk menggoyang kue',
-    feel: { cake: 'Empuk memantul', jelly: 'Goyang banget', pudding: 'Goyang pelan', pancake: 'Mengembang', macaron: 'Ringan', mochi: 'Kenyal', cookie: 'Kokoh', icecream: 'Dingin dan stabil' },
+    feel: { cake: 'Empuk memantul', jelly: 'Goyang banget', pudding: 'Goyang pelan', pancake: 'Mengembang', macaron: 'Ringan', mochi: 'Kenyal', cookie: 'Tidak goyang', icecream: 'Dingin dan stabil' },
     studioHint: 'Padukan sesukamu — menaramu akan tampil persis seperti ini.',
     surprise: 'Acak',
     tabs: { kind: 'Jenis', shape: 'Model', cake: 'Rasa', cream: 'Krim', sprinkle: 'Taburan', topper: 'Puncak', plate: 'Piring', scene: 'Tempat' },

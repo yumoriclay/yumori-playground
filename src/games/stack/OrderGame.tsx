@@ -101,7 +101,7 @@ export default function OrderGame({ onExit }: { onExit: (again?: boolean) => voi
       if (s.run) {
         s.x += s.dir * s.speed * dt;
         if (s.x + s.w > W) { s.x = W - s.w; s.dir = -1; turnFlavour(); } else if (s.x < 0) { s.x = 0; s.dir = 1; turnFlavour(); }
-        if (mover.current) mover.current.style.transform = `translate(${s.x + j.top.x}px, ${j.top.y - (calm ? 0 : 12)}px)`;
+        if (mover.current) mover.current.style.transform = `translate(${s.x + j.top.x}px, ${j.top.y - (j.calm ? 0 : 12)}px)`;
       }
       raf = requestAnimationFrame(frame);
     };

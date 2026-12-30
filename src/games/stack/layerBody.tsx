@@ -3,7 +3,7 @@ const O = '#6b4a5a';
 const S = { stroke: O, strokeWidth: 2.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 /** how each kind moves: sideways push, layer ties, pull to the middle, damping, squash */
-export interface Feel { side: number; tie: number; home: number; damp: number; soft: number; settle: number; squash: number; sound: 'drop' | 'bubble' | 'place' | 'pop' | 'boing' | 'crunch' | 'snap' }
+export interface Feel { /** no jelly at all: layers just click into place */ rigid?: boolean; side: number; tie: number; home: number; damp: number; soft: number; settle: number; squash: number; sound: 'drop' | 'bubble' | 'place' | 'pop' | 'boing' | 'crunch' | 'snap' }
 export const FEEL: Record<string, Feel> = {
   cake: { side: 0.55, tie: 900, home: 46, damp: 4.4, soft: 320, settle: 12, squash: 0.7, sound: 'drop' },
   jelly: { side: 1.3, tie: 620, home: 20, damp: 2, soft: 200, settle: 5, squash: 1.5, sound: 'bubble' },
@@ -11,7 +11,7 @@ export const FEEL: Record<string, Feel> = {
   pancake: { side: 0.6, tie: 900, home: 50, damp: 6, soft: 280, settle: 12, squash: 0.95, sound: 'place' },
   macaron: { side: 0.45, tie: 1000, home: 70, damp: 6, soft: 420, settle: 14, squash: 0.5, sound: 'pop' },
   mochi: { side: 0.8, tie: 700, home: 34, damp: 3.4, soft: 150, settle: 5.5, squash: 1.9, sound: 'boing' },
-  cookie: { side: 0.28, tie: 1100, home: 90, damp: 8, soft: 520, settle: 20, squash: 0.2, sound: 'crunch' },
+  cookie: { rigid: true, side: 0.28, tie: 1100, home: 90, damp: 8, soft: 520, settle: 20, squash: 0.2, sound: 'crunch' },
   icecream: { side: 0.5, tie: 950, home: 50, damp: 5, soft: 300, settle: 12, squash: 0.65, sound: 'snap' },
 };
 

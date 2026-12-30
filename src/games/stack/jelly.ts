@@ -22,7 +22,9 @@ export class Jelly {
   nerves = 0;
   top = { x: 0, y: 0 };
   feel: Feel;
-  constructor(private calm: boolean, kind = 'cake') { this.feel = FEEL[kind] ?? FEEL.cake; }
+  /** true when nothing should wobble: firm kinds, or reduced motion */
+  readonly calm: boolean;
+  constructor(calm: boolean, kind = 'cake') { this.feel = FEEL[kind] ?? FEEL.cake; this.calm = calm || !!this.feel.rigid; }
 
   /** hand over the layer elements, bottom first */
   bind(els: (HTMLElement | SVGElement)[]) {

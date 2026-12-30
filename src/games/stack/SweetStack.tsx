@@ -140,7 +140,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           m.x = 0;
           m.dir = 1;
         }
-        if (moverRef.current) moverRef.current.style.transform = `translate(${m.x + j.top.x}px, ${j.top.y - (calm ? 0 : 12)}px)`;
+        if (moverRef.current) moverRef.current.style.transform = `translate(${m.x + j.top.x}px, ${j.top.y - (j.calm ? 0 : 12)}px)`;
       }
       raf = requestAnimationFrame(frame);
     };
@@ -445,7 +445,7 @@ function Game({ mode, design, onExit }: { mode: Mode; design: string; onExit: (a
           {look.scene !== 'kitchen' && W > 0 && (
             <svg className="stk-scene" viewBox="0 0 360 480" width={W} height={(W * 480) / 360} aria-hidden="true"><SceneArt id={look.scene} /></svg>
           )}
-          <div className="stk-tower" ref={towerRef} style={{ transformOrigin: `50% calc(100% - ${baseY}px)`, transform: finale ? `scale(${zoom})` : undefined }}>
+          <div className={`stk-tower ${look.kind === 'cookie' && wobbly && !finale ? 'wobble' : ''}`} ref={towerRef} style={{ transformOrigin: `50% calc(100% - ${baseY}px)`, transform: finale ? `scale(${zoom})` : undefined }}>
             {W > 0 && <svg className="stk-plate-art" style={{ left: W * 0.12, bottom: baseY - 18 }} width={W * 0.76} height={24} viewBox={`0 0 ${W * 0.76} 24`} aria-hidden="true"><PlateArt id={look.plate} w={W * 0.76} /></svg>}
             {layers.map((l, i) => (
               <div key={i} data-jl className={`stk-layer ${i === 0 ? 'base' : ''}`} style={{ left: l.x, width: l.w, bottom: baseY + i * LH }}>
