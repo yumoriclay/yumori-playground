@@ -63,7 +63,7 @@ export interface Creation {
   /** 0..1 */
   creamCover?: number;
   swirls?: number;
-  toppings?: { id: string; x: number; y: number }[];
+  toppings?: { id: string; x: number; y: number; v?: number; a?: number; s?: number; u?: number }[];
   /** marked as a favourite in the recipe book */
   fav?: boolean;
   /** other stations */

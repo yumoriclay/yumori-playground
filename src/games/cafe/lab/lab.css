@@ -253,3 +253,6 @@
 .oven-tin { transform-box: fill-box; transform-origin: 50% 100%; animation: oven-tin 0.7s cubic-bezier(0.3, 0, 0.3, 1) both; }
 @keyframes oven-tin { from { transform: translateY(34px) scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .oven-tin { animation: none; } }
+.top-drop { animation: top-drop 0.55s cubic-bezier(0.3, 0, 0.6, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes top-drop { 0% { transform: translateY(-60px); opacity: 0; } 20% { opacity: 1; } 55% { transform: translateY(0) scale(1, 1); } 70% { transform: scale(1.14, 0.84); } 85% { transform: scale(0.96, 1.05); } }
+@media (prefers-reduced-motion: reduce) { .top-drop { animation: none; } }

@@ -1,5 +1,5 @@
 import { memo, useId } from 'react';
-import IngIcon from '../cook/IngIcon';
+import { Toppings, type Placed } from './toppingArt';
 
 /**
  * Drawings for the cake bench. Every scene uses the same 300×210 box, so the
@@ -99,7 +99,7 @@ export interface CakeLook {
   /** spread cream spots (indexes into CELLS) or a 0..1 amount */
   cells: number[] | number;
   swirls: number[] | number;
-  toppings: { id: string; x: number; y: number; key?: string | number }[];
+  toppings: Placed[];
 }
 
 export const CakeSvg = memo(function CakeSvg({ look, showSlots }: { look: CakeLook; showSlots?: boolean }) {
@@ -132,37 +132,16 @@ export const CakeSvg = memo(function CakeSvg({ look, showSlots }: { look: CakeLo
           <circle cx={0} cy={-8} r={3} fill={look.cream} stroke={shade} strokeWidth={1.5} />
         </g>
       ))}
+      <Toppings list={look.toppings} soft={cells.length ? look.cream : null} shade={blend(look.cream, O, 0.3)} />
     </svg>
   );
 });
-
-/** one topping in the HTML layer (sprinkles are a little scatter of dots) */
-export function Topping({ id }: { id: string }) {
-  if (id === 'sprinkles') {
-    const c = ['#ff8fb1', '#8fd3f7', '#ffd36b', '#a6d98c', '#c9a6f0'];
-    return (
-      <svg viewBox="-20 -20 40 40" width="100%" height="100%" aria-hidden>
-        {Array.from({ length: 9 }, (_, i) => {
-          const a = i * 2.1;
-          const r = 4 + (i % 3) * 5;
-          return <rect key={i} x={Math.cos(a) * r - 3} y={Math.sin(a) * r - 1.2} width={6} height={2.4} rx={1.2} fill={c[i % c.length]} transform={`rotate(${i * 40} ${Math.cos(a) * r} ${Math.sin(a) * r})`} />;
-        })}
-      </svg>
-    );
-  }
-  return <IngIcon id={id} size="100%" />;
-}
 
 /** a finished cake (result screen, creation gallery) */
 export function CakeView({ look, className = '' }: { look: CakeLook; className?: string }) {
   return (
     <div className={`bench-stage cake-view ${className}`}>
       <CakeSvg look={look} />
-      {look.toppings.map((p, i) => (
-        <span key={p.key ?? i} className="bench-topping still" style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%` }}>
-          <Topping id={p.id} />
-        </span>
-      ))}
     </div>
   );
 }

@@ -29,6 +29,7 @@ export default function KitchenStage({ step, upgrades, onDone, intro = true, com
     loadSprites(spritesOf(step));
     const words: Record<string, string> = {};
     Object.entries(t.cafe2.ing).forEach(([k, v]) => { words[`ing:${k}`] = v as string; });
+    Object.entries(K.tops).forEach(([k, v]) => { words[`top:${k}`] = v; });
     return makeScene(step, { sfx, img: getSprite, words, upgrades });
     // a scene lives exactly as long as its step
     // eslint-disable-next-line react-hooks/exhaustive-deps

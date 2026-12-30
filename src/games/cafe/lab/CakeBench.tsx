@@ -11,7 +11,9 @@ import { TipIn, isPourable } from './tipArt';
 import KitchenStage from '../kitchen/KitchenStage';
 import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
 import { dishName } from './CreationView';
-import { BowlFront, CakeSvg, CakeView, CELLS, H, OvenView, SWIRLS, TOP, Topping, W, bakedColor, blend, onTop } from './CakeArt';
+import { paintNode } from '../kitchen/sprites';
+import type { Placed } from './toppingArt';
+import { BowlFront, CakeSvg, CakeView, CELLS, H, OvenView, SWIRLS, TOP, W, bakedColor, blend, onTop } from './CakeArt';
 
 /* ───────────── data for the cake bench ───────────── */
 type Stage = 'bowl' | 'mix' | 'mold' | 'oven' | 'cream' | 'decorate' | 'result';
@@ -83,8 +85,8 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   const tasted = useRef(false);
   const lastRustle = useRef(0);
   /* decorate */
-  const [tops, setTops] = useState<{ key: number; id: string; x: number; y: number }[]>([]);
-  const moving = useRef<{ key: number; dx: number; dy: number } | null>(null);
+  const [tops, setTops] = useState<Placed[]>([]);
+  const topsRef = useRef<Placed[]>([]);
   /* result */
   const [outcome, setOutcome] = useState<CakeOutcome | null>(null);
   
@@ -234,21 +236,23 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   const creamScore = () => clamp(0.55 * Math.min(1, cover / 0.9) + 0.45 * Math.min(1, swirls.length / 8), 0.2);
 
   /* ── decorate ── */
-  const addTopping = (id: string, at: { x: number; y: number } | null) => {
-    if (tops.length >= MAX_TOPPINGS) { sfx('wrong'); setNote(L.decorate.full); return; }
-    let p = at;
-    if (!p) {
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * 0.7;
-      p = { x: TOP.cx + Math.cos(a) * TOP.rx * r, y: TOP.cy + Math.sin(a) * TOP.ry * r };
-    }
-    if (onTop(p.x, p.y) > 1.05) { sfx('wrong'); return; }
-    setNote('');
-    sfx('place', { pitch: 0.9 + Math.random() * 0.3 });
-    setTops((t0) => [...t0, { key: ++dropKey.current, id, x: p!.x, y: p!.y }]);
-    if (tops.length === 2) say('cheer', L.yumori.deco, 1400);
-  };
-  const decorScore = () => {
+  const decoStep = useMemo<KStep | null>(() => {
+    if (stage !== 'decorate') return null;
+    const img = `cake:${cells.length}:${swirls.join('.')}:${sponge}:${creamColor}`;
+    paintNode(img, <CakeSvg look={{ sponge, cream: creamColor, cells, swirls, toppings: [] }} />, 1080, 756);
+    return {
+      k: 'garnish', on: 'cake', base: creamColor, items: TOPPINGS, need: 6,
+      back: {
+        img, ...TOP, soft: cells.length ? creamColor : null, max: MAX_TOPPINGS,
+        mounts: swirls.map((i) => ({ x: SWIRLS[i].x, y: SWIRLS[i].y, h: 9, r: 9 })),
+        out: (l) => { topsRef.current = l; },
+        cheer: () => say('cheer', L.yumori.deco, 1400),
+      },
+    };
+    // the cake is finished with cream by now: one picture for the whole step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+  const decorScore = (tops: Placed[]) => {
     const n = tops.length;
     const count = n === 0 ? 0.2 : n < 3 ? 0.6 : n <= 9 ? 1 : 0.8;
     if (!n) return 0.3;
@@ -261,6 +265,8 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
 
   /* ── result ── */
   const finish = () => {
+    const tops = topsRef.current;
+    setTops(tops);
     const ings = [
       ...Object.entries(BASE).map(([k]) => k),
       ...EXTRA_BASE.filter((k) => counts[k]),
@@ -271,7 +277,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
     const tasteIngs = [...flavors, ...(cells.length || swirls.length ? [CREAMS[cream].ing] : []), ...tops.map((x) => x.id)];
     const ev = evaluateDish(store, 'cake', tasteIngs, recipe, mode);
     const baking = 0.3 * tinScore.current + 0.7 * bakeScore.current;
-    const q = weighQuality([[0.12, bowlScore()], [0.16, mixScore.current], [0.24, baking], [0.16, creamScore()], [0.16, decorScore()], [0.16, ev.h.score]], ev.matchesOrder);
+    const q = weighQuality([[0.12, bowlScore()], [0.16, mixScore.current], [0.24, baking], [0.16, creamScore()], [0.16, decorScore(tops)], [0.16, ev.h.score]], ev.matchesOrder);
     const creation: Creation = {
       id: `c${Date.now().toString(36)}`,
       kind: 'cake',
@@ -282,7 +288,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       cream: creamColor,
       creamCover: cover,
       swirls: swirls.length,
-      toppings: tops.map(({ id, x, y }) => ({ id, x: Math.round(x), y: Math.round(y) })),
+      toppings: tops,
       quality: q,
       at: Date.now(),
       recipe: recipe?.id,
@@ -302,7 +308,8 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
 
       {stage === 'mix' && <KitchenStage step={mixStep} upgrades={upgrades} onDone={mixDone} compact />}
       {stage === 'mold' && <KitchenStage step={tinStep} upgrades={upgrades} onDone={tinDone} compact />}
-      {stage !== 'result' && stage !== 'mix' && stage !== 'mold' && (
+      {decoStep && <KitchenStage step={decoStep} upgrades={upgrades} onDone={finish} compact />}
+      {stage !== 'result' && stage !== 'mix' && stage !== 'mold' && stage !== 'decorate' && (
         <div
           className={`bench-stage stage-${stage}`}
           ref={stageRef}
@@ -311,23 +318,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
           }}
           onPointerMove={(e) => {
             if (stage === 'cream') creamMove(e);
-            if (stage === 'decorate' && moving.current) {
-              const p = sceneXY(e, stageRef.current);
-              const m = moving.current;
-              setTops((ts) => ts.map((x) => (x.key === m.key ? { ...x, x: p.x - m.dx, y: p.y - m.dy } : x)));
-            }
-          }}
-          onPointerUp={() => {
-            if (stage === 'decorate' && moving.current) {
-              const k = moving.current.key;
-              moving.current = null;
-              setTops((ts) => {
-                const it = ts.find((x) => x.key === k);
-                if (it && onTop(it.x, it.y) > 1.25) { sfx('remove'); return ts.filter((x) => x.key !== k); }
-                sfx('place');
-                return ts.map((x) => (x.key === k ? { ...x, x: clamp(x.x, TOP.cx - TOP.rx, TOP.cx + TOP.rx), y: clamp(x.y, TOP.cy - TOP.ry, TOP.cy + TOP.ry) } : x));
-              });
-            }
           }}
           onPointerLeave={() => stage === 'cream' && setBag(null)}
         >
@@ -367,30 +357,10 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             </>
           )}
 
-          {(stage === 'cream' || stage === 'decorate') && (
+          {stage === 'cream' && (
             <>
-              <CakeSvg look={{ sponge, cream: creamColor, cells, swirls, toppings: [] }} showSlots={stage === 'cream'} />
-              {tops.map((p) => (
-                <motion.span
-                  key={p.key}
-                  className="bench-topping"
-                  style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%` }}
-                  initial={reduce ? false : { scale: 0, y: -20 }}
-                  animate={{ scale: 1, y: 0 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-                  onPointerDown={(e) => {
-                    if (stage !== 'decorate') return;
-                    e.stopPropagation();
-                    stageRef.current?.setPointerCapture(e.pointerId);
-                    const q = sceneXY(e, stageRef.current);
-                    moving.current = { key: p.key, dx: q.x - p.x, dy: q.y - p.y };
-                    sfx('pickup');
-                  }}
-                >
-                  <Topping id={p.id} />
-                </motion.span>
-              ))}
-              {stage === 'cream' && bag && <span className="bench-bag" style={{ left: `${(bag.x / W) * 100}%`, top: `${(bag.y / H) * 100}%`, ['--cream' as string]: creamColor }} aria-hidden />}
+              <CakeSvg look={{ sponge, cream: creamColor, cells, swirls, toppings: [] }} showSlots />
+              {bag && <span className="bench-bag" style={{ left: `${(bag.x / W) * 100}%`, top: `${(bag.y / H) * 100}%`, ['--cream' as string]: creamColor }} aria-hidden />}
             </>
           )}
         </div>
@@ -459,23 +429,12 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
           </>
         )}
 
-        {stage === 'decorate' && (
-          <>
-            <p className="cook-hint">{L.decorate.hint}</p>
-            <Tray items={TOPPINGS} onDrop={addTopping} target={stageRef} label={t.cafe2.cook.stepNames.top} />
-            <div className="bench-row">
-              <small className="muted-text">{L.decorate.count(tops.length)}</small>
-              <button className="btn btn-primary" onClick={finish}>{L.decorate.finish} ✨</button>
-            </div>
-          </>
-        )}
-
         {stage === 'result' && outcome && (
           <ResultPanel
             view={<CakeView look={{ sponge: outcome.creation.sponge!, cream: outcome.creation.cream!, cells: outcome.creation.creamCover ?? 1, swirls: outcome.creation.swirls ?? 0, toppings: outcome.creation.toppings ?? [] }} className="big" />}
             name={cakeName(t, outcome.creation)}
             outcome={outcome}
-            scores={[['bowl', bowlScore()], ['mix', mixScore.current], ['bake', 0.3 * tinScore.current + 0.7 * bakeScore.current], ['cream', creamScore()], ['decor', decorScore()], ['harmony', outcome.harmony.score]]}
+            scores={[['bowl', bowlScore()], ['mix', mixScore.current], ['bake', 0.3 * tinScore.current + 0.7 * bakeScore.current], ['cream', creamScore()], ['decor', decorScore(tops)], ['harmony', outcome.harmony.score]]}
             mode={mode}
             store={store}
             onFinish={onFinish}

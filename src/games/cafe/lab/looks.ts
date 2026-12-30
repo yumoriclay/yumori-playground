@@ -1,3 +1,4 @@
+import type { Placed } from './toppingArt';
 /** What a finished dish from each station looks like (saved with creations). */
 
 export interface DrinkLook {
@@ -18,7 +19,7 @@ export interface DessertLook {
   base: 'pancake' | 'parfait' | 'pudding';
   cream: { x: number; y: number }[];
   creamColor: string;
-  fruits: { id: string; x: number; y: number }[];
+  fruits: Placed[];
   sauce: { color: string; pts: number[] } | null;
   sprinkle: { kind: string; dots: number[] } | null;
 }

@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { H, W, Topping, blend } from './CakeArt';
+import { H, W, blend } from './CakeArt';
+import { Toppings } from './toppingArt';
 import type { DessertLook } from './looks';
 
 const O = '#6b4a5a';
@@ -97,6 +98,7 @@ export const DessertSvg = memo(function DessertSvg({ look, glow }: { look: Desse
           ? <rect key={i} x={x - 3} y={y - 1} width={6} height={2.4} rx={1.2} fill={c[i % c.length]} transform={`rotate(${(i * 47) % 180} ${x} ${y})`} />
           : <circle key={i} cx={x} cy={y} r={1.6} fill={c[i % c.length]} opacity={0.9} />;
       })}
+      <Toppings list={look.fruits} soft={look.base === 'parfait' ? '#fffaf2' : null} shade="#cbb0a8" />
     </svg>
   );
 });
@@ -106,11 +108,6 @@ export function DessertView({ look, className = '' }: { look: DessertLook; class
   return (
     <div className={`bench-stage cake-view ${className}`}>
       <DessertSvg look={look} />
-      {look.fruits.map((p, i) => (
-        <span key={i} className="bench-topping still" style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%` }}>
-          <Topping id={p.id} />
-        </span>
-      ))}
     </div>
   );
 }

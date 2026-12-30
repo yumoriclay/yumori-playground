@@ -1,12 +1,14 @@
-import { useCallback, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import type { CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
 import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
-import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
-import { H, Topping, W } from './CakeArt';
+import { BenchHead, ResultPanel, cheerFor, clamp, evaluateDish, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
+import KitchenStage from '../kitchen/KitchenStage';
+import type { KStep } from '../kitchen';
+import { paintNode } from '../kitchen/sprites';
+import type { Placed } from './toppingArt';
 import { CREAMS } from './CakeBench';
 import { DessertSvg, DessertView, SURFACE, onSurface } from './dessertArt';
 import { dishName } from './CreationView';
@@ -41,13 +43,12 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
   const [note, setNote] = useState('');
   const [creamKind, setCreamKind] = useState('vanilla');
   const [cream, setCream] = useState<{ x: number; y: number }[]>([]);
-  const [fruits, setFruits] = useState<{ key: number; id: string; x: number; y: number }[]>([]);
+  const [fruits, setFruits] = useState<Placed[]>([]);
   const [sauce, setSauce] = useState<string | null>(null);
   const [pts, setPts] = useState<number[]>([]);
   const [sprinkle, setSprinkle] = useState('sprinkles');
   const [dots, setDots] = useState<number[]>([]);
   const [outcome, setOutcome] = useState<BenchOutcome | null>(null);
-  const keyN = useRef(0);
   const drag = useRef<{ x: number; dir: number; travel: number; last: number } | null>(null);
   const lastSfx = useRef(0);
   const tasted = useRef(false);
@@ -60,7 +61,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
     base,
     cream,
     creamColor: CREAMS[creamKind].color,
-    fruits: fruits.map(({ id, x, y }) => ({ id, x: Math.round(x), y: Math.round(y) })),
+    fruits,
     sauce: sauce && pts.length ? { color: SAUCES[sauce], pts } : null,
     sprinkle: dots.length ? { kind: sprinkle, dots } : null,
   };
@@ -80,20 +81,22 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
     sfx('pop', { pitch: 0.95 + cream.length * 0.05 });
     if (!tasted.current) { tasted.current = true; say('taste', L.yumori.taste, 1800); }
   };
-  const addFruit = (id: string, at: { x: number; y: number } | null) => {
-    if (fruits.length >= MAX_FRUIT) { sfx('wrong'); setNote(L.decorate.full); return; }
-    let p = at;
-    if (!p) {
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * 0.7;
-      p = { x: surf.cx + Math.cos(a) * surf.rx * r, y: surf.cy + Math.sin(a) * surf.ry * r };
-    }
-    if (onSurface(base, p.x, p.y) > 1.1) { sfx('wrong'); return; }
-    setNote('');
-    setFruits((f) => [...f, { key: ++keyN.current, id, x: p!.x, y: p!.y - 6 }]);
-    sfx('place', { pitch: 0.9 + Math.random() * 0.3 });
-    if (fruits.length === 2) say('cheer', L.yumori.deco, 1300);
-  };
+  const fruitStep = useMemo<KStep | null>(() => {
+    if (stage !== 'fruit') return null;
+    const img = `dessert:${base}:${creamKind}:${cream.map((c) => `${c.x}.${c.y}`).join('-')}`;
+    paintNode(img, <DessertSvg look={{ ...look, fruits: [] }} />, 1080, 756);
+    return {
+      k: 'garnish', on: 'plate', base: '#fffaf2', items: FRUITS, need: 5,
+      back: {
+        img, ...surf, soft: base === 'parfait' ? '#fffaf2' : null, max: MAX_FRUIT,
+        mounts: cream.map((c) => ({ x: c.x, y: c.y, h: 17, r: 12 })),
+        out: (l) => setFruits(l),
+        cheer: () => say('cheer', L.yumori.deco, 1300),
+      },
+    };
+    // one picture for the whole step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
 
   const down = (e: React.PointerEvent) => {
     const p = sceneXY(e, stageRef.current);
@@ -189,27 +192,10 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
   return (
     <div className="bench" role="dialog" aria-label={L.dessertStages[stage]}>
       <BenchHead stages={stages} current={stage} labels={L.dessertStages} chef={chef} />
-      {stage !== 'result' && (
+      {fruitStep && <KitchenStage step={fruitStep} upgrades={store.cafe.upgrades} onDone={() => { sfx('confirm'); go('sauce'); }} compact />}
+      {stage !== 'result' && stage !== 'fruit' && (
         <div className={`bench-stage dessert-stage stage-${stage}`} ref={stageRef} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null; }}>
-          <DessertSvg look={look} glow={stage === 'cream' || stage === 'fruit'} />
-          {fruits.map((p) => (
-            <motion.span
-              key={p.key}
-              className="bench-topping"
-              style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%` }}
-              initial={reduce ? false : { scale: 0, y: -20 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-              onPointerDown={(e) => {
-                if (stage !== 'fruit') return;
-                e.stopPropagation();
-                setFruits((f) => f.filter((x) => x.key !== p.key));
-                sfx('remove');
-              }}
-            >
-              <Topping id={p.id} />
-            </motion.span>
-          ))}
+          <DessertSvg look={look} glow={stage === 'cream'} />
         </div>
       )}
 
@@ -242,17 +228,6 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
               {cream.length > 0 && <button className="btn btn-ghost sm" onClick={() => { setCream([]); sfx('remove'); }}>{D.clear}</button>}
             </div>
             <button className="btn btn-primary" onClick={() => { sfx('confirm'); go('fruit'); }}>{cream.length ? D.next : D.skip} ▸</button>
-          </>
-        )}
-
-        {stage === 'fruit' && (
-          <>
-            <p className="cook-hint">{D.fruit}</p>
-            <Tray items={FRUITS} onDrop={addFruit} target={stageRef} label={L.dessertStages.fruit} />
-            <div className="bench-row">
-              <small className="muted-text">{L.decorate.count(fruits.length)}</small>
-              <button className="btn btn-primary" onClick={() => { sfx('confirm'); go('sauce'); }}>{D.next} ▸</button>
-            </div>
           </>
         )}
 

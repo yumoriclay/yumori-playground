@@ -3,7 +3,8 @@ import type { Host, Scene } from './scene';
 import { Add, Crack, Knead, Mix, Roll, Slice, Stamp, Whip, type MixOpt, type SliceWhat } from './prep';
 import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
 import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
-import { Dip, Dust, Garnish, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
+import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
+import { Garnish, type Backdrop } from './garnish';
 import type { TopKind } from './draw';
 
 /** say: which short instruction to show (defaults to the gesture's own) */
@@ -33,7 +34,7 @@ export type KStep =
   | S<'stack', { n: number; colors: string[]; kind: 'crepe' | 'macaron' | 'puff' | 'dorayaki' | 'cake' }>
   | S<'dip', { n: number; color: string; raw: string; kind: 'finger' | 'donut' | 'eclair' }>
   | S<'dust', { color: string; on: TopKind; base: string; base2?: string; deco?: { id?: string; cream?: string; n: number } }>
-  | S<'garnish', { items: string[]; on: TopKind; base: string; base2?: string; need?: number; cream?: string }>
+  | S<'garnish', { items: string[]; on: TopKind; base: string; base2?: string; need?: number; cream?: string; back?: Backdrop }>
   | S<'laminate', { color: string }>
   | S<'rollup', { color: string; inner: string; kind: 'sheet' | 'triangle'; n?: number; dots?: string }>
   | S<'wrap', { color: string; fill: string[] }>;
@@ -74,15 +75,17 @@ export function makeScene(s: KStep, h: Host): Scene {
 /** the illustrations a step paints */
 export function spritesOf(s: KStep): string[] {
   const out: string[] = [];
-  if (s.k === 'add' || s.k === 'garnish') out.push(...s.items);
+  if (s.k === 'add') out.push(...s.items);
+  if (s.k === 'garnish' && s.items.includes('sprinkles')) out.push('sprinkles');
   if (s.k === 'crack') out.push('egg');
   if (s.k === 'mix' && s.chunks) out.push(s.chunks);
   if (s.k === 'stove' && s.pieces) out.push(s.pieces);
   if (s.k === 'fill') s.layers.forEach((l) => l.id && !l.id.includes(':') && out.push(l.id));
-  if (s.k === 'dust' && s.deco?.id) out.push(s.deco.id);
   if (s.k === 'rollup' && s.dots) out.push(s.dots);
   if (s.k === 'wrap') out.push(...s.fill);
   const r = out.map((i) => 'ing:' + i);
   if (s.k === 'shake') r.push('art:yumoriMini');
+  if (s.k === 'dust' && s.deco?.id) for (let v = 0; v < 3; v++) r.push(`top:${s.deco.id}:${v}`);
+  if (s.k === 'garnish') s.items.forEach((i) => { for (let v = 0; v < 3; v++) r.push(`top:${i}:${v}${i === 'cream' ? ':' + (s.back?.soft ?? s.cream ?? '#fffaf2') : ''}`); });
   return [...new Set(r)];
 }

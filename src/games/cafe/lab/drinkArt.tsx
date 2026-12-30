@@ -1,3 +1,4 @@
+import { Toppings } from './toppingArt';
 import { memo, useId } from 'react';
 import { TipVessel } from './tipArt';
 import { H, W, blend } from './CakeArt';
@@ -84,11 +85,14 @@ export const GlassView = memo(function GlassView({ look, jug, pouring = false, s
             <path d={`M${150 - 14} ${g.top - 16} C 140 ${g.top - 34} 160 ${g.top - 34} ${150 + 12} ${g.top - 16}`} fill="#fffaf2" stroke={O} strokeWidth={2.5} />
           </g>
         )}
-        {look.toppings.includes('chocolate') && Array.from({ length: 6 }, (_, i) => <rect key={`c${i}`} x={140 + (i % 3) * 8} y={g.top - (look.toppings.includes('cream') ? 24 : 4) + Math.floor(i / 3) * 5} width={5} height={3} rx={1} fill="#8a5642" />)}
-        {look.toppings.includes('strawberry') && <g transform={`translate(${g.tr - 10} ${g.top - 2})`}><path d="M0 -10 C 10 -10 12 4 0 12 C -12 4 -10 -10 0 -10 Z" fill="#ff7f9e" stroke={O} strokeWidth={2} /><path d="M-5 -10 L0 -15 L5 -10 Z" fill="#7fc97f" /></g>}
-        {look.toppings.includes('cherry') && <g transform={`translate(150 ${g.top - (look.toppings.includes('cream') ? 34 : 10)})`}><path d="M0 -4 C 4 -14 10 -16 14 -18" fill="none" stroke="#5b8a4a" strokeWidth={2} /><circle r={7} fill="#ff5f7f" stroke={O} strokeWidth={2} /></g>}
-        {look.toppings.includes('mint') && <path transform={`translate(${g.tl + 16} ${g.top - (look.toppings.includes('cream') ? 12 : 2)}) rotate(-30)`} d="M0 0 C 6 -10 16 -10 20 0 C 16 10 6 10 0 0 Z" fill="#9fe3c0" stroke={O} strokeWidth={2} />}
-        {look.toppings.includes('sakura') && <g transform={`translate(${150 + 18} ${g.top - (look.toppings.includes('cream') ? 20 : 2)})`}>{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx={0} cy={-6} rx={4} ry={6} fill="#ffc2d6" stroke={O} strokeWidth={1.2} transform={`rotate(${a})`} />)}<circle r={2.5} fill="#ffd36b" /></g>}
+        {(() => {
+          const cream = look.toppings.includes('cream');
+          const y = g.top + (cream ? -15 : 3);
+          const spot: Record<string, [number, number, number, number, number]> = { cherry: [146, cream ? g.top - 29 : y, 0, 0, 0.9], strawberry: [g.tr - 17, y + 1, 1, 0.2, 0.85], mint: [g.tl + 17, y + 1, 1, -0.35, 0.9], sakura: [cream ? 164 : 166, y + 3, 0, 0.1, 0.7], chocolate: [cream ? 134 : 138, y, 1, -0.15, 0.75] };
+          return Object.entries(spot).filter(([id]) => look.toppings.includes(id)).map(([id, [x, py, v, a, s]]) => (
+            <g key={id} className="top-drop"><Toppings list={[{ id, x, y: py, v, a, s, u: cream ? 0.01 : 0 }]} soft={null} /></g>
+          ));
+        })()}
         {/* straw for cold drinks, steam for warm ones */}
         {cold || look.base === 'soda' ? <path d={`M${150 + 10} ${surface + 20} L${150 + 30} ${g.top - 40}`} stroke="#ff8fb1" strokeWidth={7} strokeLinecap="round" /> : null}
       </g>

@@ -7,7 +7,7 @@ import type { Creation } from '../cafeSave';
 import { CafeChef, type ChefAct } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
 import IngIcon from '../cook/IngIcon';
-import { Topping, W, H } from './CakeArt';
+import { W, H } from './CakeArt';
 import { comboKey, findSpecial, flavorIngs, harmony, qualityLabel, type Harmony, type Special } from './flavors';
 
 /* Shared pieces for every hands-on station (cake, drinks, desserts, onigiri). */
@@ -145,14 +145,14 @@ export function Tray({ items, onDrop, target, label, disabled, mark, labelOf }: 
             onDrop(id, null);
           }}
         >
-          <span className="bench-ing-art">{id === 'sprinkles' ? <Topping id={id} /> : <IngIcon id={id} size={34} />}</span>
+          <span className="bench-ing-art"><IngIcon id={id} size={34} /></span>
           <small>{name(id)}</small>
           {mark?.(id)}
         </button>
       ))}
       {ghost && (
         <span className="bench-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
-          {ghost.id === 'sprinkles' ? <Topping id={ghost.id} /> : <IngIcon id={ghost.id} size={52} />}
+          <IngIcon id={ghost.id} size={52} />
         </span>
       )}
       {burst && <Burst {...burst} />}
