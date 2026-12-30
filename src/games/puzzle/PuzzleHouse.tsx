@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { getQuery, navigate } from '../../hooks/useHashRoute';
 import { formatTime, useTimer } from '../../hooks/useTimer';
@@ -10,6 +10,8 @@ import Yumori from '../../components/Yumori';
 import { IconLock, IconRefresh } from '../../components/Icons';
 import { GRID, PUZZLES, puzzleRating, unlockedCount, type PuzzleDef, type PuzzleLevel } from './puzzles';
 import { PSIZE, PuzzlePicture } from './PuzzleArt';
+import LiveViewer, { LiveScene } from './LivePicture';
+import { buzz } from '../../services/buzz';
 import './puzzle.css';
 
 const PAD = 0.26;
@@ -95,6 +97,7 @@ interface BoardProps {
 
 function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps) {
   const { t, sfx, update, awardStars, track, progress } = useApp();
+  const calm = !!useReducedMotion();
   const n = GRID[level];
   const [{ pieces, order }] = useState(() => makePuzzle(n, Date.now()));
   // spinning pieces: every piece starts turned (never upright), tap ⟳ to turn it
@@ -105,17 +108,23 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
   const [turnHint, setTurnHint] = useState(false);
   const [placed, setPlaced] = useState<Set<number>>(() => new Set());
   const [selected, setSelected] = useState<number | null>(null);
-  const [drag, setDrag] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
   const [wiggle, setWiggle] = useState<number | null>(null);
   const [started, setStarted] = useState(false);
   const [won, setWon] = useState<null | { stars: number; earned: number; best: boolean }>(null);
   const [complete, setComplete] = useState(false);
   const [result, setResult] = useState<null | { stars: number; earned: number; best: boolean }>(null);
+  const [alive, setAlive] = useState(false);
   useEffect(() => {
     if (!result) return;
-    const id = window.setTimeout(() => setWon(result), 1300);
+    // a wave runs through the pieces, then the picture wakes up
+    if (!calm) boardRef.current?.querySelectorAll<SVGGElement>('.pz-placed').forEach((g) => {
+      const i = Number(g.dataset.p);
+      g.animate([{ transform: 'none' }, { transform: 'translateY(-9px) scale(1.05)' }, { transform: 'none' }], { duration: 420, delay: (Math.floor(i / n) + (i % n)) * 75, easing: 'ease-in-out' });
+    });
+    const id = window.setTimeout(() => { setAlive(true); sfx('tada'); }, calm ? 500 : 1500);
     return () => window.clearTimeout(id);
-  }, [result]);
+  }, [result, calm, n, sfx]);
   const [leave, setLeave] = useState(false);
   const [seconds] = useTimer(started && !complete);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -153,6 +162,11 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
           return false;
         }
         sfx('snap');
+        buzz(18);
+        // the neighbours feel the click
+        if (!calm) for (const k of [i - n, i + n, p.c > 0 ? i - 1 : -1, p.c < n - 1 ? i + 1 : -1]) {
+          boardRef.current?.querySelector(`[data-p="${k}"]`)?.animate([{ transform: 'none' }, { transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 260, delay: 60 });
+        }
         // quick placements in a row make a little streak
         const now = performance.now();
         streak.current = { n: now - streak.current.at < 4000 ? streak.current.n + 1 : 1, at: now };
@@ -171,7 +185,7 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
       }
       return false;
     },
-    [n, pieces, sfx, rot],
+    [n, pieces, sfx, rot, calm],
   );
 
   const turn = (i: number) => {
@@ -186,40 +200,111 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
     return () => window.clearTimeout(id);
   }, [streakPop]);
 
-  // pointer dragging
+  // pointer dragging: the piece trails the finger, leans into the movement and clicks home
+  const hand = useRef({ x: 0, y: 0, tx: 0, ty: 0, tilt: 0, scale: 1, ts: 1, raf: 0 });
+  const ghost = useRef<HTMLDivElement>(null);
+  const hover = useRef<SVGRectElement>(null);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const h = hand.current;
+    return () => { cancelAnimationFrame(h.raf); pending.current = null; };
+  }, []);
+
+  const paint = useCallback(() => {
+    const h = hand.current;
+    const ease = calm ? 1 : 0.42;
+    const vx = h.tx - h.x;
+    h.x += vx * ease;
+    h.y += (h.ty - h.y) * ease;
+    h.tilt += ((calm ? 0 : Math.max(-16, Math.min(16, vx * 0.7))) - h.tilt) * 0.25;
+    h.scale += (h.ts - h.scale) * 0.3;
+    if (ghost.current) ghost.current.style.transform = `translate(${h.x}px, ${h.y}px) translate(-50%, -50%) rotate(${h.tilt.toFixed(2)}deg) scale(${h.scale.toFixed(3)})`;
+    h.raf = requestAnimationFrame(paint);
+  }, [calm]);
+
+  const showHover = (bx: number, by: number, on: boolean) => {
+    const s = PSIZE / n;
+    const c = Math.floor(bx / s), r = Math.floor(by / s);
+    const el = hover.current;
+    if (!el) return;
+    const inside = on && c >= 0 && r >= 0 && c < n && r < n;
+    el.style.opacity = inside ? '1' : '0';
+    if (inside) { el.setAttribute('x', String(c * s + 2)); el.setAttribute('y', String(r * s + 2)); }
+  };
+
   const onPieceDown = (e: RPE<HTMLButtonElement>, i: number) => {
+    pending.current?.(); // a quick second grab: finish the last move first
     if (placed.has(i) || complete) return;
     e.preventDefault();
+    const tray = e.currentTarget;
+    const lift = e.pointerType === 'touch' ? 34 : 12; // stay visible above a finger
     setStarted(true);
     sfx('pickup');
-    setDrag({ i, x: e.clientX, y: e.clientY });
-    const startX = e.clientX, startY = e.clientY;
+    buzz(8);
+    const h = hand.current;
+    const from = tray.getBoundingClientRect();
+    Object.assign(h, { x: from.left + from.width / 2, y: from.top + from.height / 2, tx: e.clientX, ty: e.clientY - lift, tilt: 0, scale: trayPx / cellPx, ts: 1.1 });
+    cancelAnimationFrame(h.raf);
+    h.raf = requestAnimationFrame(paint);
+    setDrag(i);
+    const startX = e.clientX, startY = e.clientY, id = e.pointerId;
     let moved = false;
+    const at = (ev: PointerEvent) => {
+      const rect = boardRef.current!.getBoundingClientRect();
+      return { rect, bx: ((ev.clientX - rect.left) / rect.width) * PSIZE, by: ((ev.clientY - lift - rect.top) / rect.height) * PSIZE };
+    };
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
       if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) moved = true;
-      setDrag({ i, x: ev.clientX, y: ev.clientY });
+      h.tx = ev.clientX;
+      h.ty = ev.clientY - lift;
+      if (!moved || !boardRef.current) return;
+      const { bx, by } = at(ev);
+      showHover(bx, by, true);
       const now = performance.now();
-      if (moved && now - lastSlide.current > 160) {
+      if (now - lastSlide.current > 160) {
         lastSlide.current = now;
         sfx('slide');
       }
     };
+    const settle = (x: number, y: number, scale: number, ms: number, done?: () => void) => {
+      h.tx = x; h.ty = y; h.ts = scale;
+      const end = () => {
+        window.clearTimeout(timer);
+        pending.current = null;
+        cancelAnimationFrame(h.raf);
+        setDrag(null);
+        done?.();
+      };
+      const timer = window.setTimeout(() => pending.current?.(), calm ? 0 : ms);
+      pending.current = end;
+    };
     const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      setDrag(null);
+      showHover(0, 0, false);
+      if (!boardRef.current) return;
+      const home = tray.getBoundingClientRect();
+      const back = () => settle(home.left + home.width / 2, home.top + home.height / 2, trayPx / cellPx, 190);
       if (!moved) {
         // a tap selects the piece (tap a spot on the board to put it there)
+        settle(home.left + home.width / 2, home.top + home.height / 2, trayPx / cellPx, 90);
         setSelected((s) => (s === i ? null : i));
         sfx('select');
         return;
       }
-      const rect = boardRef.current?.getBoundingClientRect();
-      if (!rect || ev.type === 'pointercancel') return;
-      const bx = ((ev.clientX - rect.left) / rect.width) * PSIZE;
-      const by = ((ev.clientY - 12 - rect.top) / rect.height) * PSIZE;
+      if (ev.type === 'pointercancel') return back();
+      const { rect, bx, by } = at(ev);
+      const s = PSIZE / n;
+      const cx = (pieces[i].c + 0.5) * s, cy = (pieces[i].r + 0.5) * s;
+      if (rot[i] % 4 === 0 && Math.hypot(bx - cx, by - cy) < s * 0.55) {
+        settle(rect.left + (cx / PSIZE) * rect.width, rect.top + (cy / PSIZE) * rect.height, 1, 130, () => tryPlace(i, bx, by));
+        return;
+      }
       tryPlace(i, bx, by);
+      back();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -284,6 +369,7 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
         </defs>
       </svg>
 
+      {alive ? <LiveScene id={pic.id} action={{ label: t.puzzle.live.done, onClick: () => setWon(result) }} /> : <>
       {(spin || blind) && (
         <div className="pz-challenges">
           {spin && <span>⟳ {t.puzzle.spin}</span>}
@@ -305,11 +391,13 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
             <path key={p.i} d={p.path} className="pz-slot" />
           ))}
           {pieces.filter((p) => placed.has(p.i)).map((p) => (
-            <g key={p.i} className="pz-placed">
+            <g key={p.i} className="pz-placed" data-p={p.i}>
               <g clipPath={`url(#pz-clip-${p.i})`}><use href="#pz-picture" /></g>
               <path d={p.path} className="pz-seam" />
+              <path d={p.path} className="pz-click" />
             </g>
           ))}
+          <rect ref={hover} className="pz-hover" width={PSIZE / n - 4} height={PSIZE / n - 4} rx={8} />
           {complete && <rect className="pz-shine" x={-PSIZE} y={0} width={PSIZE * 0.6} height={PSIZE} fill="url(#pz-shine-grad)" />}
           <defs>
             <linearGradient id="pz-shine-grad" x1="0" x2="1">
@@ -345,7 +433,7 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
             key={i}
             layout
             role="listitem"
-            className={`pz-tray-piece ${selected === i ? 'selected' : ''} ${drag?.i === i ? 'lifted' : ''} ${wiggle === i ? 'wiggle' : ''}`}
+            className={`pz-tray-piece ${selected === i ? 'selected' : ''} ${drag === i ? 'lifted' : ''} ${wiggle === i ? 'wiggle' : ''}`}
             onPointerDown={(e) => onPieceDown(e, i)}
             onKeyDown={(e) => {
               if (spin && (e.key === 'r' || e.key === 'R')) {
@@ -372,11 +460,12 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
         {!trayPieces.length && !complete && <span className="muted-text">…</span>}
       </div>
 
-      {drag && (
-        <div className="pz-drag" style={{ left: drag.x, top: drag.y - 12, width: cellPx * (1 + 2 * PAD), height: cellPx * (1 + 2 * PAD) }}>
-          <PieceView p={pieces[drag.i]} n={n} px={cellPx} rot={rot[drag.i]} />
+      {drag !== null && (
+        <div ref={ghost} className="pz-drag" style={{ width: cellPx * (1 + 2 * PAD), height: cellPx * (1 + 2 * PAD), transform: `translate(${hand.current.x}px, ${hand.current.y}px) translate(-50%, -50%) scale(${hand.current.scale})` }}>
+          <PieceView p={pieces[drag]} n={n} px={cellPx} rot={rot[drag]} />
         </div>
       )}
+      </>}
 
       <WinScreen
         open={!!won}
@@ -417,6 +506,7 @@ export default function PuzzleHouse() {
   const q = getQuery('d') as PuzzleLevel | null;
   const [level, setLevel] = useState<PuzzleLevel>(q && q in GRID ? q : 'easy');
   const [pic, setPic] = useState<PuzzleDef | null>(null);
+  const [view, setView] = useState<PuzzleDef | null>(null);
   const [round, setRound] = useState(0);
   const [spin, setSpin] = useState(false);
   const [blind, setBlind] = useState(false);
@@ -435,6 +525,8 @@ export default function PuzzleHouse() {
     const nxt = PUZZLES[idx + 1];
     return nxt && idx + 1 < unlockedCount([...progress.puzzle.done, pic.id]) ? nxt : null;
   }, [pic, progress.puzzle.done]);
+
+  if (view) return <LiveViewer key={view.id} id={view.id} onBack={() => setView(null)} onPlay={() => { start(view); setView(null); }} />;
 
   if (pic) {
     return (
@@ -485,8 +577,8 @@ export default function PuzzleHouse() {
             const done = progress.puzzle.done.includes(p.id);
             const best = progress.puzzle.best[`${p.id}:${level}`];
             return (
+              <div key={p.id} className="pz-spot">
               <motion.button
-                key={p.id}
                 className={`pz-frame ${unlocked ? '' : 'locked'} ${done ? 'done' : ''}`}
                 onClick={() => (unlocked ? start(p) : sfx('wrong'))}
                 initial={{ opacity: 0, y: 14 }}
@@ -505,6 +597,12 @@ export default function PuzzleHouse() {
                 </span>
                 {done && <span className="pz-done">✓</span>}
               </motion.button>
+              {done && (
+                <button className="pz-enter" onClick={() => { sfx('open'); setView(p); }}>
+                  ✨ {t.puzzle.live.enter} <small>{t.puzzle.live.short(progress.puzzle.secrets?.[p.id]?.length ?? 0)}</small>
+                </button>
+              )}
+              </div>
             );
           })}
         </div>

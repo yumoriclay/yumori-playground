@@ -37,7 +37,7 @@
 .pz-tray-piece.wiggle { animation: pz-wiggle 0.4s; }
 @keyframes pz-wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .pz-piece-svg { display: block; overflow: visible; }
-.pz-drag { position: fixed; z-index: 60; transform: translate(-50%, -50%) scale(1.06); pointer-events: none; filter: drop-shadow(0 10px 14px rgba(107, 74, 90, 0.3)); }
+.pz-drag { position: fixed; left: 0; top: 0; z-index: 60; will-change: transform; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(107, 74, 90, 0.3)); }
 
 /* challenges, tools, streaks */
 .pz-challenge-row { display: flex; flex-direction: column; gap: 8px; }
@@ -58,3 +58,72 @@
 .pz-challenge-row .rp-practice input { width: 22px; height: 22px; flex: none; accent-color: #a68bff; }
 .pz-challenge-row .rp-practice span { display: flex; flex-direction: column; }
 .pz-challenge-row .rp-practice small { color: var(--ink-soft); font-weight: 700; }
+
+/* pieces that feel real */
+.pz-hover { fill: rgba(255, 143, 177, 0.16); stroke: #ffb0c6; stroke-width: 2; opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.pz-click { fill: none; stroke: #ffd34d; stroke-width: 5; opacity: 0; animation: pz-click 0.55s ease-out; }
+@keyframes pz-click { from { opacity: 0.95; stroke-width: 2; } to { opacity: 0; stroke-width: 11; } }
+
+/* ---- the living picture ---- */
+.pz-spot { display: flex; flex-direction: column; gap: 6px; }
+.pz-spot .pz-frame { width: 100%; }
+.pz-enter { min-height: 44px; padding: 6px 10px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; color: #8a5a00; background: linear-gradient(90deg, #fff6c8, #ffe9f2); box-shadow: var(--shadow-sm); }
+.pz-enter small { color: #a274d8; font-weight: 800; }
+.lp-scene { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 14px 20px; }
+.lp-frame { width: min(100%, 440px, 60vh); padding: 8px; border-radius: 26px; background: #fff; box-shadow: var(--shadow), 0 0 0 4px #ffe9b0, 0 0 34px rgba(255, 211, 77, 0.45); }
+.lp-svg { display: block; width: 100%; height: auto; border-radius: 18px; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.lp-panel { width: min(100%, 440px); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lp-dots { display: flex; align-items: center; gap: 5px; font-size: 1.25rem; color: #e5dced; }
+.lp-dots .on { color: #ffc93d; animation: lp-star 0.5s ease-out; } .lp-dots b { margin-left: 6px; font-size: 0.9rem; color: var(--ink-soft); }
+@keyframes lp-star { 40% { transform: scale(1.7) rotate(20deg); } }
+.lp-say { margin: 0; min-height: 2.6em; display: grid; place-items: center; text-align: center; font-weight: 700; line-height: 1.3; }
+.lp-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .lp-buttons .btn { min-height: 44px; }
+.lp-panel > .btn { width: 100%; }
+
+/* only the moving wrappers: a positioned layer must keep its own origin */
+.lp-tap, .lp-in, .lp-sway, .lp-drift, .lp-float, .lp-flutter, .lp-swing, .lp-twinkle, .lp-glow, .lp-breathe, .lp-firefly { transform-box: fill-box; }
+.lp-svg .lp-fx { pointer-events: none; }
+.lp-tap { cursor: pointer; transform-origin: 50% 100%; } .lp-tap.flat { cursor: default; }
+.lp-sway { transform-origin: 50% 100%; animation: lp-sway 4.2s ease-in-out var(--w) infinite alternate; }
+.lp-drift { animation: lp-drift 7s ease-in-out var(--w) infinite alternate; }
+.lp-float { animation: lp-float 4s ease-in-out var(--w) infinite alternate; }
+.lp-flutter { transform-origin: 50% 50%; animation: lp-flutter 5s ease-in-out var(--w) infinite; }
+.lp-swing { transform-origin: 50% 0; animation: lp-swing 3.2s ease-in-out var(--w) infinite alternate; }
+.lp-twinkle { transform-origin: 50% 50%; animation: lp-twinkle 2.4s ease-in-out var(--w) infinite alternate; }
+.lp-glow { transform-origin: 50% 50%; animation: lp-twinkle 5s ease-in-out var(--w) infinite alternate; }
+.lp-breathe { transform-origin: 50% 100%; animation: lp-breathe 2.6s ease-in-out var(--w) infinite alternate; }
+@keyframes lp-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes lp-drift { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes lp-float { from { transform: translateY(5px) rotate(-3deg); } to { transform: translateY(-7px) rotate(3deg); } }
+@keyframes lp-flutter { 25% { transform: translate(14px, -10px) rotate(8deg); } 50% { transform: translate(22px, 6px); } 75% { transform: translate(8px, 12px) rotate(-8deg); } }
+@keyframes lp-swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes lp-twinkle { from { transform: scale(0.88); } to { transform: scale(1.1); } }
+@keyframes lp-breathe { from { transform: scale(1); } to { transform: scale(1.025, 0.965); } }
+.lp-in { transform-origin: 50% 100%; animation: lp-pop 0.6s cubic-bezier(.34,1.56,.64,1) var(--d) both; }
+.lp-in.peek { animation: lp-peek 0.7s cubic-bezier(.34,1.56,.64,1) both; }
+.lp-in.fly { animation: lp-flyin 1.5s cubic-bezier(.3,.7,.3,1) var(--d) both; }
+@keyframes lp-pop { from { transform: scale(0); } }
+@keyframes lp-peek { from { transform: translateY(70px) scale(0.6); } }
+@keyframes lp-flyin { 0% { transform: translate(-330px, 150px) rotate(-20deg); } 55% { transform: translate(60px, -46px) rotate(14deg); } 100% { transform: none; } }
+.lp-rain { animation: lp-rain 0.9s linear var(--d) 5 both; }
+@keyframes lp-rain { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(230px); opacity: 0; } }
+.lp-fall { transform-box: fill-box; animation: lp-fall 2.8s ease-in var(--d) 2 both; } .lp-fall.long { --drop: 380px; }
+@keyframes lp-fall { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(-16px, calc(var(--drop, 200px) / 2)) rotate(140deg); } 100% { transform: translate(8px, var(--drop, 200px)) rotate(300deg); opacity: 0; } }
+.lp-rise { opacity: 0; translate: 0 0; animation: lp-rise 2.4s ease-out var(--d) both; }
+@keyframes lp-rise { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 8px -210px; } }
+.lp-shoot { opacity: 0; animation: lp-shoot 1s ease-in var(--d) 2 both; }
+@keyframes lp-shoot { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(170px, 70px); } }
+.lp-firefly { animation: lp-flutter 6s ease-in-out var(--d) infinite, lp-blink 1.8s ease-in-out var(--d) infinite alternate; }
+@keyframes lp-blink { from { opacity: 0.25; } to { opacity: 1; } }
+.lp-dim { animation: lp-fade 1.2s both; } .lp-bulb { animation: lp-blink 1.4s ease-in-out var(--d) infinite alternate; }
+@keyframes lp-fade { from { opacity: 0; } }
+.lp-ripple { transform-box: fill-box; transform-origin: 50% 50%; animation: lp-ripple 3s ease-out var(--d) infinite; }
+@keyframes lp-ripple { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+.lp-steam { animation: lp-steam 2.6s ease-out var(--d) infinite; }
+@keyframes lp-steam { 0% { transform: translateY(6px); opacity: 0; } 35% { opacity: 0.85; } 100% { transform: translateY(-16px); opacity: 0; } }
+.lp-point { transform-box: fill-box; transform-origin: 50% 50%; animation: lp-point 6s linear infinite; }
+@keyframes lp-point { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-svg *, .pz-click { animation: none !important; }
+  .lp-rain, .lp-fall, .lp-shoot { opacity: 0; } .lp-rise { opacity: 0.9; translate: 0 -120px; }
+}

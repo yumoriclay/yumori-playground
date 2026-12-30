@@ -117,7 +117,7 @@ export interface Progress {
     visitDays: number;
     lastVisit: string | null;
   };
-  puzzle: { done: string[]; best: Record<string, number>; hardDone: number; completions: number;
+  puzzle: { done: string[]; best: Record<string, number>; hardDone: number; completions: number; /** surprises found in the living pictures */ secrets?: Record<string, number[]>;
     /** finished with spinning pieces / without the preview picture */
     spinDone: number; blindDone: number };
   catcher: { best: number; plays: number; totalCaught: number; special: Record<string, number>; basket: string;

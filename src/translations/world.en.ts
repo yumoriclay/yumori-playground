@@ -157,6 +157,23 @@ const worldEn = {
   },
 
   puzzle: {
+    live: {
+      intro: 'The picture is alive! Touch everything to find 3 surprises.', allDone: 'All surprises found. Play with them again!',
+      count: (n: number) => `${n} of 3 surprises`, short: (n: number) => `${n}/3`,
+      hint: 'Hint', showMe: 'Show me', photo: 'Save photo', photoFail: 'The photo could not be saved.', allReward: 'All 3 surprises found: +2 stars',
+      done: 'Continue', play: 'Play this puzzle', enter: 'Step inside',
+      secrets: {
+        portrait: [{ hint: 'Someone in the middle loves a touch.', found: 'So much love! ♥' }, { hint: 'Something prickly naps by the mushroom.', found: 'A hedgehog says hello!' }, { hint: 'The brightest thing in the corner has friends.', found: 'More stars came to play!' }],
+        meadow: [{ hint: 'The flowers are thirsty. Who brings the rain?', found: 'Rain! New flowers are blooming.' }, { hint: 'Who sleeps inside the round tree?', found: 'Hoo-hoo! You woke the owl.' }, { hint: 'Someone sly hides behind the right fence.', found: 'Peekaboo, little fox!' }],
+        forest: [{ hint: 'The bush on the left has long ears.', found: 'A bunny jumped out!' }, { hint: 'Shake the pink tree.', found: 'Petals fall and a bird flies by!' }, { hint: 'Knock on the mushroom house.', found: 'The hedgehog is home!' }],
+        kitchen: [{ hint: 'Something sweet on the shelf is buzzing.', found: 'Bzzz! The bee wants honey.' }, { hint: 'One small cake is waiting for a party.', found: 'Surprise party!' }, { hint: 'A round fruit rolled away. Who wants it?', found: 'Meow! The kitty found the peach.' }],
+        sky: [{ hint: 'Touch all the colours at once.', found: 'Stars are sliding down the rainbow!' }, { hint: 'The cloud on the right is carrying someone.', found: 'A bunny is riding the cloud!' }, { hint: 'A tiny sparkle on the left hides a big secret.', found: 'The Star Deer! How rare.' }],
+        night: [{ hint: 'The stone lamp can call little lights.', found: 'The fireflies are awake!' }, { hint: 'Someone with big eyes lives in the tall tree.', found: 'The owl is watching the moon.' }, { hint: 'Make a wish to the brightest light.', found: 'Shooting stars! Make a wish.' }],
+        cafe: [{ hint: 'Open the window for some fresh air.', found: 'A bird came in to visit!' }, { hint: 'The smell of pancakes wakes someone up.', found: 'The bear is hungry!' }, { hint: 'Pull the string of little stars.', found: 'Hooray, it is party time!' }],
+        room: [{ hint: 'It is time to turn off the lamp.', found: 'Good night, cozy room.' }, { hint: 'The toy box is a little noisy.', found: 'A bunny was hiding in the toys!' }, { hint: 'The green plant is about to bloom.', found: 'A flower and a butterfly!' }],
+        friends: [{ hint: 'Say good morning to the sun.', found: 'The birds are singing along!' }, { hint: 'Is the duck really alone?', found: 'Quack! Two little ducklings.' }, { hint: 'One balloon is never enough.', found: 'Balloons for all friends!' }],
+      } as Record<string, { hint: string; found: string }[]>,
+    },
     left: 'Pieces',
     spot: 'Empty spot',
     tapSpot: 'Now tap where it goes',
@@ -603,6 +620,8 @@ const worldEn = {
     clayCollector: { name: 'Secret Collector', desc: 'Collect all four secret-code packs.' },
     seasonFriend: { name: 'Season Friend', desc: 'Finish a seasonal event.' },
     cardCollector: { name: 'Card Collector', desc: 'Win 10 Memory games to unlock every card deck.' },
+    pictureExplorer: { name: 'Picture Explorer', desc: 'Find 9 surprises in the living pictures.' },
+    livingGallery: { name: 'Living Gallery', desc: 'Find every surprise in all 9 pictures.' },
     puzzleTwister: { name: 'Puzzle Twister', desc: 'Finish 3 puzzles with spinning pieces.' },
     encore: { name: 'Encore!', desc: 'Clear all eight songs in Little Rhythm Parade.' },
     grandParade: { name: 'Grand Parade', desc: 'Clear the first five songs in Little Rhythm Parade.' },

@@ -159,6 +159,23 @@ const worldId: WorldTranslation = {
   },
 
   puzzle: {
+    live: {
+      intro: 'Gambarnya hidup! Sentuh semuanya untuk mencari 3 kejutan.', allDone: 'Semua kejutan sudah ketemu. Main lagi, yuk!',
+      count: (n: number) => `${n} dari 3 kejutan`, short: (n: number) => `${n}/3`,
+      hint: 'Petunjuk', showMe: 'Tunjukkan', photo: 'Simpan foto', photoFail: 'Fotonya belum bisa disimpan.', allReward: '3 kejutan ketemu: +2 bintang',
+      done: 'Lanjut', play: 'Mainkan puzzle ini', enter: 'Masuk ke gambar',
+      secrets: {
+        portrait: [{ hint: 'Yang di tengah senang disentuh.', found: 'Penuh cinta! ♥' }, { hint: 'Ada yang berduri tidur di dekat jamur.', found: 'Landak kecil menyapa!' }, { hint: 'Yang paling terang di pojok punya teman.', found: 'Bintang lain ikut bermain!' }],
+        meadow: [{ hint: 'Bunganya haus. Siapa yang membawa hujan?', found: 'Hujan! Bunga baru bermekaran.' }, { hint: 'Siapa yang tidur di dalam pohon bulat?', found: 'Huu-huu! Burung hantunya bangun.' }, { hint: 'Ada yang mengintip di balik pagar kanan.', found: 'Ciluk ba, rubah kecil!' }],
+        forest: [{ hint: 'Semak sebelah kiri punya telinga panjang.', found: 'Seekor kelinci melompat keluar!' }, { hint: 'Coba goyang pohon merah muda.', found: 'Kelopaknya jatuh, burungnya datang!' }, { hint: 'Ketuk rumah jamurnya.', found: 'Landaknya ada di rumah!' }],
+        kitchen: [{ hint: 'Ada yang manis di rak dan berdengung.', found: 'Bzzz! Lebahnya mau madu.' }, { hint: 'Satu kue kecil sedang menunggu pesta.', found: 'Pesta kejutan!' }, { hint: 'Buah bulat menggelinding. Siapa yang mau?', found: 'Meong! Kucing menemukan persiknya.' }],
+        sky: [{ hint: 'Sentuh semua warna sekaligus.', found: 'Bintang meluncur di pelangi!' }, { hint: 'Awan di kanan sedang membawa seseorang.', found: 'Kelinci naik awan!' }, { hint: 'Kilau kecil di kiri menyimpan rahasia besar.', found: 'Rusa Bintang! Langka sekali.' }],
+        night: [{ hint: 'Lampu batu bisa memanggil cahaya kecil.', found: 'Kunang-kunangnya bangun!' }, { hint: 'Ada yang bermata besar di pohon tinggi.', found: 'Burung hantu memandangi bulan.' }, { hint: 'Ucapkan harapan ke cahaya paling terang.', found: 'Bintang jatuh! Ucapkan harapanmu.' }],
+        cafe: [{ hint: 'Buka jendelanya, biar segar.', found: 'Seekor burung datang berkunjung!' }, { hint: 'Wangi pancake membangunkan seseorang.', found: 'Beruangnya lapar!' }, { hint: 'Tarik untaian bintang kecilnya.', found: 'Hore, waktunya pesta!' }],
+        room: [{ hint: 'Waktunya mematikan lampu.', found: 'Selamat malam, kamar nyaman.' }, { hint: 'Kotak mainannya agak berisik.', found: 'Kelinci bersembunyi di antara mainan!' }, { hint: 'Tanaman hijaunya hampir berbunga.', found: 'Ada bunga dan kupu-kupu!' }],
+        friends: [{ hint: 'Sapa mataharinya, yuk.', found: 'Burung-burung ikut bernyanyi!' }, { hint: 'Benarkah bebeknya sendirian?', found: 'Kwek! Ada dua anak bebek.' }, { hint: 'Satu balon saja tidak cukup.', found: 'Balon untuk semua teman!' }],
+      },
+    },
     left: 'Kepingan',
     spot: 'Tempat kosong',
     tapSpot: 'Sekarang ketuk tempatnya',
@@ -603,6 +620,8 @@ const worldId: WorldTranslation = {
     clayCollector: { name: 'Kolektor Rahasia', desc: 'Kumpulkan keempat paket kode rahasia.' },
     seasonFriend: { name: 'Sahabat Musim', desc: 'Selesaikan satu event musiman.' },
     cardCollector: { name: 'Kolektor Kartu', desc: 'Menangkan 10 game Memory untuk membuka semua set kartu.' },
+    pictureExplorer: { name: 'Penjelajah Gambar', desc: 'Temukan 9 kejutan di gambar hidup.' },
+    livingGallery: { name: 'Galeri Hidup', desc: 'Temukan semua kejutan di 9 gambar.' },
     puzzleTwister: { name: 'Jago Putar Puzzle', desc: 'Selesaikan 3 puzzle dengan kepingan berputar.' },
     encore: { name: 'Encore!', desc: 'Selesaikan kedelapan lagu di Little Rhythm Parade.' },
     grandParade: { name: 'Parade Akbar', desc: 'Selesaikan lima lagu pertama di Little Rhythm Parade.' },

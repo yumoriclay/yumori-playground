@@ -27,6 +27,8 @@ const tintsIn = (items: Record<string, string | null>) => Object.entries(items).
 /** friends' letters the player wrote back to */
 const answered = (p: Progress) => Object.values(p.messages.mail?.read ?? {}).filter((v) => v > 0).length;
 
+const secretsIn = (p: Progress) => Object.values(p.puzzle.secrets ?? {}).reduce((a, l) => a + l.length, 0);
+
 export const BADGES: BadgeDef[] = [
   // --- original 13 (ids and conditions unchanged) ---
   { id: 'firstStar', art: 'sparkle', color: '#fff0a8', check: (p) => p.totalStarsEarned >= 1 },
@@ -82,6 +84,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'playPals', art: 'bunny', color: '#e4f8ef', check: (p) => (p.memory.duel?.two ?? 0) >= 3, progress: (p) => pr(p.memory.duel?.two ?? 0, 3) },
   { id: 'cardDesigner', art: 'secretCard', color: '#e7dcff', check: (p) => (p.memory.backs ?? []).length >= 4, progress: (p) => pr((p.memory.backs ?? []).length, 4) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
+  { id: 'pictureExplorer', art: 'magnifier', color: '#fff0a8', check: (p) => secretsIn(p) >= 9, progress: (p) => pr(secretsIn(p), 9) },
+  { id: 'livingGallery', art: 'frame', color: '#ffe0ec', check: (p) => secretsIn(p) >= 27, progress: (p) => pr(secretsIn(p), 27) },
   { id: 'puzzleTwister', art: 'puzzlePiece', color: '#e7dcff', check: (p) => (p.puzzle.spinDone ?? 0) >= 3, progress: (p) => pr(p.puzzle.spinDone ?? 0, 3) },
   { id: 'grandParade', art: 'balloon', color: '#ffe3d6', check: (p) => PARADE_SONGS.every((s) => p.rhythm.cleared.includes(s)), progress: (p) => pr(PARADE_SONGS.filter((s) => p.rhythm.cleared.includes(s)).length, PARADE_SONGS.length) },
   { id: 'encore', art: 'pixelBox', color: '#ffe3d6', check: (p) => SONGS.every((s) => p.rhythm.cleared.includes(s.id)), progress: (p) => pr(SONGS.filter((s) => p.rhythm.cleared.includes(s.id)).length, SONGS.length) },
