@@ -90,6 +90,8 @@ export interface Progress {
     dailyDone: number;
   };
   stars: {
+    /** star pictures drawn, as scene:mode */
+    sky?: string[];
     scenes: Record<string, { done: boolean; best: number }>;
     /** best finding time per scene, seconds */
     bestTime: Record<string, number>;

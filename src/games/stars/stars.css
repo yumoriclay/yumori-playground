@@ -60,3 +60,28 @@
 .stars-extras ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; font-weight: 800; color: #a274d8; text-align: center; }
 .stars-extras .gold-line { color: #c08a00; }
 @media (prefers-reduced-motion: reduce) { .shooting { opacity: 1; } }
+
+/* ---- pop-up book ---- */
+.scene-svg { touch-action: none; box-shadow: 0 0 0 1px #eadff2, 5px 6px 0 -1px #fff, 6px 7px 0 0 #eadff2, 10px 12px 0 -2px #fff, 11px 13px 0 -1px #eadff2, var(--shadow-lg); }
+.popup { transform-box: fill-box; transform-origin: 50% 100%; animation: popup 0.75s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes popup { from { transform: scaleY(0) skewX(14deg); } }
+.found-glow.hop { animation: star-hop 0.9s cubic-bezier(.3,.9,.4,1) both; }
+@keyframes star-hop { 0% { transform: translateY(46px) scale(0.2); } 45% { transform: translateY(-34px) scale(1.5) rotate(140deg); } 100% { transform: none; } }
+.stars-bubble { position: absolute; right: 66px; bottom: 30px; max-width: 210px; z-index: 4; pointer-events: none; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: rgba(255,255,255,.95); font-weight: 800; font-size: .84rem; line-height: 1.25; box-shadow: var(--shadow); transform-origin: 100% 100%; }
+/* ---- drawing the star picture ---- */
+.sky-trace { position: absolute; inset: 6px 10px 14px; z-index: 5; display: flex; justify-content: center; align-items: flex-start; }
+.sky-trace svg { width: min(100%, calc((100dvh - 150px) * 0.75), 520px); aspect-ratio: 3 / 4; border-radius: 26px; border: 4px solid #fff; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.skt-line { stroke: #ffe9a8; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 5px #ffd34d); } .skt-line.ghost { opacity: .45; stroke-dasharray: 2 9; }
+.skt-dust { animation: skt-dust 2.6s ease-in-out infinite alternate; } @keyframes skt-dust { from { opacity: .2; } to { opacity: .8; } }
+.skt-star { transform-box: fill-box; transform-origin: center; } .skt-star.full { animation: skt-pop .6s ease-in-out both; } @keyframes skt-pop { 50% { transform: scale(1.6) rotate(20deg); } }
+.skt-say { position: absolute; top: 18px; margin: 0; padding: 6px 16px; border-radius: 999px; pointer-events: none; font-family: var(--display); color: #fff3c4; background: rgba(40,32,90,.6); text-align: center; }
+.skt-auto { position: absolute; top: calc(min((100vw - 20px) * 1.333, 100dvh - 150px, 693px) - 58px); min-height: 44px; }
+.sky-book-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 10px 16px 10px 10px; border-radius: 22px; text-align: left; color: #fff; background: linear-gradient(120deg, #3a3174, #7a66bd); box-shadow: var(--shadow); }
+.sky-book-btn > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; } .sky-book-btn strong { font-family: var(--display); font-size: 1.08rem; } .sky-book-btn small { color: #e5dcff; font-weight: 700; }
+.sky-book-icon { line-height: 0; }
+.sky-book { background: linear-gradient(#2c2560, #6a58ad); color: #fff; text-align: center; } .sky-book h2 { margin: 0; color: #fff3c4; } .sky-book > p { margin: 4px 0 12px; color: #e5dcff; font-weight: 700; }
+.sky-book-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+.sky-book-grid > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 10px; border-radius: 18px; background: rgba(255,255,255,.08); } .sky-book-grid > .got { background: rgba(255,255,255,.17); }
+.sky-book-grid small { color: #d9cffa; font-weight: 700; } .sky-book-grid svg { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { .skt-dust, .skt-star.full, .found-glow.hop { animation: none; } }
+.sky-book-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 900; background: rgba(255,255,255,.18); }

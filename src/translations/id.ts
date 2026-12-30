@@ -164,6 +164,13 @@ const base: BaseTranslation = {
   },
 
   stars: {
+    shyTip: 'Ada yang bergoyang sendiri? Sentuh!',
+    shyFound: 'Ada bintang malu-malu di dalamnya!',
+    sky: {
+      trace: 'Geser jarimu dari bintang ke bintang!', auto: 'Sambungkan otomatis', made: (n) => `Rasi ${n}!`, isNew: (n) => `Baru di Buku Langit: Rasi ${n} +1 bintang`,
+      book: 'Buku Langit', bookHint: 'Setiap pemandangan punya satu rasi bintang di siang hari dan satu lagi saat senja.', count: (n, of) => `${n} dari ${of} rasi bintang`, close: 'Tutup',
+      names: { 'forest:day': 'Jamur', 'meadow:day': 'Tulip', 'sky:day': 'Awan', 'night:day': 'Bulan', 'kitchen:day': 'Kue Mangkuk', 'forest:twilight': 'Bintang Kecil', 'meadow:twilight': 'Kupu-kupu', 'sky:twilight': 'Mahkota', 'night:twilight': 'Cangkir Teh', 'kitchen:twilight': 'Kelinci' },
+    },
     chooseScene: 'Pilih pemandangan',
     found: (n, t) => `${n} / ${t}`,
     remaining: (n) => `${n} bintang lagi`,

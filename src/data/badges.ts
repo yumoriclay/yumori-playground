@@ -83,6 +83,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'yumoriRival', art: 'yumoriMini', color: '#ffe0ec', check: (p) => (p.memory.duel?.wins?.focused ?? 0) >= 1 },
   { id: 'playPals', art: 'bunny', color: '#e4f8ef', check: (p) => (p.memory.duel?.two ?? 0) >= 3, progress: (p) => pr(p.memory.duel?.two ?? 0, 3) },
   { id: 'cardDesigner', art: 'secretCard', color: '#e7dcff', check: (p) => (p.memory.backs ?? []).length >= 4, progress: (p) => pr((p.memory.backs ?? []).length, 4) },
+  { id: 'skyPainter', art: 'starMoon', color: '#fff0a8', check: (p) => (p.stars.sky ?? []).length >= 3, progress: (p) => pr((p.stars.sky ?? []).length, 3) },
+  { id: 'skyBook', art: 'secretCard', color: '#e1dcff', check: (p) => (p.stars.sky ?? []).length >= 10, progress: (p) => pr((p.stars.sky ?? []).length, 10) },
   { id: 'nightOwl', art: 'starMoon', color: '#e1dcff', check: (p) => Object.keys(p.stars.twilight ?? {}).length >= 5, progress: (p) => pr(Object.keys(p.stars.twilight ?? {}).length, 5) },
   { id: 'pictureExplorer', art: 'magnifier', color: '#fff0a8', check: (p) => secretsIn(p) >= 9, progress: (p) => pr(secretsIn(p), 9) },
   { id: 'livingGallery', art: 'frame', color: '#ffe0ec', check: (p) => secretsIn(p) >= 27, progress: (p) => pr(secretsIn(p), 27) },

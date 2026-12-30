@@ -1,0 +1,20 @@
+/* idle life for the shared illustrations: trees sway, clouds drift, bees flutter */
+/* only the moving wrappers: a positioned layer must keep its own origin */
+.lp-tap, .lp-in, .lp-sway, .lp-drift, .lp-float, .lp-flutter, .lp-swing, .lp-twinkle, .lp-glow, .lp-breathe, .lp-firefly { transform-box: fill-box; }
+.lp-tap { cursor: pointer; transform-origin: 50% 100%; } .lp-tap.flat { cursor: default; }
+.lp-sway { transform-origin: 50% 100%; animation: lp-sway 4.2s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-drift { animation: lp-drift 7s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-float { animation: lp-float 4s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-flutter { transform-origin: 50% 50%; animation: lp-flutter 5s ease-in-out var(--w, 0s) infinite; }
+.lp-swing { transform-origin: 50% 0; animation: lp-swing 3.2s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-twinkle { transform-origin: 50% 50%; animation: lp-twinkle 2.4s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-glow { transform-origin: 50% 50%; animation: lp-twinkle 5s ease-in-out var(--w, 0s) infinite alternate; }
+.lp-breathe { transform-origin: 50% 100%; animation: lp-breathe 2.6s ease-in-out var(--w, 0s) infinite alternate; }
+@keyframes lp-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes lp-drift { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes lp-float { from { transform: translateY(5px) rotate(-3deg); } to { transform: translateY(-7px) rotate(3deg); } }
+@keyframes lp-flutter { 25% { transform: translate(14px, -10px) rotate(8deg); } 50% { transform: translate(22px, 6px); } 75% { transform: translate(8px, 12px) rotate(-8deg); } }
+@keyframes lp-swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes lp-twinkle { from { transform: scale(0.88); } to { transform: scale(1.1); } }
+@keyframes lp-breathe { from { transform: scale(1); } to { transform: scale(1.025, 0.965); } }
+@media (prefers-reduced-motion: reduce) { .lp-sway, .lp-drift, .lp-float, .lp-flutter, .lp-swing, .lp-twinkle, .lp-glow, .lp-breathe { animation: none; } }

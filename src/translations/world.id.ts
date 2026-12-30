@@ -622,6 +622,8 @@ const worldId: WorldTranslation = {
     cardCollector: { name: 'Kolektor Kartu', desc: 'Menangkan 10 game Memory untuk membuka semua set kartu.' },
     pictureExplorer: { name: 'Penjelajah Gambar', desc: 'Temukan 9 kejutan di gambar hidup.' },
     livingGallery: { name: 'Galeri Hidup', desc: 'Temukan semua kejutan di 9 gambar.' },
+    skyPainter: { name: 'Pelukis Langit', desc: 'Gambar 3 rasi bintang.' },
+    skyBook: { name: 'Langit Penuh', desc: 'Lengkapi Buku Langit.' },
     puzzleTwister: { name: 'Jago Putar Puzzle', desc: 'Selesaikan 3 puzzle dengan kepingan berputar.' },
     encore: { name: 'Encore!', desc: 'Selesaikan kedelapan lagu di Little Rhythm Parade.' },
     grandParade: { name: 'Parade Akbar', desc: 'Selesaikan lima lagu pertama di Little Rhythm Parade.' },

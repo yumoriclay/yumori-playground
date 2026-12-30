@@ -163,6 +163,13 @@ const base = {
   },
 
   stars: {
+    shyTip: 'Something is wiggling by itself? Touch it!',
+    shyFound: 'A shy star was hiding inside!',
+    sky: {
+      trace: 'Slide your finger from star to star!', auto: 'Connect for me', made: (n: string) => `${n}!`, isNew: (n: string) => `New in the Sky Book: ${n} +1 star`,
+      book: 'Sky Book', bookHint: 'Every scene draws one star picture by day and another at twilight.', count: (n: number, of: number) => `${n} of ${of} star pictures`, close: 'Close',
+      names: { 'forest:day': 'The Mushroom', 'meadow:day': 'The Tulip', 'sky:day': 'The Cloud', 'night:day': 'The Moon', 'kitchen:day': 'The Cupcake', 'forest:twilight': 'The Little Star', 'meadow:twilight': 'The Butterfly', 'sky:twilight': 'The Crown', 'night:twilight': 'The Teacup', 'kitchen:twilight': 'The Bunny' } as Record<string, string>,
+    },
     chooseScene: 'Choose a scene',
     found: (n: number, t: number) => `${n} / ${t}`,
     remaining: (n: number) => `${n} star${n === 1 ? '' : 's'} left`,

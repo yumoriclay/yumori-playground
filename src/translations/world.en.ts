@@ -622,6 +622,8 @@ const worldEn = {
     cardCollector: { name: 'Card Collector', desc: 'Win 10 Memory games to unlock every card deck.' },
     pictureExplorer: { name: 'Picture Explorer', desc: 'Find 9 surprises in the living pictures.' },
     livingGallery: { name: 'Living Gallery', desc: 'Find every surprise in all 9 pictures.' },
+    skyPainter: { name: 'Sky Painter', desc: 'Draw 3 star pictures.' },
+    skyBook: { name: 'Full Sky', desc: 'Complete the Sky Book.' },
     puzzleTwister: { name: 'Puzzle Twister', desc: 'Finish 3 puzzles with spinning pieces.' },
     encore: { name: 'Encore!', desc: 'Clear all eight songs in Little Rhythm Parade.' },
     grandParade: { name: 'Grand Parade', desc: 'Clear the first five songs in Little Rhythm Parade.' },

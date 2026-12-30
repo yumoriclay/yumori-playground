@@ -34,7 +34,7 @@ export interface GameInfo {
 
 export const GAMES: GameInfo[] = [
   { id: 'memory', path: '/play/memory', art: ['strawberry', 'cookie'], bg: 'linear-gradient(135deg,#ffe0ec,#ffd1e3 60%,#ffe9c7)', category: 'puzzle', location: 'village', levels: ['easy', 'normal', 'hard'], badges: ['sweetBloom', 'memoryMaster'] },
-  { id: 'stars', path: '/play/stars', art: ['star', 'moon'], bg: 'linear-gradient(135deg,#e7dcff,#d6ccff 60%,#cfeffa)', category: 'puzzle', location: 'sky', badges: ['dreamStar', 'firstStar'] },
+  { id: 'stars', path: '/play/stars', art: ['star', 'moon'], bg: 'linear-gradient(135deg,#e7dcff,#d6ccff 60%,#cfeffa)', category: 'puzzle', location: 'sky', badges: ['dreamStar', 'skyPainter', 'skyBook', 'firstStar'] },
   { id: 'feed', core: true, path: '/pet', art: ['cupcake', 'milk'], bg: 'linear-gradient(135deg,#fff3c4,#ffe6b8 60%,#ffd6e4)', category: 'sim', location: 'village', badges: ['mushroomFriend', 'treatTaster', 'sleepyYumori', 'faceFriend'], collection: 'expressions' },
   { id: 'garden', path: '/play/garden', art: ['tulip', 'butterfly'], bg: 'linear-gradient(135deg,#d8f5e7,#c4f0dc 60%,#d6f3f4)', category: 'creative', location: 'garden', badges: ['littleGarden', 'bloomArtist', 'gardenHost', 'animalWhisperer', 'creativeSoul'] },
   { id: 'puzzle', path: '/play/puzzle', art: ['puzzlePiece', 'mushroomHouse'], bg: 'linear-gradient(135deg,#ffe3d6,#ffd6e4 60%,#e7dcff)', category: 'puzzle', location: 'garden', levels: ['easy', 'normal', 'hard'], badges: ['puzzleMaster', 'pictureExplorer', 'livingGallery'], collection: 'puzzles', isNew: true },
