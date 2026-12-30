@@ -16,7 +16,7 @@ export default function CreationView({ c, className = '' }: { c: Creation; class
   return (
     <CakeView
       className={className}
-      look={{ sponge: c.sponge ?? '#f6d8a8', cream: c.cream ?? '#fffaf0', cells: c.creamCover ?? 1, swirls: c.swirls ?? 0, toppings: c.toppings ?? [] }}
+      look={{ sponge: c.sponge ?? '#f6d8a8', cream: c.cream ?? '#fffaf0', cells: c.creamCover ?? 1, swirls: c.swirls ?? 0, side: c.side, pipes: c.pipes, toppings: c.toppings ?? [] }}
     />
   );
 }

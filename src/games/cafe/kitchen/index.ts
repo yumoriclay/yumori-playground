@@ -5,6 +5,7 @@ import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
 import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
 import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
 import { Garnish, type Backdrop } from './garnish';
+import { DollopTop, Frost, type DollopOpt, type FrostOpt } from './frost';
 import type { TopKind } from './draw';
 
 /** say: which short instruction to show (defaults to the gesture's own) */
@@ -35,6 +36,8 @@ export type KStep =
   | S<'dip', { n: number; color: string; raw: string; kind: 'finger' | 'donut' | 'eclair' }>
   | S<'dust', { color: string; on: TopKind; base: string; base2?: string; deco?: { id?: string; cream?: string; n: number } }>
   | S<'garnish', { items: string[]; on: TopKind; base: string; base2?: string; need?: number; cream?: string; back?: Backdrop }>
+  | S<'frost', FrostOpt>
+  | S<'dollop', DollopOpt>
   | S<'laminate', { color: string }>
   | S<'rollup', { color: string; inner: string; kind: 'sheet' | 'triangle'; n?: number; dots?: string }>
   | S<'wrap', { color: string; fill: string[] }>;
@@ -66,6 +69,8 @@ export function makeScene(s: KStep, h: Host): Scene {
     case 'dip': return new Dip(h, s);
     case 'dust': return new Dust(h, s);
     case 'garnish': return new Garnish(h, s);
+    case 'frost': return new Frost(h, s);
+    case 'dollop': return new DollopTop(h, s);
     case 'laminate': return new Laminate(h, s);
     case 'rollup': return new RollUp(h, s);
     case 'wrap': return new Wrap(h, s);
@@ -86,6 +91,7 @@ export function spritesOf(s: KStep): string[] {
   const r = out.map((i) => 'ing:' + i);
   if (s.k === 'shake') r.push('art:yumoriMini');
   if (s.k === 'dust' && s.deco?.id) for (let v = 0; v < 3; v++) r.push(`top:${s.deco.id}:${v}`);
+  if (s.k === 'frost' || s.k === 'dollop') s.creams.forEach(([, c]) => { for (let v = 0; v < (s.k === 'frost' ? 3 : 1); v++) r.push(`top:cream:${v}:${c}:n`); });
   if (s.k === 'garnish') s.items.forEach((i) => { for (let v = 0; v < 3; v++) r.push(`top:${i}:${v}${i === 'cream' ? ':' + (s.back?.soft ?? s.cream ?? '#fffaf2') : ''}`); });
   return [...new Set(r)];
 }

@@ -43,7 +43,7 @@ export function loadSprites(ids: string[]) {
 
 /** a prepared topping, "top:<id>:<view>[:cream colour]" */
 function Top({ id }: { id: string }) {
-  const [, name, v, c] = id.split(':');
-  return <svg viewBox="-24 -38 48 48" width={144} height={144}><ToppingBody id={name} v={Number(v)} cream={c} shade={c && dark(c, 0.26)} /></svg>;
+  const [, name, v, c, n] = id.split(':');
+  return <svg viewBox="-24 -38 48 48" width={144} height={144}><ToppingBody id={name} v={Number(v)} cream={c} shade={c && dark(c, 0.26)} nozzle={!!n} /></svg>;
 }
 

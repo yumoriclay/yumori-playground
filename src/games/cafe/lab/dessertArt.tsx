@@ -84,8 +84,8 @@ export const DessertSvg = memo(function DessertSvg({ look, glow }: { look: Desse
       {strokes.map((p, i) => (
         <polyline key={i} points={p.join(' ')} fill="none" stroke={look.sauce!.color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
       ))}
-      {look.cream.map((c, i) => (
-        <g key={i} transform={`translate(${c.x} ${c.y})`}>
+      {[...look.cream].sort((a, b) => a.y - b.y).map((c, i) => (
+        <g key={i} transform={`translate(${c.x} ${c.y}) scale(${c.s ?? 1})`}>
           <path d="M-13 4 C -14 -6 -6 -8 -4 -12 C -2 -18 2 -20 0 -26 C 8 -20 12 -12 10 -6 C 15 -4 15 4 13 4 Z" fill={look.creamColor} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
           <path d="M-8 -2 C -3 -6 4 -6 8 -2" fill="none" stroke={shade} strokeWidth={1.6} />
         </g>

@@ -143,7 +143,22 @@ const ART: Record<string, ReactNode[]> = {
 };
 
 /** a piped rosette; `c` is the cream, `d` its shade */
-export function Rosette({ c, d }: { c: string; d: string }) {
+export function Rosette({ c, d, k = 0 }: { c: string; d: string; k?: number }) {
+  // k: which nozzle — 0 star, 1 round, 2 petals
+  if (k === 1) return (
+    <g stroke={d} {...J} strokeWidth={1.4}>
+      <path d="M-13 -3 C -14 -10 -8 -13 -5 -16 C -3 -19 -1 -21 1 -25 C 3 -20 5 -17 8 -14 C 13 -10 14 -7 13 -3 C 11 4 -11 4 -13 -3 Z" fill={c} />
+      <path d="M-9 -5 C -8 -9 -5 -11 -3 -13" fill="none" stroke="#fff" strokeWidth={2.4} opacity={0.9} />
+    </g>
+  );
+  if (k === 2) return (
+    <g stroke={d} {...J} strokeWidth={1.4}>
+      <path d="M-15 -3 C -18 -9 -11 -13 -8 -10 C -7 -15 1 -16 2 -11 C 6 -15 13 -13 12 -9 C 18 -8 17 -1 13 0 C 11 5 4 4 2 2 C -2 5 -8 5 -9 1 C -13 2 -16 0 -15 -3 Z" fill={c} />
+      <path d="M-9 -6 C -10 -13 -2 -17 1 -14 C 6 -18 12 -12 9 -7 C 8 -2 -6 -1 -9 -6 Z" fill={c} />
+      <path d="M-4 -8 C -5 -13 2 -15 4 -12 C 6 -9 1 -6 -1 -8 C -2 -10 1 -11 2 -10" fill="none" opacity={0.8} />
+      <path d="M-12 -3 Q -13 -7 -10 -7" fill="none" stroke="#fff" strokeWidth={1.8} opacity={0.9} />
+    </g>
+  );
   return (
     <g stroke={d} {...J} strokeWidth={1.4}>
       <path d="M-14 -2 C -15 -8 -9 -10 -9 -10 L9 -10 C 9 -10 15 -8 14 -2 C 13 5 -13 5 -14 -2 Z" fill={c} />
@@ -157,8 +172,8 @@ export function Rosette({ c, d }: { c: string; d: string }) {
 }
 
 /** just the topping, standing on (0,0) */
-export function ToppingBody({ id, v = 0, cream = '#fffaf2', shade = '#cbb0a8' }: { id: string; v?: number; cream?: string; shade?: string }) {
-  if (id === 'cream') return <Rosette c={cream} d={shade} />;
+export function ToppingBody({ id, v = 0, cream = '#fffaf2', shade = '#cbb0a8', nozzle }: { id: string; v?: number; cream?: string; shade?: string; nozzle?: boolean }) {
+  if (id === 'cream') return <Rosette c={cream} d={shade} k={nozzle ? v : 0} />;
   const art = ART[id];
   if (art) return <>{art[v % 3]}</>;
   return <g><circle cy={-7} r={9} fill={ING[id]?.color ?? '#ffd9e6'} stroke="#6b4a5a" {...J} /><circle cx={-3} cy={-10} r={2.4} fill="#fff" opacity={0.7} /></g>;

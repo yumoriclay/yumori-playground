@@ -17,7 +17,7 @@ export interface DrinkLook {
 
 export interface DessertLook {
   base: 'pancake' | 'parfait' | 'pudding';
-  cream: { x: number; y: number }[];
+  cream: { x: number; y: number; s?: number }[];
   creamColor: string;
   fruits: Placed[];
   sauce: { color: string; pts: number[] } | null;

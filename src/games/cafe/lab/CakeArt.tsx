@@ -1,5 +1,5 @@
 import { memo, useId } from 'react';
-import { Toppings, type Placed } from './toppingArt';
+import { Rosette, Toppings, type Placed } from './toppingArt';
 
 /**
  * Drawings for the cake bench. Every scene uses the same 300×210 box, so the
@@ -99,6 +99,10 @@ export interface CakeLook {
   /** spread cream spots (indexes into CELLS) or a 0..1 amount */
   cells: number[] | number;
   swirls: number[] | number;
+  /** cream smoothed down the side */
+  side?: number;
+  /** piped border, one per place in SWIRLS: size and nozzle (0 size: nothing there) */
+  pipes?: { s: number; k: number }[];
   toppings: Placed[];
 }
 
@@ -109,23 +113,32 @@ export const CakeSvg = memo(function CakeSvg({ look, showSlots }: { look: CakeLo
   const full = cells.length >= CELLS.length * 0.95;
   const shade = blend(look.cream, O, 0.12);
   const id = useId();
+  const wall = `M${cx - rx} ${cy} L${cx - rx} ${cy + 50} C ${cx - rx} ${cy + 50 + ry * 1.05} ${cx + rx} ${cy + 50 + ry * 1.05} ${cx + rx} ${cy + 50} L${cx + rx} ${cy} Z`;
+  const lip = (d: number) => `M${cx - rx} ${cy + d} C ${cx - rx} ${cy + d + ry * 1.2} ${cx + rx} ${cy + d + ry * 1.2} ${cx + rx} ${cy + d}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
       <ellipse cx={150} cy={172} rx={128} ry={30} fill="#fff" {...S} />
       <ellipse cx={150} cy={170} rx={104} ry={21} fill="#f4eefe" />
-      <path d={`M${cx - rx} ${cy} L${cx - rx} ${cy + 50} C ${cx - rx} ${cy + 50 + ry * 1.05} ${cx + rx} ${cy + 50 + ry * 1.05} ${cx + rx} ${cy + 50} L${cx + rx} ${cy} Z`} fill={look.sponge} {...S} />
-      <path d={`M${cx - rx} ${cy + 26} C ${cx - rx} ${cy + 26 + ry} ${cx + rx} ${cy + 26 + ry} ${cx + rx} ${cy + 26}`} fill="none" stroke={look.cream} strokeWidth={7} />
+      <path d={wall} fill={look.side ? look.cream : look.sponge} />
+      <path d={`M${cx - rx} ${cy + 26} C ${cx - rx} ${cy + 26 + ry} ${cx + rx} ${cy + 26 + ry} ${cx + rx} ${cy + 26}`} fill="none" stroke={look.cream} strokeWidth={7} clipPath={`url(#wall${id})`} />
+      {look.side ? <g clipPath={`url(#wall${id})`} fill="none" stroke={shade} strokeWidth={1.4} opacity={0.45}>{[15, 26, 37].map((d) => <path key={d} d={lip(d)} />)}<rect x={cx + rx - 60} y={cy} width={62} height={100} fill={`url(#shade${id})`} stroke="none" /></g> : null}
+      <path d={wall} fill="none" {...S} />
       <defs>
+        <linearGradient id={`shade${id}`}><stop offset="0" stopColor={shade} stopOpacity={0} /><stop offset="1" stopColor={shade} /></linearGradient>
+        <clipPath id={`wall${id}`}><path d={wall} /></clipPath>
         <clipPath id={`top${id}`}><ellipse cx={cx} cy={cy} rx={rx} ry={ry} /></clipPath>
       </defs>
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={blend(look.sponge, '#fff', 0.15)} {...S} />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={blend(look.sponge, '#ffffff', 0.15)} {...S} />
       <g clipPath={`url(#top${id})`}>
         {full ? <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={look.cream} /> : cells.map((i) => <ellipse key={i} cx={CELLS[i].x} cy={CELLS[i].y} rx={24} ry={15} fill={look.cream} />)}
         {cells.length > 0 && <ellipse cx={cx - 30} cy={cy - 12} rx={26} ry={6} fill="#fff" opacity={0.4} />}
       </g>
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" {...S} />
+      {look.side ? <path d={`M${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`} fill="none" {...S} /> : <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" {...S} />}
+      {look.side ? <path d={`M${cx - rx} ${cy} C ${cx - rx + 2} ${cy + 14} ${cx - rx + 10} ${cy + 26} ${cx - 62} ${cy + 36} S ${cx - 44} ${cy + 36} ${cx - 34} ${cy + 43} S ${cx - 16} ${cy + 44} ${cx - 4} ${cy + 49} S ${cx + 18} ${cy + 43} ${cx + 32} ${cy + 44} S ${cx + 48} ${cy + 34} ${cx + 62} ${cy + 36} S ${cx + rx - 3} ${cy + 16} ${cx + rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`} fill={blend(look.cream, O, 0.06)} stroke={blend(look.cream, O, 0.38)} strokeWidth={1.7} strokeLinejoin="round" /> : null}
       {showSlots && SWIRLS.map((p, i) => !swirls.includes(i) && <circle key={`s${i}`} cx={p.x} cy={p.y} r={7} fill="none" stroke="#ff8fb1" strokeWidth={2} strokeDasharray="3 3" />)}
-      {swirls.map((i) => (
+      {look.pipes ? SWIRLS.map((p, i) => ({ ...p, ...(look.pipes![i] ?? { s: 0, k: 0 }), i })).filter((p) => p.s > 0).sort((a, b) => a.y - b.y).map((p) => (
+        <g key={p.i} transform={`translate(${p.x} ${p.y}) scale(${p.s})`}><ellipse cx={1.5} cy={2.5} rx={16} ry={6} fill={O} opacity={0.14} /><Rosette c={look.cream} d={blend(look.cream, O, 0.4)} k={p.k} /></g>
+      )) : swirls.map((i) => (
         <g key={i} transform={`translate(${SWIRLS[i].x} ${SWIRLS[i].y})`} className="bench-swirl">
           <ellipse cx={0} cy={2} rx={11} ry={7} fill={look.cream} stroke={shade} strokeWidth={2} />
           <ellipse cx={0} cy={-3} rx={7} ry={5} fill={look.cream} stroke={shade} strokeWidth={2} />
