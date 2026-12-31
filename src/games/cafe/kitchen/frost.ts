@@ -7,6 +7,7 @@ import { Scene, type Host, type Pt } from './scene';
 import { CX, INK, TAU, clamp, counterTop, dark, ell, lerp, lite, rgb, rnd, rr, shadow, text, vgrad, type G } from './draw';
 import { paw } from './pour';
 import { bag } from './finish';
+import { KISS_D } from '../lab/sauce';
 
 export interface Pipe1 { s: number; k: number }
 export interface Frosting { cream: string; cover: number; side: number; pipes: Pipe1[] }
@@ -222,7 +223,7 @@ export interface DollopOpt {
   out: (cream: string, list: Kiss[]) => void;
   taste?: () => void;
 }
-const KISS = new Path2D('M-13 4 C -14 -6 -6 -8 -4 -12 C -2 -18 2 -20 0 -26 C 8 -20 12 -12 10 -6 C 15 -4 15 4 13 4 Z');
+const KISS = new Path2D(KISS_D);
 interface K1 { x: number; y: number; s: number; q: number; v: number }
 
 /** Soft cream on a dessert: hold still and it grows, lift and it curls to a tip. */

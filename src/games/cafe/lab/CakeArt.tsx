@@ -20,7 +20,7 @@ export function blend(a: string, b: string, t: number) {
 
 /** colour of the sponge after baking for `d` (0 raw … 1 burnt) */
 export const bakedColor = (batter: string, d: number) =>
-  d <= 0 ? batter : d < 0.85 ? blend(batter, '#e9b56a', Math.min(1, d / 0.85) * 0.4) : blend(blend(batter, '#e9b56a', 0.4), '#8a5a3c', Math.min(1, (d - 0.85) / 0.3));
+  d <= 0 ? batter : d < 0.85 ? blend(batter, '#e9b56a', Math.min(1, d / 0.85) * 0.55) : blend(blend(batter, '#e9b56a', 0.55), '#8a5a3c', Math.min(1, (d - 0.85) / 0.3));
 
 /* ───────────── the mixing bowl, seen from the front ───────────── */
 export const BowlFront = memo(function BowlFront({ level, color }: { level: number; color: string }) {
@@ -42,31 +42,6 @@ export const BowlFront = memo(function BowlFront({ level, color }: { level: numb
       <path d="M58 110 C 60 170 105 192 150 192 C 195 192 240 170 242 110 C 220 128 80 128 58 110 Z" fill="#f4eefe" {...S} />
       <path d="M78 140 C 100 168 130 176 150 176" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
       <path d="M58 110 C 80 128 220 128 242 110" fill="none" {...S} />
-    </svg>
-  );
-});
-
-/* ───────────── the oven ───────────── */
-export const OvenView = memo(function OvenView({ temp, d, running, batter }: { temp: number; d: number; running: boolean; batter: string }) {
-  const rise = Math.min(1, d / 0.7) * (temp <= 150 ? 0.7 : temp >= 200 ? 0.9 : 1);
-  const sink = temp <= 150 && d > 0.6 ? Math.min(6, (d - 0.6) * 20) : 0;
-  const cake = bakedColor(batter, d);
-  const glow = running ? 0.12 + ((temp - 150) / 50) * 0.3 : 0;
-  const ch = 14 + rise * 26;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
-      <rect x={36} y={14} width={228} height={186} rx={26} fill="#ffd9e6" {...S} />
-      <rect x={52} y={26} width={196} height={22} rx={11} fill="#fff4f8" stroke={O} strokeWidth={2.5} />
-      {[0, 1, 2].map((i) => <circle key={i} cx={74 + i * 24} cy={37} r={6} fill={i === 1 ? '#ffc93a' : '#fff'} stroke={O} strokeWidth={2} />)}
-      <rect x={58} y={60} width={184} height={118} rx={18} fill="#5b4560" {...S} />
-      {/* heating coils */}
-      <path d="M72 168 Q 84 160 96 168 T 120 168 T 144 168 T 168 168 T 192 168 T 216 168 T 230 168" fill="none" stroke={running ? '#ff8a5c' : '#8d7a92'} strokeWidth={3} />
-      {/* the tin and the cake rising */}
-      <g className="oven-tin"><rect x={104} y={150} width={92} height={14} rx={3} fill="#c9cbd6" stroke={O} strokeWidth={2.5} />
-      <path d={`M106 150 L106 ${150 - ch + sink} C 120 ${150 - ch - 10 + sink * 1.4} 180 ${150 - ch - 10 + sink * 1.4} 194 ${150 - ch + sink} L194 150 Z`} fill={cake} stroke={O} strokeWidth={2.5} /></g>
-      <rect x={58} y={60} width={184} height={118} rx={18} fill="#ff9a4a" opacity={glow} className={running ? 'oven-glow' : ''} />
-      <rect x={70} y={68} width={50} height={8} rx={4} fill="#fff" opacity={0.25} />
-      {d > 0.98 && <g className="bench-smoke">{[0, 1, 2].map((i) => <circle key={i} cx={130 + i * 20} cy={92 - i * 6} r={10 + i * 3} fill="#7d6b7f" opacity={0.5} />)}</g>}
     </svg>
   );
 });

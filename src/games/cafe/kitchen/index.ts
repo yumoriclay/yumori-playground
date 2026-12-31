@@ -6,6 +6,7 @@ import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, 
 import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
 import { Garnish, type Backdrop } from './garnish';
 import { DollopTop, Frost, type DollopOpt, type FrostOpt } from './frost';
+import { Sauce, Sprinkle, type SauceOpt, type SprinkleOpt } from './drizzle';
 import type { TopKind } from './draw';
 
 /** say: which short instruction to show (defaults to the gesture's own) */
@@ -19,7 +20,7 @@ export type KStep =
   | S<'roll', { color: string }>
   | S<'stamp', { color: string; n: number; shape: 'round' | 'ring' | 'heart' }>
   | S<'slice', { what: SliceWhat; n: number; color?: string; inner?: string }>
-  | S<'bake', { item: BakeItem; n: number; temp: number; raw: string; gold: string }>
+  | S<'bake', { item: BakeItem; n: number; temp: number; raw: string; gold: string; free?: (d: number) => void }>
   | S<'stove', { from: string; to: string; kind?: 'bubbles' | 'pearls' | 'dough' | 'chunks'; pieces?: string; tool?: 'spoon' | 'spatula' | 'whisk'; need?: number }>
   | S<'crepe', { n: number; color: string; thick?: boolean; gold?: string }>
   | S<'fry', { n: number; kind: 'donut' | 'toast' | 'fish'; raw: string; gold: string; oil?: boolean }>
@@ -38,6 +39,8 @@ export type KStep =
   | S<'garnish', { items: string[]; on: TopKind; base: string; base2?: string; need?: number; cream?: string; back?: Backdrop }>
   | S<'frost', FrostOpt>
   | S<'dollop', DollopOpt>
+  | S<'sauce', SauceOpt>
+  | S<'sprinkle', SprinkleOpt>
   | S<'laminate', { color: string }>
   | S<'rollup', { color: string; inner: string; kind: 'sheet' | 'triangle'; n?: number; dots?: string }>
   | S<'wrap', { color: string; fill: string[] }>;
@@ -71,6 +74,8 @@ export function makeScene(s: KStep, h: Host): Scene {
     case 'garnish': return new Garnish(h, s);
     case 'frost': return new Frost(h, s);
     case 'dollop': return new DollopTop(h, s);
+    case 'sauce': return new Sauce(h, s);
+    case 'sprinkle': return new Sprinkle(h, s);
     case 'laminate': return new Laminate(h, s);
     case 'rollup': return new RollUp(h, s);
     case 'wrap': return new Wrap(h, s);

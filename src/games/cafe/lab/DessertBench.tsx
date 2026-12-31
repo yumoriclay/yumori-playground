@@ -5,7 +5,7 @@ import type { CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
 import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
-import { BenchHead, ResultPanel, cheerFor, clamp, evaluateDish, sceneXY, weighQuality, type BenchOutcome } from './benchKit';
+import { BenchHead, ResultPanel, cheerFor, clamp, evaluateDish, weighQuality, type BenchOutcome } from './benchKit';
 import KitchenStage from '../kitchen/KitchenStage';
 import type { KStep } from '../kitchen';
 import { paintNode } from '../kitchen/sprites';
@@ -36,7 +36,6 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
   const L = t.lab;
   const D = L.dessert;
   const chef = useChef();
-  const stageRef = useRef<HTMLDivElement>(null);
   const preset = recipe?.base as DessertLook['base'] | undefined;
   const stages = preset ? STAGES.filter((s) => s !== 'base') : STAGES;
   const [stage, setStage] = useState<Stage>(preset ? 'cream' : 'base');
@@ -47,11 +46,11 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
   const [fruits, setFruits] = useState<Placed[]>([]);
   const [sauce, setSauce] = useState<string | null>(null);
   const [pts, setPts] = useState<number[]>([]);
+  const [thick, setThick] = useState<number[]>([]);
   const [sprinkle, setSprinkle] = useState('sprinkles');
   const [dots, setDots] = useState<number[]>([]);
+  const sprinkled = useRef<{ kind: string; dots: number[] }>({ kind: 'sprinkles', dots: [] });
   const [outcome, setOutcome] = useState<BenchOutcome | null>(null);
-  const drag = useRef<{ x: number; dir: number; travel: number; last: number } | null>(null);
-  const lastSfx = useRef(0);
 
   const say = useCallback((a: Parameters<typeof chef.say>[0], line: string, ms = 1800) => chef.say(a, ms, line), [chef]);
   const go = (s: Stage) => { setNote(''); setStage(s); };
@@ -62,7 +61,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
     cream,
     creamColor: CREAMS[creamKind].color,
     fruits,
-    sauce: sauce && pts.length ? { color: SAUCES[sauce], pts } : null,
+    sauce: sauce && pts.length ? { color: SAUCES[sauce], pts, w: thick } : null,
     sprinkle: dots.length ? { kind: sprinkle, dots } : null,
   };
 
@@ -102,52 +101,33 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
-  const down = (e: React.PointerEvent) => {
-    const p = sceneXY(e, stageRef.current);
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    if (stage === 'sauce' && sauce) {
-      if (sauceLen > 700) { setNote(D.tooMuch); return; }
-      setPts((q) => [...q, ...(q.length ? [-1, -1] : []), Math.round(p.x), Math.round(p.y)]);
-    }
-    if (stage === 'sprinkle') drag.current = { x: p.x, dir: 0, travel: 0, last: 0 };
-  };
-  const move = (e: React.PointerEvent) => {
-    if (!e.buttons) return;
-    const p = sceneXY(e, stageRef.current);
-    if (stage === 'sauce' && sauce && pts.length) {
-      const lx = pts[pts.length - 2];
-      const ly = pts[pts.length - 1];
-      if (Math.hypot(p.x - lx, p.y - ly) < 5) return;
-      if (sauceLen > 700) { setNote(D.tooMuch); return; }
-      setPts((q) => [...q, Math.round(clamp(p.x, 20, 280)), Math.round(clamp(p.y, 20, 190))]);
-      const now = performance.now();
-      if (now - lastSfx.current > 300) { lastSfx.current = now; sfx('pour', { pitch: 1.3 }); }
-    }
-    if (stage === 'sprinkle' && drag.current) {
-      const g = drag.current;
-      const dx = p.x - g.x;
-      g.x = p.x;
-      g.travel += Math.abs(dx);
-      const dir = Math.sign(dx);
-      if (dir && dir !== g.dir && g.travel > 10) { g.dir = dir; g.travel = 0; shake(p.x); }
-      else if (dir && !g.dir) g.dir = dir;
-    }
-  };
-  const shake = (x?: number) => {
-    if (dots.length / 2 >= MAX_DOTS) { setNote(D.tooMuch); return; }
-    const add: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * 0.92;
-      const cx = x !== undefined ? clamp(x, surf.cx - surf.rx * 0.8, surf.cx + surf.rx * 0.8) : surf.cx;
-      const px = clamp(cx + Math.cos(a) * surf.rx * 0.45 * r, surf.cx - surf.rx * 0.9, surf.cx + surf.rx * 0.9);
-      const py = surf.cy + Math.sin(a) * surf.ry * r;
-      add.push(Math.round(px), Math.round(py));
-    }
-    setDots((d) => [...d, ...add]);
-    const now = performance.now();
-    if (now - lastSfx.current > 160) { lastSfx.current = now; sfx('rustle', { pitch: 1.4 + Math.random() * 0.3 }); }
-  };
+  /* the dish in layers, so sauce can go under the cream and sprinkles under the fruit */
+  const sauceStep = useMemo<KStep | null>(() => {
+    if (stage !== 'sauce') return null;
+    const u = `layer:plain:${base}`;
+    const o = `layer:deco:${JSON.stringify([creamKind, cream, fruits, base])}`;
+    paintNode(u, <DessertSvg look={look} only="under" />, 1080, 756);
+    paintNode(o, <DessertSvg look={look} only="deco" />, 1080, 756);
+    return {
+      k: 'sauce', base, surf, under: u, over: o, cream,
+      sauces: Object.keys(SAUCES).map((c) => [c, SAUCES[c], D.sauces[c]]),
+      out: (c, l, w) => { setSauce(c); setPts(l); setThick(w); },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+  const sprinkleStep = useMemo<KStep | null>(() => {
+    if (stage !== 'sprinkle') return null;
+    const key = JSON.stringify([creamKind, cream, sauce, pts, thick, base]);
+    const u = `layer:sauced:${key}`, o = `layer:fruit:${JSON.stringify([fruits, base])}`;
+    paintNode(u, <DessertSvg look={{ ...look, fruits: [], sprinkle: null }} />, 1080, 756);
+    paintNode(o, <DessertSvg look={look} only="fruit" />, 1080, 756);
+    return {
+      k: 'sprinkle', base, surf, under: u, over: o, cream, max: MAX_DOTS,
+      kinds: Object.keys(SPRINKLES).map((c) => [c, D.sprinkles[c]]),
+      out: (c, l) => { sprinkled.current = { kind: c, dots: l }; },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
 
   const creamScore = () => (cream.length === 0 ? 0.6 : cream.length < 3 ? 0.8 : cream.length <= 6 ? 1 : 0.85);
   const fruitScore = () => {
@@ -157,13 +137,16 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
     const bal = clamp(1 - Math.abs(mx - surf.cx) / surf.rx * 1.5);
     return clamp((n < 2 ? 0.6 : n <= 7 ? 1 : 0.85) * 0.75 + bal * 0.25);
   };
-  const sauceScore = () => (sauceLen === 0 ? 0.8 : sauceLen < 100 ? 0.85 : sauceLen <= 520 ? 1 : 0.65);
-  const sprinkleScore = () => {
+  const sauceScore = () => (sauceLen === 0 ? 0.8 : sauceLen < 100 ? 0.85 : sauceLen <= 620 ? 1 : 0.85);
+  const sprinkleScore = (dots: number[]) => {
     const n = dots.length / 2;
-    return n === 0 ? 0.85 : n < 12 ? 0.9 : n <= 48 ? 1 : 0.7;
+    return n === 0 ? 0.85 : n < 12 ? 0.9 : n <= 60 ? 1 : 0.85;
   };
 
   const finish = () => {
+    const { kind: sprinkle, dots } = sprinkled.current;
+    setSprinkle(sprinkle);
+    setDots(dots);
     const tasteIngs = [
       ...(base === 'pudding' ? ['custard'] : []),
       ...(cream.length ? ['cream', CREAMS[creamKind].ing] : []),
@@ -172,7 +155,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
       ...(dots.length && SPRINKLES[sprinkle] ? [SPRINKLES[sprinkle]!] : []),
     ];
     const ev = evaluateDish(store, base === 'pancake' ? 'pancake' : 'dessert', tasteIngs, recipe, mode);
-    const q = weighQuality([[0.16, creamScore()], [0.22, fruitScore()], [0.16, sauceScore()], [0.12, sprinkleScore()], [0.34, ev.h.score]], ev.matchesOrder);
+    const q = weighQuality([[0.16, creamScore()], [0.22, fruitScore()], [0.16, sauceScore()], [0.12, sprinkleScore(dots)], [0.34, ev.h.score]], ev.matchesOrder);
     const creation: Creation = {
       id: `c${Date.now().toString(36)}`,
       kind: 'dessert',
@@ -182,7 +165,7 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
       quality: q,
       at: Date.now(),
       recipe: recipe?.id,
-      dessert: look,
+      dessert: { ...look, sprinkle: dots.length ? { kind: sprinkle, dots } : null },
     };
     const o: BenchOutcome = { quality: q, creation, key: ev.key, special: ev.special?.id, newDiscovery: ev.isNew, newSpecial: ev.isNew && !!ev.special, harmony: ev.h, matchesOrder: ev.matchesOrder, bonus: ev.bonus, unlocks: ev.unlocks };
     setOutcome(o);
@@ -196,8 +179,10 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
       <BenchHead stages={stages} current={stage} labels={L.dessertStages} chef={chef} />
       {creamStep && <KitchenStage step={creamStep} upgrades={store.cafe.upgrades} onDone={() => { sfx('confirm'); go('fruit'); }} compact />}
       {fruitStep && <KitchenStage step={fruitStep} upgrades={store.cafe.upgrades} onDone={() => { sfx('confirm'); go('sauce'); }} compact />}
-      {stage !== 'result' && stage !== 'cream' && stage !== 'fruit' && (
-        <div className={`bench-stage dessert-stage stage-${stage}`} ref={stageRef} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null; }}>
+      {sauceStep && <KitchenStage step={sauceStep} upgrades={store.cafe.upgrades} onDone={() => { sfx('confirm'); go('sprinkle'); }} compact />}
+      {sprinkleStep && <KitchenStage step={sprinkleStep} upgrades={store.cafe.upgrades} onDone={finish} compact />}
+      {stage === 'base' && (
+        <div className="bench-stage dessert-stage stage-base">
           <DessertSvg look={look} />
         </div>
       )}
@@ -215,51 +200,12 @@ export default function DessertBench({ mode, recipe, store, onFinish, onCancel }
           </>
         )}
 
-        {stage === 'sauce' && (
-          <>
-            <p className="cook-hint">{D.sauce}</p>
-            <div className="chip-row bench-creams" role="radiogroup">
-              {Object.keys(SAUCES).map((s) => (
-                <button key={s} role="radio" aria-checked={sauce === s} className={`chip sm ${sauce === s ? 'on' : ''}`} onClick={() => { if (sauce !== s && pts.length) setPts([]); setSauce(s); sfx('select'); }}>
-                  <span className="bench-dot" style={{ background: SAUCES[s] }} /> {D.sauces[s]}
-                </button>
-              ))}
-            </div>
-            <div className="bench-row">
-              <button className="btn btn-ghost sm" disabled={!sauce} onClick={() => {
-                const zig: number[] = [];
-                for (let i = 0; i <= 8; i++) zig.push(Math.round(surf.cx - surf.rx * 0.75 + (i * surf.rx * 1.5) / 8), Math.round(surf.cy + (i % 2 ? -1 : 1) * surf.ry * 0.5));
-                setPts((q) => [...q, ...(q.length ? [-1, -1] : []), ...zig]);
-                sfx('pour', { pitch: 1.3 });
-              }}>〰️ +</button>
-              {pts.length > 0 && <button className="btn btn-ghost sm" onClick={() => { setPts([]); sfx('remove'); }}>{D.clear}</button>}
-            </div>
-            <button className="btn btn-primary" onClick={() => { sfx('confirm'); go('sprinkle'); }}>{pts.length ? D.next : D.skip} ▸</button>
-          </>
-        )}
-
-        {stage === 'sprinkle' && (
-          <>
-            <p className="cook-hint">{D.sprinkle}</p>
-            <div className="chip-row" role="radiogroup">
-              {Object.keys(SPRINKLES).map((s) => (
-                <button key={s} role="radio" aria-checked={sprinkle === s} className={`chip sm ${sprinkle === s ? 'on' : ''}`} onClick={() => { if (sprinkle !== s) setDots([]); setSprinkle(s); sfx('select'); }}>{D.sprinkles[s]}</button>
-              ))}
-            </div>
-            <div className="bench-row">
-              <button className="btn btn-ghost sm" onClick={() => shake()}>🧂 +</button>
-              {dots.length > 0 && <button className="btn btn-ghost sm" onClick={() => { setDots([]); sfx('remove'); }}>{D.clear}</button>}
-            </div>
-            <button className="btn btn-primary" onClick={finish}>{D.finish} ✨</button>
-          </>
-        )}
-
         {stage === 'result' && outcome && (
           <ResultPanel
             view={<DessertView look={outcome.creation.dessert!} className="big" />}
             name={dishName(t, outcome.creation)}
             outcome={outcome}
-            scores={[['cream', creamScore()], ['fruit', fruitScore()], ['sauce', sauceScore()], ['sprinkle', sprinkleScore()], ['harmony', outcome.harmony.score]]}
+            scores={[['cream', creamScore()], ['fruit', fruitScore()], ['sauce', sauceScore()], ['sprinkle', sprinkleScore(dots)], ['harmony', outcome.harmony.score]]}
             mode={mode}
             store={store}
             onFinish={onFinish}

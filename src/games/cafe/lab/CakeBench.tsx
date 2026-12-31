@@ -13,7 +13,7 @@ import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, we
 import { dishName } from './CreationView';
 import { paintNode } from '../kitchen/sprites';
 import type { Placed } from './toppingArt';
-import { BowlFront, CakeSvg, CakeView, OvenView, SWIRLS, TOP, W, bakedColor, blend } from './CakeArt';
+import { BowlFront, CakeSvg, CakeView, SWIRLS, TOP, W, bakedColor, blend } from './CakeArt';
 import type { Frosting } from '../kitchen/frost';
 
 /* ───────────── data for the cake bench ───────────── */
@@ -35,8 +35,6 @@ const TOPPINGS = ['strawberry', 'blueberry', 'cherry', 'banana', 'chocolate', 'r
 const MAX_TOPPINGS = 12;
 const TIN_TARGET = 0.72;
 const BAKE_CENTER = 0.72;
-const ZONE: Record<number, number> = { 150: 0.05, 160: 0.07, 170: 0.09, 180: 0.09, 190: 0.07, 200: 0.05 };
-const TEMP_SCORE: Record<number, number> = { 150: 0.85, 160: 0.93, 170: 1, 180: 1, 190: 0.93, 200: 0.85 };
 
 export type CakeOutcome = BenchOutcome;
 
@@ -72,12 +70,9 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   /* tin */
   const tinScore = useRef(0);
   /* oven */
-  const [temp, setTemp] = useState(170);
+  const cameOut = useRef(0);
   const [bake, setBake] = useState(0);
-  const [baking, setBaking] = useState<'idle' | 'on' | 'done'>('idle');
-  const [bakeTime, setBakeTime] = useState(0);
   const bakeScore = useRef(0);
-  const saidGolden = useRef(false);
   /* cream */
   const [frost, setFrost] = useState<Frosting>({ cream: 'vanilla', cover: 0, side: 0, pipes: [] });
   const frostRef = useRef(frost);
@@ -166,44 +161,20 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   const tinStep = useMemo<KStep>(() => ({ k: 'fill', vessel: 'tin', layers: [{ c: batter, to: TIN_TARGET }] }), [batter]);
   const tinDone = (q: number) => { tinScore.current = q; sfx(q >= 0.85 ? 'correct' : 'select'); window.setTimeout(() => go('oven'), 600); };
 
-  /* ── oven ── */
-  useEffect(() => {
-    if (baking !== 'on') return;
-    let raf = 0;
-    let last = performance.now();
-    const rate = 0.085 * Math.pow(temp / 170, 2.2) * (upgrades.includes('oven') ? 0.92 : 1);
-    const loop = (now: number) => {
-      const dt = (now - last) / 1000;
-      last = now;
-      setBakeTime((x) => x + dt);
-      setBake((d) => {
-        const n = d + dt * rate;
-        if (n >= 1.05) { stopBake(n); return 1.05; }
-        return n;
-      });
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [baking]); // eslint-disable-line react-hooks/exhaustive-deps
-  const zone = ZONE[temp] + (upgrades.includes('oven') ? 0.03 : 0);
-  const inZone = Math.abs(bake - BAKE_CENTER) <= zone;
-  useEffect(() => {
-    if (baking === 'on' && inZone && !saidGolden.current) { saidGolden.current = true; sfx('sizzle'); say('cheer', L.yumori.golden, 1600); }
-  }, [baking, inZone]); // eslint-disable-line react-hooks/exhaustive-deps
-  function stopBake(d = bake) {
-    setBaking('done');
-    const dist = Math.abs(d - BAKE_CENTER);
-    const z = d >= 1 ? 0.3 : dist <= zone ? 1 : clamp(1 - (dist - zone) * 2.2, 0.3);
-    bakeScore.current = z * TEMP_SCORE[temp];
-    sfx('open');
+  /* ── oven: the shared oven, at whatever heat the cook likes ── */
+  const ovenStep = useMemo<KStep>(() => ({
+    k: 'bake', say: 'bakeCake', item: 'cake', n: 1, temp: 172, raw: batter, gold: bakedColor(batter, BAKE_CENTER), free: (d) => { cameOut.current = d; },
+  }), [batter]);
+  const ovenDone = (q: number) => {
+    bakeScore.current = q;
+    const d = Math.min(1.05, (cameOut.current / 0.78) * BAKE_CENTER);
+    setBake(d);
     if (d >= 1) say('oops', L.yumori.burnt, 2000);
-    else if (z >= 0.9) { sfx('tada'); say('dance', L.yumori.golden, 1800); }
-    window.setTimeout(() => go('cream'), reduce ? 400 : 1500);
-  }
-  const ovenState = bake >= 1 ? 'burnt' : bake > BAKE_CENTER + zone ? 'toasty' : inZone ? 'golden' : bake > BAKE_CENTER - zone - 0.12 ? 'almost' : 'raw';
+    else if (q >= 0.9) say('dance', L.yumori.golden, 1800);
+    window.setTimeout(() => go('cream'), 300);
+  };
   useEffect(() => {
-    if (stage === 'oven' && baking === 'idle') say('look', L.yumori.oven, 1800);
+    if (stage === 'oven') say('look', L.yumori.oven, 1800);
   }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── cream ── */
@@ -297,9 +268,10 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
 
       {stage === 'mix' && <KitchenStage step={mixStep} upgrades={upgrades} onDone={mixDone} compact />}
       {stage === 'mold' && <KitchenStage step={tinStep} upgrades={upgrades} onDone={tinDone} compact />}
+      {stage === 'oven' && <KitchenStage step={ovenStep} upgrades={upgrades} onDone={ovenDone} compact />}
       {frostStep && <KitchenStage step={frostStep} upgrades={upgrades} onDone={(q) => { creamScored.current = q; setFrost(frostRef.current); sfx('confirm'); go('decorate'); }} compact />}
       {decoStep && <KitchenStage step={decoStep} upgrades={upgrades} onDone={finish} compact />}
-      {stage !== 'result' && stage !== 'mix' && stage !== 'mold' && stage !== 'cream' && stage !== 'decorate' && (
+      {stage === 'bowl' && (
         <div
           className={`bench-stage stage-${stage}`}
           ref={stageRef}
@@ -333,12 +305,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             </>
           )}
 
-          {stage === 'oven' && (
-            <>
-              <OvenView temp={temp} d={bake} running={baking === 'on'} batter={batter} />
-              {baking === 'done' && !reduce && <span className="bench-steam" aria-hidden><i /><i /><i /></span>}
-            </>
-          )}
 
         </div>
       )}
@@ -364,27 +330,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             <Tray items={BATTER_FLAVORS} onDrop={addToBowl} target={stageRef} label={L.bowl.flavor} mark={(id) => flavors.includes(id) && <b className="bench-check">✓</b>} />
             <button className="btn btn-primary" disabled={!baseReady} onClick={() => { sfx('confirm'); go('mix'); }}>{L.bowl.next} ▸</button>
             {!baseReady && !egg && <small className="muted-text center">{L.bowl.missing}</small>}
-          </>
-        )}
-
-        {stage === 'oven' && (
-          <>
-            <p className="cook-hint">{baking === 'idle' ? L.oven.hint : L.oven.state[ovenState]}</p>
-            <label className="bench-temp">
-              <span>{L.oven.temp}: <b>{temp}°C</b> · <small>{L.oven.tempNote[temp]}</small></span>
-              <input type="range" min={150} max={200} step={10} value={temp} disabled={baking !== 'idle'} onChange={(e) => { setTemp(Number(e.target.value)); sfx('switch'); }} />
-            </label>
-            {baking !== 'idle' && (
-              <div className="bench-bake">
-                <div className="bench-bakebar">
-                  <span className="zone" style={{ left: `${(BAKE_CENTER - zone) * 95}%`, width: `${zone * 2 * 95}%` }} />
-                  <i style={{ left: `${clamp(bake / 1.05) * 100}%` }} />
-                </div>
-                <small className="muted-text">{L.oven.time(Math.round(bakeTime))}</small>
-              </div>
-            )}
-            {baking === 'idle' && <button className="btn btn-primary" onClick={() => { setBaking('on'); sfx('start'); }}>🔥 {L.oven.bake}</button>}
-            {baking === 'on' && <button className={`btn btn-primary ${inZone ? 'glowing' : ''}`} onClick={() => stopBake()}>{L.oven.open}</button>}
           </>
         )}
 

@@ -20,7 +20,8 @@ export interface DessertLook {
   cream: { x: number; y: number; s?: number }[];
   creamColor: string;
   fruits: Placed[];
-  sauce: { color: string; pts: number[] } | null;
+  /** w: how thick the sauce lies at each point */
+  sauce: { color: string; pts: number[]; w?: number[] } | null;
   sprinkle: { kind: string; dots: number[] } | null;
 }
 

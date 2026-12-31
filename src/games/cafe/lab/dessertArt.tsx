@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { H, W, blend } from './CakeArt';
 import { Toppings } from './toppingArt';
 import type { DessertLook } from './looks';
+import { GRAIN, KISS_D, coats, dripPath, dripsOf, ropePath, shinePath } from './sauce';
 
 const O = '#6b4a5a';
 const S = { stroke: O, strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -16,12 +17,6 @@ export const onSurface = (base: DessertLook['base'], x: number, y: number) => {
   const s = SURFACE[base];
   return Math.hypot((x - s.cx) / s.rx, (y - s.cy) / s.ry);
 };
-const SPRINKLE: Record<string, string[]> = {
-  sprinkles: ['#ff8fb1', '#8fd3f7', '#ffd36b', '#a6d98c', '#c9a6f0'],
-  cocoa: ['#8a5642', '#6e4232'],
-  sugar: ['#ffffff', '#fdf7ff'],
-};
-
 function Base({ base }: { base: DessertLook['base'] }) {
   if (base === 'pancake') {
     return (
@@ -65,40 +60,51 @@ function Base({ base }: { base: DessertLook['base'] }) {
 }
 
 /** a dessert being decorated (or finished) */
-export const DessertSvg = memo(function DessertSvg({ look, glow }: { look: DessertLook; glow?: boolean }) {
+export const DessertSvg = memo(function DessertSvg({ look, only }: { look: DessertLook; only?: 'under' | 'deco' | 'fruit' }) {
+  // only: one layer by itself, for the scenes that work between the layers
+  const id = useId();
   const s = SURFACE[look.base];
-  const strokes: number[][] = [];
-  if (look.sauce) {
-    let cur: number[] = [];
-    for (let i = 0; i < look.sauce.pts.length; i += 2) {
-      if (look.sauce.pts[i] < 0) { if (cur.length) strokes.push(cur); cur = []; continue; }
-      cur.push(look.sauce.pts[i], look.sauce.pts[i + 1]);
-    }
-    if (cur.length) strokes.push(cur);
-  }
   const shade = blend(look.creamColor, O, 0.15);
+  const sauce = look.sauce;
+  const w = sauce?.w ?? sauce?.pts.map(() => 6) ?? [];
+  const edge = sauce ? blend(sauce.color, '#000000', 0.32) : '';
+  const drips = sauce?.w ? dripsOf(look.base, s, sauce.pts, w) : [];
+  const rope = sauce ? <><path d={ropePath(sauce.pts, w, 1.1)} fill={edge} /><path d={ropePath(sauce.pts, w)} fill={sauce.color} /></> : null;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
-      <Base base={look.base} />
-      {glow && <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} fill="none" stroke="#ff8fb1" strokeWidth={2} strokeDasharray="5 6" opacity={0.7} />}
-      {strokes.map((p, i) => (
-        <polyline key={i} points={p.join(' ')} fill="none" stroke={look.sauce!.color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
-      ))}
-      {[...look.cream].sort((a, b) => a.y - b.y).map((c, i) => (
-        <g key={i} transform={`translate(${c.x} ${c.y}) scale(${c.s ?? 1})`}>
-          <path d="M-13 4 C -14 -6 -6 -8 -4 -12 C -2 -18 2 -20 0 -26 C 8 -20 12 -12 10 -6 C 15 -4 15 4 13 4 Z" fill={look.creamColor} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
-          <path d="M-8 -2 C -3 -6 4 -6 8 -2" fill="none" stroke={shade} strokeWidth={1.6} />
+      {(!only || only === 'under') && <Base base={look.base} />}
+      {!only && sauce && (
+        <g>
+          {drips.map((d, i) => <path key={i} d={dripPath(d, 1, 0.9)} fill={edge} />)}
+          <path d={ropePath(sauce.pts, w, 1.1)} fill={edge} />
+          {drips.map((d, i) => <g key={i}><path d={dripPath(d)} fill={sauce.color} /><path d={`M${d.x + d.lean * d.len - d.w * 0.25} ${d.y + d.len * 0.75}v${d.len * 0.2}`} stroke="#fff" strokeWidth={1.3} strokeLinecap="round" opacity={0.55} /></g>)}
+          <path d={ropePath(sauce.pts, w)} fill={sauce.color} />
+          <path d={shinePath(sauce.pts, w)} fill="none" stroke="#fff" strokeWidth={1.4} strokeLinecap="round" opacity={0.5} />
+        </g>
+      )}
+      {(!only || only === 'deco') && [...look.cream].sort((a, b) => a.y - b.y).map((c, i) => (
+        <g key={i}>
+          <g transform={`translate(${c.x} ${c.y}) scale(${c.s ?? 1})`}>
+            <path d={KISS_D} fill={look.creamColor} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+            <path d="M-8 -2 C -3 -6 4 -6 8 -2" fill="none" stroke={shade} strokeWidth={1.6} />
+          </g>
+          {!only && sauce?.w && coats(sauce.pts, c) && (
+            <>
+              <clipPath id={`k${id}${i}`}><path d={KISS_D} transform={`translate(${c.x} ${c.y}) scale(${c.s ?? 1})`} /></clipPath>
+              <g clipPath={`url(#k${id}${i})`}><g transform={`translate(0 ${-11 * (c.s ?? 1)})`}>{rope}</g></g>
+            </>
+          )}
         </g>
       ))}
-      {look.sprinkle && Array.from({ length: look.sprinkle.dots.length / 2 }, (_, i) => {
-        const c = SPRINKLE[look.sprinkle!.kind] ?? SPRINKLE.sprinkles;
+      {!only && look.sprinkle && Array.from({ length: look.sprinkle.dots.length / 2 }, (_, i) => {
+        const c = GRAIN[look.sprinkle!.kind] ?? GRAIN.sprinkles;
         const x = look.sprinkle!.dots[i * 2];
         const y = look.sprinkle!.dots[i * 2 + 1];
         return look.sprinkle!.kind === 'sprinkles'
           ? <rect key={i} x={x - 3} y={y - 1} width={6} height={2.4} rx={1.2} fill={c[i % c.length]} transform={`rotate(${(i * 47) % 180} ${x} ${y})`} />
           : <circle key={i} cx={x} cy={y} r={1.6} fill={c[i % c.length]} opacity={0.9} />;
       })}
-      <Toppings list={look.fruits} soft={look.base === 'parfait' ? '#fffaf2' : null} shade="#cbb0a8" />
+      {only !== 'under' && <Toppings list={look.fruits} soft={look.base === 'parfait' ? '#fffaf2' : null} shade="#cbb0a8" />}
     </svg>
   );
 });
