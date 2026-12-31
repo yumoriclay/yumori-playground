@@ -197,7 +197,7 @@ const enKitchen = {
       dishFull: 'That is all that fits!',
       addMore: 'Pretty! Add more or finish.',
       foldOver: 'Swipe the side over the middle.',
-      pullIn: 'Pull the dots to the middle.',
+      pullEdge: 'Take the glowing edge and stretch it over the filling.', pinchTop: 'Hold to pinch it shut.', rollBall: 'Rub in circles to roll it smooth.',
     } as Record<string, string>,
   },
 };

@@ -199,7 +199,7 @@ const idKitchen: KitchenTranslation = {
       dishFull: 'Sudah penuh, ya!',
       addMore: 'Cantik! Tambah lagi atau selesai.',
       foldOver: 'Usap sisi itu ke tengah.',
-      pullIn: 'Tarik titik-titik ke tengah.',
+      pullEdge: 'Pegang pinggir yang menyala, lalu tarik menutupi isinya.', pinchTop: 'Tahan untuk mencubit ujungnya.', rollBall: 'Gosok memutar sampai bulat halus.',
     } as Record<string, string>,
   },
 };

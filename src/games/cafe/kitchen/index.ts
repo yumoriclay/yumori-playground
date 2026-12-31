@@ -1,9 +1,10 @@
 /** Every cooking gesture the café knows, described as plain data in the recipes. */
+import { Wrap } from './wrap';
 import type { Host, Scene } from './scene';
 import { Add, Crack, Knead, Mix, Roll, Slice, Stamp, Whip, type MixOpt, type SliceWhat, type FreeAdd } from './prep';
 import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
 import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
-import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
+import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, type PipeShape } from './finish';
 import { Garnish, type Backdrop } from './garnish';
 import { DollopTop, Frost, type DollopOpt, type FrostOpt } from './frost';
 import { Sauce, Sprinkle, type SauceOpt, type SprinkleOpt } from './drizzle';
