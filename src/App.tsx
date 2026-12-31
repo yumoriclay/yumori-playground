@@ -9,6 +9,7 @@ import BottomNav from './components/BottomNav';
 import Background from './components/Background';
 import EventDecor from './components/EventDecor';
 import { activeEvents } from './data/events';
+import { UpdateBar } from './components/UpdateBar';
 import Toasts from './components/Toasts';
 import { SpecialLockHost } from './components/SpecialLock';
 import Yumori from './components/Yumori';
@@ -113,6 +114,7 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        <UpdateBar />
         <Toasts />
         <SpecialLockHost />
       </div>

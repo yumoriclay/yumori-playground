@@ -430,6 +430,17 @@ const base = {
     got: 'Received', sent: 'Sent', empty: 'No cards yet. Send the first one!', delete: 'Delete', deleteAsk: 'Delete this card from this device?',
   },
 
+  update: {
+    title: 'App version',
+    made: 'This copy was made on',
+    check: 'Check for updates',
+    checking: 'Checking…',
+    loading: 'A new version is on its way…',
+    ready: 'A new version is ready!',
+    latest: 'You have the newest version.',
+    offline: 'No connection right now. Try again later.',
+    now: 'Update now',
+  },
   about: {
     title: 'About Yumori',
     storyTitle: 'Who is Yumori?',

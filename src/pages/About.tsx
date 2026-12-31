@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import Yumori from '../components/Yumori';
 import { ArtIcon } from '../assets/art/art';
+import { UpdateCard } from '../components/UpdateBar';
 import { InstallCard } from '../components/Install';
 import { ConfirmModal } from '../components/Modal';
 import { IconGlobe } from '../components/Icons';
@@ -66,6 +67,8 @@ export default function About() {
       <SoundMixer />
 
       <InstallCard />
+
+      <UpdateCard />
 
       <section className="card">
         <h2 className="card-title"><ArtIcon id="clover" size={28} /> {t.about.privacyTitle}</h2>

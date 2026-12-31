@@ -431,6 +431,17 @@ const base: BaseTranslation = {
     got: 'Diterima', sent: 'Terkirim', empty: 'Belum ada kartu. Kirim yang pertama, yuk!', delete: 'Hapus', deleteAsk: 'Hapus kartu ini dari perangkat ini?',
   },
 
+  update: {
+    title: 'Versi aplikasi',
+    made: 'Versi ini dibuat pada',
+    check: 'Cek pembaruan',
+    checking: 'Memeriksa…',
+    loading: 'Versi baru sedang diunduh…',
+    ready: 'Versi baru sudah siap!',
+    latest: 'Kamu sudah memakai versi terbaru.',
+    offline: 'Sedang tidak ada koneksi. Coba lagi nanti.',
+    now: 'Perbarui sekarang',
+  },
   about: {
     title: 'Tentang Yumori',
     storyTitle: 'Siapa Yumori?',
