@@ -104,7 +104,7 @@ export class Garnish extends Scene {
     if (id === 'cream') { this.put.push(this.make(id, s.x, s.y, { s: 0.2, grow: 0.95, z: 0, sink: 1 })); this.h.sfx('pop'); return; }
     this.put.push(this.make(id, x0, y0, { fly: { ...s, k: 0 }, z: 0 }));
   }
-  private pinch(x: number, y: number) { if (this.isFull('sprinkles')) return; const r = 9 * this.size; let px = x + rnd(-r, r), py = y + rnd(-r, r) * this.per; const d = Math.hypot((px - this.cx) / this.rx, (py - this.cy) / this.ry); if (d > 0.82) { px = this.cx + (px - this.cx) / d * 0.82; py = this.cy + (py - this.cy) / d * 0.82; } const e = this.seat(px, py); this.put.push(this.make('sprinkles', e.x, e.y, { z: 74, vz: -30 })); this.snd('rustle', 0.1, rnd(1.3, 1.7)); }
+  private pinch(x: number, y: number) { if (this.isFull('sprinkles')) return; const r = 9 * this.size; let px = x + rnd(-r, r), py = y + rnd(-r, r) * this.per; const d = Math.hypot((px - this.cx) / this.rx, (py - this.cy) / this.ry); if (d > 0.82) { px = this.cx + (px - this.cx) / d * 0.82; py = this.cy + (py - this.cy) / d * 0.82; } const e = this.seat(px, py); this.put.push(this.make('sprinkles', e.x, e.y, { z: 74, vz: -30 })); this.snd('shaker', 0.1, rnd(0.9, 1.15)); }
   private setCream(c: Item) { c.vq += 2.4; this.h.sfx('pop', { pitch: 1.25 - c.s * 0.3 }); }
   /** whatever sat on a rosette that was taken away comes down */
   private settleRiders() { for (const q of this.put) if (q.u > 0 && q.landed && !this.mount(q.x, q.y, q)) { q.z = q.u; q.u = 0; q.vz = 0; q.landed = false; } }
@@ -121,8 +121,8 @@ export class Garnish extends Scene {
     if (!p.landed) {
       p.landed = true;
       if (this.rides(p.id)) { const m = this.mount(p.x, p.y, p); if (m) { p.x = m.x; p.y = m.y; p.u = m.h; for (const q of this.put) if (q.id === 'cream' && Math.hypot(q.x - m.x, q.y - m.y) < 2) q.vq += 3; } }
-      this.h.sfx('place', { pitch: clamp(1.45 - roomOf(p.id, p.v) * 0.04, 0.8, 1.4) + rnd(-0.06, 0.06) });
-      if (this.liquid) { this.bits.splash(p.x, p.y, lite(this.o.base, 0.3), 5, 60); this.snd('bubble', 0.2, 1.2); } else { const c = this.softAt(p); if (c && footOf(p.id, p.v)) this.bits.splash(p.x, p.y - p.u, c, 4, 34); }
+      if (p.id !== 'sprinkles') this.h.sfx(p.id === 'chocolate' ? 'knock' : p.id === 'cream' ? 'dollop' : 'softLand', { pitch: clamp(1.45 - roomOf(p.id, p.v) * 0.04, 0.8, 1.4) + rnd(-0.06, 0.06) });
+      if (this.liquid) { this.bits.splash(p.x, p.y, lite(this.o.base, 0.3), 5, 60); this.snd('plop', 0.2, 1.2); } else { const c = this.softAt(p); if (c && footOf(p.id, p.v)) this.bits.splash(p.x, p.y - p.u, c, 4, 34); }
       for (const q of this.put) if (q !== p && q.landed && q.id !== 'sprinkles') { const d = Math.hypot(q.x - p.x, (q.y - p.y) / this.per); if (d < 60 * S) q.vq += (1 - d / (60 * S)) * 1.5; }
       if (this.count() >= 3 && !this.cheered) { this.cheered = true; this.o.back?.cheer?.(); this.bits.spark(p.x, p.y - 16, 6); }
     }
@@ -140,7 +140,7 @@ export class Garnish extends Scene {
         const c = h.cur, far = c ? Math.hypot(h.tx - c.x, h.ty - c.y) > (this.o.on === 'eclairs' ? 24 : 13) * S : false;
         h.still = over && Math.hypot(h.tx - h.x, h.ty - h.y) < 3 ? h.still + dt : 0;
         if (c && far) { this.setCream(c); h.cur = null; h.still = 0; }
-        else if (c) { c.s = Math.min(1.25, c.s + dt * 0.95); c.q = Math.sin(this.t * 26) * 0.03; this.snd('soil', 0.22, 1.5); }
+        else if (c) { c.s = Math.min(1.25, c.s + dt * 0.95); c.q = Math.sin(this.t * 26) * 0.03; this.snd('squeeze', 0.17, rnd(0.95, 1.1)); }
         else if (h.still > 0.1) { if (this.isFull('cream')) this.full = 1.6; else if (!this.put.some((q) => q.id === 'cream' && Math.hypot(q.x - h.tx, q.y - h.ty) < 10 * S)) { h.made++; const e = this.seat(h.tx, h.ty); h.cur = this.make('cream', e.x, e.y, { s: 0.25, z: 0, landed: true, sink: 1, a: 0 }); this.put.push(h.cur); } }
       }
     }

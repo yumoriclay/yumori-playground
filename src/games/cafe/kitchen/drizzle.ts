@@ -58,7 +58,7 @@ export class Sauce extends Scene {
     if (this.auto.length) { const n = this.auto.splice(0, 1)[0]; vx = (n.x - c.x) / dt; c.x = n.x; c.y = n.y; if (!this.auto.length) this.lay(dt); }
     else if (P && this.pouring) { const ox = c.x; c.x += (P.x - c.x) * Math.min(1, dt * 28); c.y += (P.y - c.y) * Math.min(1, dt * 28); vx = (c.x - ox) / dt; }
     const on = this.pouring && (!!P || this.auto.length > 0); if (!on) this.pouring = false; this.flow = clamp(this.flow + (on ? dt / 0.12 : -dt / 0.1)); c.a += (clamp(vx * 0.0007, -0.3, 0.3) - c.a) * Math.min(1, dt * 9);
-    if (on && this.flow >= 1) { this.lay(dt); if (this.len < MOST) this.snd('pour', 0.42, 1.35); }
+    if (on && this.flow >= 1) { this.lay(dt); if (this.len < MOST) this.snd('squeeze', 0.2, 0.9 + this.flow * 0.08); }
     if (this.stale) { this.stale = false; this.rope = [new Path2D(ropePath(this.pts, this.w, 1.1)), new Path2D(ropePath(this.pts, this.w)), new Path2D(shinePath(this.pts, this.w))]; for (const d of dripsOf(this.o.base, this.o.surf, this.pts, this.w)) { const key = Math.round(d.x), old = this.drips.get(key); if (old) { old.k *= old.d.len / d.len; old.d = d; } else this.drips.set(key, { d, k: 0 }); } }
     for (const q of this.drips.values()) q.k = Math.min(1, q.k + dt * (0.25 + (1 - q.k) * 0.9));
     this.progress = clamp(this.len / 260) * 0.99; this.tip = this.many > 0 ? 'sauceFull' : this.i < 0 ? 'pickSauce' : this.len > 90 ? 'sauceMore' : 'pourSauce';
@@ -106,7 +106,7 @@ export class Sprinkle extends Scene {
   private shake(d: number, n = this.kind === 'sprinkles' ? 5 : 7) {
     this.cur.va += d * 5; if (this.count() >= this.o.max) { this.many = 1.4; return; }
     const S = this.o.surf; for (let i = 0; i < n; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * (this.kind === 'sprinkles' ? 26 : 34), x = this.cur.x + Math.cos(a) * r, to = this.cur.y + 74 + Math.sin(a) * r * 0.5, vx = d * rnd(0, 46), y = this.cur.y + 22, T = Math.sqrt(Math.max(0.02, 2 * (to - y) / 900)); const q = units({ x: x + vx * T, y: to }); this.air.push({ x, y, to, vx, vy: 0, c: Math.floor(rnd(0, 10)), in: Math.hypot((q.x - S.cx) / S.rx, (q.y - S.cy) / S.ry) < 0.95, b: 0 }); }
-    this.snd('rustle', 0.14, rnd(1.3, 1.7)); if (this.kind !== 'sprinkles') this.puff.push({ x: this.cur.x, y: this.cur.y + 34, k: 0 });
+    this.snd(this.kind === 'sprinkles' ? 'shaker' : 'sift', 0.13, rnd(0.92, 1.12)); if (this.kind !== 'sprinkles') this.puff.push({ x: this.cur.x, y: this.cur.y + 34, k: 0 });
   }
   assist() { this.auto = 1.1; }
   finish() { for (const a of this.air) if (a.in) this.land(a); this.o.out(this.kind, this.dots); this.end(1); }

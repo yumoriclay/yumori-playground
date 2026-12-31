@@ -123,14 +123,14 @@ export class Frost extends Scene {
     const l = this.prev; this.prev = { x, y }; if (!l) return; const dx = x - l.x, dy = y - l.y, d = Math.hypot(dx, dy); if (d < 0.004) { this.prev = l; return; }
     const n = Math.ceil(d / 0.05), c = Math.cos(-this.rot), s = Math.sin(-this.rot), rr2 = (a: number, b: number): [number, number] => [a * c - b * s, a * s + b * c], [ux, uy] = rr2(dx / d, dy / d); let took = 0;
     for (let i = 1; i <= n; i++) { const [a, b] = rr2(lerp(l.x, x, i / n), lerp(l.y, y, i / n)); took += this.heap.push(a, b, ux, uy) * Math.min(1, d / n / 0.05); }
-    this.cur.load = lerp(this.cur.load, clamp(took / 14), 0.3); if (took > 0.4) this.snd('rustle', 0.24, rnd(0.85, 1)); if (took > 3 && Math.random() < 0.2) this.bits.splash(this.cx + x * this.rx, this.cy + y * this.ry - 6, this.c, 1, 30);
+    this.cur.load = lerp(this.cur.load, clamp(took / 14), 0.3); if (took > 0.4) this.snd('smear', 0.22, rnd(0.88, 1.05)); if (took > 3 && Math.random() < 0.2) this.bits.splash(this.cx + x * this.rx, this.cy + y * this.ry - 6, this.c, 1, 30);
   }
 
   update(dt: number) {
     this.bits.step(dt); const p = this.p, H = this.heap; this.plop.v += (-this.plop.q * 240 - this.plop.v * 9) * dt; this.plop.q = clamp(this.plop.q + this.plop.v * dt, -0.2, 0.2);
     if (this.phase === 'pick') { this.progress = 0; return; }
     if (this.phase === 'top') {
-      if (this.drop >= 0) { this.drop += dt / 0.55; if (this.drop >= 1) { this.drop = -1; H.dollop(); this.h.sfx('place', { pitch: 0.7 }); this.plop.v = -5; this.bits.splash(this.cx, this.cy - 10, this.c, 7, 60); this.settle = 0.4; } this.tip = 'spreadOut'; this.progress = 0.04; return; }
+      if (this.drop >= 0) { this.drop += dt / 0.55; if (this.drop >= 1) { this.drop = -1; H.dollop(); this.h.sfx('dollop'); this.plop.v = -5; this.bits.splash(this.cx, this.cy - 10, this.c, 7, 60); this.settle = 0.4; } this.tip = 'spreadOut'; this.progress = 0.04; return; }
       if (this.auto > 0) { this.auto -= dt; if (!this.path) { const b = H.bare(), k = H.peak(), c = Math.cos(this.rot), s = Math.sin(this.rot); this.path = { ax: (k.x * c - k.y * s) * 0.6, ay: (k.x * s + k.y * c) * 0.6, bx: b.x * c - b.y * s, by: b.x * s + b.y * c, k: 0 }; this.prev = null; } const w = this.path; w.k = Math.min(1, w.k + dt * 4.5); const x = lerp(w.ax, w.bx, w.k), y = lerp(w.ay, w.by, w.k); this.cur.x = this.cx + x * this.rx; this.cur.y = this.cy + y * this.ry; this.stroke(x, y); if (w.k >= 1) this.path = null; if (this.auto <= 0) { this.prev = null; this.path = null; } }
       else if (p && p.y < 300) { const u = this.unit(p); this.cur.x += (this.cx + u.x * this.rx - this.cur.x) * Math.min(1, dt * 26); this.cur.y += (this.cy + u.y * this.ry - this.cur.y) * Math.min(1, dt * 26); const sp = clamp(p.vx * 0.0006, -0.22, 0.22); this.cur.a += (-0.5 + sp - this.cur.a) * Math.min(1, dt * 10); this.stroke(u.x, u.y); }
       H.slump(); H.slump(); this.settle -= dt;
@@ -142,14 +142,14 @@ export class Frost extends Scene {
     if (this.phase === 'side') {
       const on = (!!p && p.y < 300) || this.auto > 0; if (this.auto > 0) this.auto -= dt; this.sideOn += ((on ? 1 : 0) - this.sideOn) * Math.min(1, dt * 9);
       this.spin += ((on ? 2.5 : 0) - this.spin) * Math.min(1, dt * (on ? 5 : 3)); this.rot += this.spin * dt;
-      if (this.sideOn > 0.6 && this.spin > 0.3) { const M = this.side.length, a = (((0.95 - this.rot) / TAU) % 1 + 1) % 1 * M; for (let k = -2; k <= 3; k++) { const i = ((Math.floor(a) + k) % M + M) % M; this.side[i] = Math.min(1, this.side[i] + dt * 16); } this.snd('slide', 0.5, 0.8); if (Math.random() < dt * 5) this.bits.splash(this.cx + 66, this.cy + 92, this.c, 1, 30); }
+      if (this.sideOn > 0.6 && this.spin > 0.3) { const M = this.side.length, a = (((0.95 - this.rot) / TAU) % 1 + 1) % 1 * M; for (let k = -2; k <= 3; k++) { const i = ((Math.floor(a) + k) % M + M) % M; this.side[i] = Math.min(1, this.side[i] + dt * 16); } this.snd('scrape', 0.3, rnd(0.94, 1.06)); if (Math.random() < dt * 5) this.bits.splash(this.cx + 66, this.cy + 92, this.c, 1, 30); }
       const s = this.sideCover(); this.progress = 0.46 + 0.18 * s; this.tip = 'spinSide'; this.canFinish = true;
       if (s > 0.97) { this.side.fill(1); this.bits.spark(this.cx, this.cy + 70, 8); this.h.sfx('correct'); this.toPipe(); this.touched = false; }
       return;
     }
     if (this.phase === 'pipe') {
       const d = this.goal - this.rot; this.spin += (d * 60 - this.spin * 13) * dt; this.rot += this.spin * dt;
-      if (this.sq) { const q = this.pipes[this.at]; q.s = Math.min(1.42, q.s + dt * (0.95 - q.s * 0.2)); this.snd('soil', 0.2, 1.5); if (this.auto > 0) { if (q.s >= WANT * 0.97) { this.release(); this.auto = 0; } } else if (q.s >= 1.42) this.release(); this.tip = q.s > 0.84 ? 'letGo' : 'holdPipe'; }
+      if (this.sq) { const q = this.pipes[this.at]; q.s = Math.min(1.42, q.s + dt * (0.95 - q.s * 0.2)); this.snd('squeeze', 0.17, rnd(0.95, 1.1)); if (this.auto > 0) { if (q.s >= WANT * 0.97) { this.release(); this.auto = 0; } } else if (q.s >= 1.42) this.release(); this.tip = q.s > 0.84 ? 'letGo' : 'holdPipe'; }
       else if (p && p.y < 312 && this.ready() && this.at > 0) this.squeeze();
       else this.tip = 'holdPipe';
       this.progress = 0.64 + 0.36 * this.at / SLOTS; this.canFinish = !this.sq;
@@ -252,13 +252,13 @@ export class DollopTop extends Scene {
   }
   up() {
     this.stop(); const d = this.drag; this.drag = null; if (!d) return;
-    if (this.r(d.x, d.y) > 1.12) { this.list.splice(this.list.indexOf(d), 1); this.h.sfx('remove'); } else { d.v = 4; this.h.sfx('place', { pitch: 1.2 }); }
+    if (this.r(d.x, d.y) > 1.12) { this.list.splice(this.list.indexOf(d), 1); this.h.sfx('remove'); } else { d.v = 4; this.h.sfx('dollop', { pitch: 1.2 }); }
   }
   assist() { for (let k = 0; k < 30; k++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 0.75, x = (this.o.cx + Math.cos(a) * r * this.o.rx) * K, y = (this.o.cy + Math.sin(a) * r * this.o.ry) * K + OY; const n = this.list.length; this.start(x, y); if (this.list.length > n) { this.live!.s = 1; this.cur = { x, y }; this.stop(); return; } } }
   finish() { this.o.out(this.o.creams[this.i][0], this.list.map((q) => ({ x: Math.round(q.x / K), y: Math.round((q.y - OY) / K), s: Math.round(q.s * 100) / 100 }))); this.end(1); }
   update(dt: number) {
     this.bits.step(dt); this.full -= dt; if (this.p) { this.cur.x += (this.p.x - this.cur.x) * Math.min(1, dt * 24); this.cur.y += (this.p.y - this.cur.y) * Math.min(1, dt * 24); }
-    const l = this.live; if (l) { this.down1 += dt; l.s = Math.min(1.4, l.s + dt * 0.95); l.x += (clamp(this.cur.x, l.x - 3, l.x + 3) - l.x) * Math.min(1, dt * 4); this.snd('soil', 0.2, 1.5); if (l.s >= 1.4) this.stop(); }
+    const l = this.live; if (l) { this.down1 += dt; l.s = Math.min(1.4, l.s + dt * 0.95); l.x += (clamp(this.cur.x, l.x - 3, l.x + 3) - l.x) * Math.min(1, dt * 4); this.snd('squeeze', 0.17, rnd(0.95, 1.1)); if (l.s >= 1.4) this.stop(); }
     for (const q of this.list) { q.v += (-q.q * 260 - q.v * 9) * dt; q.q = clamp(q.q + q.v * dt, -0.25, 0.25); }
     this.progress = clamp(this.list.length / 4) * 0.99; this.tip = this.full > 0 ? 'dishFull' : this.list.length ? 'moreKiss' : 'holdCream';
   }

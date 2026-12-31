@@ -31,9 +31,9 @@ export class Add extends Scene {
   private flow(k: Item, dt: number) {
     const b = k as Bowl, [x, y] = lipOf(b), c = k.id === 'egg' ? '#fff0c0' : toneOf(k.id);
     const before = k.left; k.left = Math.max(0, k.left - dt / 1.35);
-    if (k.kind === 'liquid') { k.jet.emit(x, y, k.dir * 46, 6 + 6 * Math.min(1, k.left * 3), c, (before - k.left) * (this.free ? 2900 : 3700)); this.snd('pour', 0.45); }
-    else if (k.kind === 'powder') { for (let q = 0; q < 5; q++) this.fall.push({ x: x + rnd(-5, 5), y: y + rnd(-2, 7), vx: k.dir * rnd(18, 58), vy: rnd(10, 60), c, r: rnd(1.6, 3.4), a: (this.free ? (this.free.need ? 2500 : 1500) : 3300) * (before - k.left) / 5, rot: 0, hop: 0 }); this.snd('rustle', 0.3, 1.2); }
-    else if (Math.ceil(before * 3 - 0.001) > Math.ceil(k.left * 3 - 0.001)) { this.fall.push({ x, y, vx: k.dir * rnd(30, 62), vy: 20, c, r: 15, a: 0, id: k.id, rot: k.tilt * k.dir, hop: 0 }); this.h.sfx('drop', { pitch: rnd(0.9, 1.2) }); }
+    if (k.kind === 'liquid') { k.jet.emit(x, y, k.dir * 46, 6 + 6 * Math.min(1, k.left * 3), c, (before - k.left) * (this.free ? 2900 : 3700)); this.snd('glug', 0.34, 1.25 - k.left * 0.35); }
+    else if (k.kind === 'powder') { for (let q = 0; q < 5; q++) this.fall.push({ x: x + rnd(-5, 5), y: y + rnd(-2, 7), vx: k.dir * rnd(18, 58), vy: rnd(10, 60), c, r: rnd(1.6, 3.4), a: (this.free ? (this.free.need ? 2500 : 1500) : 3300) * (before - k.left) / 5, rot: 0, hop: 0 }); this.snd('powder', 0.26, rnd(0.9, 1.1)); }
+    else if (Math.ceil(before * 3 - 0.001) > Math.ceil(k.left * 3 - 0.001)) { this.fall.push({ x, y, vx: k.dir * rnd(30, 62), vy: 20, c, r: 15, a: 0, id: k.id, rot: k.tilt * k.dir, hop: 0 }); this.h.sfx('fold', { pitch: rnd(1.1, 1.3) }); }
     if (k.left <= 0 && this.free) { const m = (this.n[k.id] = (this.n[k.id] ?? 0) + 1), need = this.free.need?.[k.id]; this.free.on?.(k.id, m); if (need && m > need) { this.note = 2; this.tip = 'tooMuch'; } }
     if (k.left <= 0) { this.h.sfx('correct', { pitch: 0.95 + this.items.filter((q) => !q.left).length * 0.07 }); if (this.items[this.grab] === k) this.grab = -1; if (this.items[this.auto] === k) this.auto = -1; }
   }
@@ -63,8 +63,8 @@ export class Add extends Scene {
       if (!inside) { this.miss(f.x, f.c, f.id ? 0.2 : 0.004); return false; }
       if (!f.id) { this.pile.powder(f.x, f.c, f.a); if (Math.random() < 0.04) this.bits.puff(f.x, floor, lite(f.c, 0.4), 1); return false; }
       // a piece bounces once, then settles
-      if (f.hop < 1 && !this.pile.vol) { f.hop++; f.y = floor; f.vy = -f.vy * 0.34; f.vx *= 0.5; this.h.sfx('thud', { pitch: 1.5 }); return true; }
-      this.chunks.push({ id: f.id, x: f.x, y: floor, rot: f.rot, sq: 1 }); if (this.pile.vol) { this.bits.splash(f.x, floor, lite(this.pile.tone, 0.3), 6); this.pile.wave.hit((f.x - CX + 122) / 244, 130); } return false;
+      if (f.hop < 1 && !this.pile.vol) { f.hop++; f.y = floor; f.vy = -f.vy * 0.34; f.vx *= 0.5; this.h.sfx(f.id === 'butter' ? 'softLand' : 'knock', { pitch: rnd(0.9, 1.1) }); return true; }
+      this.chunks.push({ id: f.id, x: f.x, y: floor, rot: f.rot, sq: 1 }); if (this.pile.vol) { this.h.sfx('plop', { pitch: rnd(0.85, 1.1) }); this.bits.splash(f.x, floor, lite(this.pile.tone, 0.3), 6); this.pile.wave.hit((f.x - CX + 122) / 244, 130); } return false;
     });
     this.pile.step(dt);
     this.chunks.forEach((c, i) => { c.sq *= Math.exp(-dt * 9); const rest = this.pile.top(c.x) - 9 - (i % 2) * 3; c.y += (rest - c.y) * Math.min(1, dt * 7); for (const o of this.chunks) if (o !== c && Math.abs(o.x - c.x) < 22) c.x = clamp(c.x + Math.sign(c.x - o.x || i - 1.5) * dt * 26, CX - 84, CX + 84); });
@@ -119,7 +119,7 @@ export class Crack extends Scene {
   up() { this.grab = false; }
   private hit(v: number) {
     if (this.cool > 0 || this.hits >= 2 || this.wait > 0) return;
-    this.cool = 0.28; this.hits++; this.squash = 1; this.h.sfx('crunch', { pitch: this.hits === 1 ? 1.2 : 1 }); this.bits.splash(this.egg.x, 176, '#fff8ec', 5, 60);
+    this.cool = 0.28; this.hits++; this.squash = 1; this.h.sfx('eggTap', { pitch: this.hits === 1 ? 1.12 : 0.95 }); this.bits.splash(this.egg.x, 176, '#fff8ec', 5, 60);
     if (v > 1500) { this.score -= 0.1 / this.n; this.bitsIn.push({ x: rnd(120, 230), y: rnd(236, 268) }); this.tip = 'shell'; }
     if (this.hits >= 2) this.pull = this.p?.x ?? CX;
   }
@@ -140,14 +140,14 @@ export class Crack extends Scene {
           this.open = Math.min(1, this.open + dt * 2); this.tip = 'passYolk';
           if (this.grab && this.p && Math.sign(this.p.x - CX) === -this.side && Math.abs(this.p.x - CX) > 26) this.toss();
           this.ride += (this.side - this.ride) * Math.min(1, dt * 11);
-          if (this.pass >= 4 && Math.abs(this.ride - this.side) < 0.1) { this.pass = 0; this.left--; this.wait = 0.5; this.h.sfx('drop'); this.bits.spark(318, 330, 7); this.progress = 1 - this.left / this.n; }
+          if (this.pass >= 4 && Math.abs(this.ride - this.side) < 0.1) { this.pass = 0; this.left--; this.wait = 0.5; this.h.sfx('plop'); this.bits.spark(318, 330, 7); this.progress = 1 - this.left / this.n; }
         }
-      } else if (this.open > 0.55 && !this.drop) { this.drop = { y: 132, vy: 20 }; this.h.sfx('bubble', { pitch: 0.7 }); }
-      if (this.drop) { this.open = Math.min(1, this.open + dt * 2); this.drop.vy += 520 * dt; this.drop.y += this.drop.vy * dt; if (this.drop.y > 244) { const i = this.yolks.length; this.yolks.push({ x: CX + [-34, 30, 0, -58, 56, 4][i % 6], y: 246 + (i % 3) * 12, s: 1.5 }); this.drop = null; this.left--; this.wait = 0.55; this.h.sfx('drop'); this.bits.splash(CX, 240, '#fff6d8', 7, 80); this.progress = 1 - this.left / this.n; } }
+      } else if (this.open > 0.55 && !this.drop) { this.drop = { y: 132, vy: 20 }; this.h.sfx('eggOpen'); }
+      if (this.drop) { this.open = Math.min(1, this.open + dt * 2); this.drop.vy += 520 * dt; this.drop.y += this.drop.vy * dt; if (this.drop.y > 244) { const i = this.yolks.length; this.yolks.push({ x: CX + [-34, 30, 0, -58, 56, 4][i % 6], y: 246 + (i % 3) * 12, s: 1.5 }); this.drop = null; this.left--; this.wait = 0.55; this.h.sfx('plop', { pitch: 0.9 }); this.bits.splash(CX, 240, '#fff6d8', 7, 80); this.progress = 1 - this.left / this.n; } }
     }
     this.yolks.forEach((y) => { y.s += (1 - y.s) * 0.14; });
   }
-  private toss() { this.side = -this.side; this.pass++; this.whites = Math.min(1, this.whites + 0.25 / this.n); this.h.sfx('bubble', { pitch: 0.8 + this.pass * 0.1 }); this.bits.splash(CX, 236, '#fffdf4', 4, 50); this.progress = (this.n - this.left + this.pass / 5) / this.n; }
+  private toss() { this.side = -this.side; this.pass++; this.whites = Math.min(1, this.whites + 0.25 / this.n); this.h.sfx('plop', { pitch: 1.1 + this.pass * 0.08 }); this.bits.splash(CX, 236, '#fffdf4', 4, 50); this.progress = (this.n - this.left + this.pass / 5) / this.n; }
   assist() { if (this.sep && this.hits >= 2 && this.wait <= 0) { if (this.open > 0.9) { if (this.pass < 4) this.toss(); } else this.open = 1; return; } if (this.hits < 2) { this.cool = 0; this.egg.x = 262; this.hit(300); } else this.open = 1; }
   private half(g: G, x: number, y: number, s: number, tilt: number) {
     g.save(); g.translate(x, y); g.rotate(tilt); g.scale(s, 1); g.beginPath(); g.moveTo(0, -46); g.bezierCurveTo(-34, -44, -42, 4, -34, 20); g.bezierCurveTo(-24, 40, -8, 38, 0, 38); g.lineTo(-6, 24); g.lineTo(5, 12); g.lineTo(-7, 0); g.lineTo(5, -14); g.lineTo(-5, -28); g.closePath();
@@ -203,9 +203,9 @@ export class Mix extends Scene {
       let x = (this.p.x - CX) / this.R, y = (this.p.y - 200) / this.R; const m = Math.hypot(x, y); if (m > 0.84) { x *= 0.84 / m; y *= 0.84 / m; }
       const vx = (x - s.x) / dt, vy = (y - s.y) / dt; s.vx += (vx - s.vx) * 0.5; s.vy += (vy - s.vy) * 0.5; s.x = x; s.y = y; sp = Math.hypot(s.vx, s.vy);
       const cap = 7, k = sp > cap ? cap / sp : 1; if (sp > 0.05) this.f.stir(x, y, s.vx * k, s.vy * k, this.o.tool === 'spatula' ? 0.42 : 0.34, (this.o.thick ?? 0.5) * 0.9);
-      if (sp > 0.6) { this.work += Math.min(sp, 6) * dt / 3.1; this.snd(this.o.thick && this.o.thick > 0.7 ? 'soil' : 'bubble', clamp(0.75 / sp, 0.16, 0.5), 0.85 + this.progress * 0.35); }
+      if (sp > 0.6) { this.work += Math.min(sp, 6) * dt / 3.1; this.snd((this.o.thick ?? 0.5) > 0.45 ? (this.o.tool ?? 'whisk') === 'whisk' && (this.o.thick ?? 0.5) < 0.7 ? 'whisk' : 'stir' : 'stirThin', clamp(0.75 / sp, 0.16, 0.5), 0.9 + this.progress * 0.2); }
       const lim = this.o.gentle ? 6.2 : 11.5;
-      if (sp > lim) { this.mess += dt; this.tip = this.o.gentle ? 'gentle' : 'tooFast'; if (Math.random() < 0.2) this.bits.splash(CX + x * this.R, 200 + y * this.R, this.to, 3); this.snd('pop', 0.6); } else if (sp > 0.6) this.tip = this.o.gentle ? 'nice' : sp > 2 ? 'nice' : 'slow';
+      if (sp > lim) { this.mess += dt; this.tip = this.o.gentle ? 'gentle' : 'tooFast'; if (Math.random() < 0.2) this.bits.splash(CX + x * this.R, 200 + y * this.R, this.to, 3); this.snd('splat', 0.5, rnd(0.9, 1.15)); } else if (sp > 0.6) this.tip = this.o.gentle ? 'nice' : sp > 2 ? 'nice' : 'slow';
     }
     this.speed += (sp - this.speed) * 0.2;
     const thick = this.o.thick ?? 0.5; this.f.step(Math.min(dt, 0.033), 1.2 + thick * 4, 2.6 - thick * 1.7, this.speed > 0.6 ? 0.1 + this.work / this.need * 0.55 : 0);
@@ -216,7 +216,7 @@ export class Mix extends Scene {
     if ((this.check += dt) > 0.15) { this.check = 0; const even = 1 - clamp((this.f.uneven() - 3) / (this.u0 - 3)); const lum = this.o.lumps ? 1 - this.lump.length / 22 : 1; this.progress = Math.max(this.progress, clamp(Math.min(this.work / this.need, 0.35 + even * 0.68, 0.45 + lum * 0.55))); }
     if (this.progress >= 0.995 || this.work > this.need * 1.8) this.end(1 - this.mess * (this.o.gentle ? 0.16 : 0.1));
   }
-  assist() { this.score = Math.min(this.score, 0.9); const a = this.work * 2.2; for (let i = 0; i < 10; i++) { const k = a + i * 0.3; this.f.stir(Math.cos(k) * 0.5, Math.sin(k) * 0.5, -Math.sin(k) * 4, Math.cos(k) * 4, 0.36, 0.4); this.f.step(0.03, 2, 1.5, 1.2); } this.work += this.need / 8; this.lump.splice(0, 4); this.speed = 2; this.snd('bubble', 0); }
+  assist() { this.score = Math.min(this.score, 0.9); const a = this.work * 2.2; for (let i = 0; i < 10; i++) { const k = a + i * 0.3; this.f.stir(Math.cos(k) * 0.5, Math.sin(k) * 0.5, -Math.sin(k) * 4, Math.cos(k) * 4, 0.36, 0.4); this.f.step(0.03, 2, 1.5, 1.2); } this.work += this.need / 8; this.lump.splice(0, 4); this.speed = 2; this.snd('stir', 0); }
   draw(g: G) {
     counterTop(g); const R = this.R; g.save(); this.sway.x += (clamp(this.on ? this.sm.vx * 0.9 : 0, -5, 5) - this.sway.x) * 0.18; this.sway.y += (clamp(this.on ? this.sm.vy * 0.9 : 0, -5, 5) - this.sway.y) * 0.18; g.translate(this.sway.x, this.sway.y);
     if (this.o.pan) { rr(g, CX + 120, 176, 130, 44, 20, vgrad(g, 176, 220, '#8c7a8c', '#5f4f62')); shadow(g, CX + 6, 214, R * 1.2, R * 1.2, 0.28); ell(g, CX, 200, R * 1.1, R * 1.1, ball(g, CX, 200, R * 1.7, R * 1.7, '#8c7a8c')); ell(g, CX, 200, R * 1.02, R * 1.02, '#5f4f62', null); } else bowlBack(g, CX, 200, R);
@@ -245,7 +245,7 @@ export class Whip extends Scene {
       let x = (this.p.x - CX) / 138, y = (this.p.y - 190) / 138; const m = Math.hypot(x, y); if (m > 0.82) { x *= 0.82 / m; y *= 0.82 / m; }
       s.vx += ((x - s.x) / dt - s.vx) * 0.5; s.vy += ((y - s.y) / dt - s.vy) * 0.5; s.x = x; s.y = y; sp = Math.hypot(s.vx, s.vy); const k = sp > 7 ? 7 / sp : 1;
       this.f.stir(x, y, s.vx * k, s.vy * k, 0.32, 0.25 + this.stiff * 1.1);
-      if (sp > 1) { this.stiff += Math.min(sp, 8) * dt * 0.0165 * (this.h.upgrades.includes('mixer') ? 1.3 : 1); this.snd('rustle', clamp(0.8 / sp, 0.12, 0.4), 1.3 - this.stiff * 0.3); if (this.stiff < 0.35 && Math.random() < 0.1) this.bits.splash(CX + x * 138, 190 + y * 138, this.c, 2, 50); }
+      if (sp > 1) { this.stiff += Math.min(sp, 8) * dt * 0.0165 * (this.h.upgrades.includes('mixer') ? 1.3 : 1); this.snd(this.stiff > 0.55 ? 'whiskThick' : 'whisk', clamp(0.8 / sp, 0.13, 0.4), 1.15 - this.stiff * 0.2); if (this.stiff < 0.35 && Math.random() < 0.1) this.bits.splash(CX + x * 138, 190 + y * 138, this.c, 2, 50); }
     } else if (this.stiff > 0.4) this.lift = Math.min(1, this.lift + dt * 3);
     const v = this.stiff; this.f.step(Math.min(dt, 0.033), 1 + v * 11, Math.max(0.06, 3.4 - v * 4), 0.2);
     const grain = clamp((v - 1.06) * 3); this.f.tint(rgb(grain > 0 ? mixc(this.c, '#f3dfa0', grain) : this.c), dt * 0.7);
@@ -255,7 +255,7 @@ export class Whip extends Scene {
     this.bits.step(dt); if (v > 1.3) this.end(0.45);
   }
   finish() { const v = this.stiff; this.end(v < 0.78 ? 0.55 + (v - 0.62) * 2 : v < 1.03 ? 1 : 1 - (v - 1.03) * 2.4); }
-  assist() { if (this.stiff > 0.84) { this.finish(); return; } for (let i = 0; i < 8; i++) { const k = this.stiff * 30 + i * 0.5; this.f.stir(Math.cos(k) * 0.5, Math.sin(k) * 0.5, -Math.sin(k) * 5, Math.cos(k) * 5, 0.33, 0.5 + this.stiff); this.f.step(0.03, 4, 1, 0.4); } this.stiff += 0.12; }
+  assist() { if (this.stiff > 0.84) { this.finish(); return; } for (let i = 0; i < 8; i++) { const k = this.stiff * 30 + i * 0.5; this.f.stir(Math.cos(k) * 0.5, Math.sin(k) * 0.5, -Math.sin(k) * 5, Math.cos(k) * 5, 0.33, 0.5 + this.stiff); this.f.step(0.03, 4, 1, 0.4); } this.stiff += 0.12; this.h.sfx(this.stiff > 0.55 ? 'whiskThick' : 'whisk'); }
   draw(g: G) {
     counterTop(g, '#f3dcc4'); bowlBack(g, CX, 190, 138, '#dfe6f2'); this.f.draw(g, CX, 190, 138, 138, 1.15); bowlGloss(g, CX, 190, 138);
     const s = this.sm, x = CX + s.x * 138, y = 190 + s.y * 138;
@@ -272,19 +272,19 @@ export class Knead extends Scene {
   private n = 30; private r: number[]; private v: number[]; private c: string; private work = 0; private need: number; private fold = 0; private dir = 0; private dents: { x: number; y: number; a: number }[] = []; private from: { x: number; y: number } | null = null;
   constructor(h: Host, o: { color: string; need?: number }) { super(h); this.c = o.color; this.need = o.need ?? 9; this.r = Array(this.n).fill(1); this.v = Array(this.n).fill(0); }
   guide(t: number) { const k = (t % 1.3) / 1.3; return { x: CX, y: lerp(150, 262, Math.min(1, k * 1.5)) }; }
-  down(p: Pt) { this.from = { x: p.x, y: p.y }; this.dents.push({ x: p.x, y: p.y, a: 1 }); this.squish(p.x, p.y, 0.35); this.h.sfx('soil', { pitch: 0.8 }); }
-  up() { if (this.from && this.p) { const d = Math.hypot(this.p.x - this.from.x, this.p.y - this.from.y); if (d > 60) { this.work += 1; this.fold = 1; this.dir = Math.atan2(this.p.y - this.from.y, this.p.x - this.from.x); this.h.sfx('place', { pitch: 0.8 }); this.bits.puff(this.p.x, this.p.y, '#fffaf0', 4); } } this.from = null; }
+  down(p: Pt) { this.from = { x: p.x, y: p.y }; this.dents.push({ x: p.x, y: p.y, a: 1 }); this.squish(p.x, p.y, 0.35); this.h.sfx('press', { pitch: rnd(0.9, 1.1) }); }
+  up() { if (this.from && this.p) { const d = Math.hypot(this.p.x - this.from.x, this.p.y - this.from.y); if (d > 60) { this.work += 1; this.fold = 1; this.dir = Math.atan2(this.p.y - this.from.y, this.p.x - this.from.x); this.h.sfx('slap', { pitch: rnd(0.9, 1.1) }); this.bits.puff(this.p.x, this.p.y, '#fffaf0', 4); } } this.from = null; }
   private squish(x: number, y: number, k: number) { const a = Math.atan2(y - 205, x - CX); for (let i = 0; i < this.n; i++) { const d = Math.cos(i / this.n * TAU - a); this.v[i] += (d > 0 ? -d * 1.8 : 0.2) * k + (Math.abs(d) < 0.4 ? 1.2 * k : 0); } this.work += k * 0.7; }
   move(p: Pt) {
     if (!this.from) return; const d = Math.hypot(p.vx, p.vy) / 1000; if (d < 0.02) return;
     const a = Math.atan2(p.vy, p.vx); for (let i = 0; i < this.n; i++) { const c = Math.cos(i / this.n * TAU - a); this.v[i] += (c * 1.7 - 0.25) * Math.min(d, 1.2) * 0.5; }
-    this.work += Math.min(d, 1) * 0.035; const l = this.dents[this.dents.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 20) this.dents.push({ x: p.x, y: p.y, a: 1 }); this.snd('rustle', 0.3, 0.7);
+    this.work += Math.min(d, 1) * 0.035; const l = this.dents[this.dents.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 20) this.dents.push({ x: p.x, y: p.y, a: 1 }); this.snd('press', 0.3, rnd(1, 1.2));
   }
   update(dt: number) {
     for (let i = 0; i < this.n; i++) { const nb = (this.r[(i + 1) % this.n] + this.r[(i + this.n - 1) % this.n]) / 2; this.v[i] += ((1 - this.r[i]) * 26 + (nb - this.r[i]) * 60) * dt; this.v[i] *= Math.exp(-dt * 5); this.r[i] = clamp(this.r[i] + this.v[i] * dt, 0.62, 1.42); }
     this.dents.forEach((d) => { d.a -= dt * 0.9; }); this.dents = this.dents.filter((d) => d.a > 0).slice(-14); this.fold = Math.max(0, this.fold - dt * 1.7); this.bits.step(dt); this.progress = clamp(this.work / this.need); if (this.progress >= 1) this.end(1);
   }
-  assist() { this.squish(CX + rnd(-40, 40), 170, 0.9); this.work += 0.9; this.h.sfx('soil', { pitch: 0.8 }); }
+  assist() { this.squish(CX + rnd(-40, 40), 170, 0.9); this.work += 0.9; this.h.sfx('press', { pitch: rnd(0.9, 1.1) }); }
   draw(g: G) {
     counterTop(g); g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 110 + (i * 37) % 62; g.beginPath(); g.arc(CX + Math.cos(a) * r, 205 + Math.sin(a) * r * 0.9, 2 + (i % 4), 0, TAU); g.fill(); }
     const R = 104, pts = this.r.map((r, i) => ({ x: CX + Math.cos(i / this.n * TAU) * R * r, y: 205 + Math.sin(i / this.n * TAU) * R * r * 0.88 })); shadow(g, CX + 5, 226, R * 1.28, R * 1.08, 0.3);
@@ -304,7 +304,7 @@ export class Roll extends Scene {
   constructor(h: Host, o: { color: string }) { super(h); this.c = o.color; }
   guide(t: number) { return { x: CX, y: 205 + Math.sin(t * 3) * 78 }; }
   down(p: Pt) { this.on = Math.abs(p.y - this.pin) < 90; if (this.on) this.pin = p.y; } up() { this.on = false; }
-  private go(y: number) { const d = y - this.pin; this.rot += d * 0.05; const inside = Math.abs(y - 205) < this.hh + 12; if (inside) { this.w = Math.min(140, this.w + Math.abs(d) * 0.05); this.hh = Math.min(116, this.hh + Math.abs(d) * 0.039); this.even += d; if (Math.abs(d) > 2) this.snd('soil', 0.25, 0.7); } this.pin = clamp(y, 70, 340); }
+  private go(y: number) { const d = y - this.pin; this.rot += d * 0.05; const inside = Math.abs(y - 205) < this.hh + 12; if (inside) { this.w = Math.min(140, this.w + Math.abs(d) * 0.05); this.hh = Math.min(116, this.hh + Math.abs(d) * 0.039); this.even += d; if (Math.abs(d) > 2) this.snd('rollpin', 0.22, rnd(0.93, 1.07)); } this.pin = clamp(y, 70, 340); }
   move(p: Pt) { if (this.on) this.go(p.y); }
   update(dt: number) { this.bits.step(dt); this.progress = clamp((this.w - 62) / 78 * 0.5 + (this.hh - 62) / 54 * 0.5); if (this.progress >= 0.995) this.end(1); }
   assist() { this.go(this.pin > 205 ? 130 : 280); this.w += 5; this.hh += 3; }
@@ -322,7 +322,7 @@ export class Stamp extends Scene {
   guide(t: number) { const i = this.cuts.length; return { x: CX + [-60, 60, -60, 60, 0, 0][i % 6], y: 150 + [0, 0, 100, 100, 50, 50][i % 6] + (Math.sin(t * 4) > 0 ? 0 : -14) }; }
   private cut(x: number, y: number) {
     if (this.press > 0 || this.done) return; const R = this.r; const inside = ((x - CX) / (150 - R)) ** 2 + ((y - 200) / (138 - R)) ** 2 <= 1.02; const hit = this.cuts.some((q) => Math.hypot(q.x - x, q.y - y) < R * 1.9);
-    if (!inside || hit) { this.h.sfx('wrong'); this.tip = hit ? 'overlap' : 'outside'; this.bad++; return; } this.tip = 'nice'; this.cuts.push({ x, y, k: 1 }); this.press = 0.25; this.h.sfx('snap', { pitch: 0.8 }); this.bits.puff(x, y, '#fffaf0', 5); this.progress = this.cuts.length / this.n;
+    if (!inside || hit) { this.h.sfx('wrong'); this.tip = hit ? 'overlap' : 'outside'; this.bad++; return; } this.tip = 'nice'; this.cuts.push({ x, y, k: 1 }); this.press = 0.25; this.h.sfx('cutter', { pitch: rnd(0.94, 1.06) }); this.bits.puff(x, y, '#fffaf0', 5); this.progress = this.cuts.length / this.n;
   }
   down(p: Pt) { this.cur = { x: p.x, y: p.y }; } move(p: Pt) { this.cur = { x: p.x, y: p.y }; } up() { this.cut(this.cur.x, this.cur.y); }
   update(dt: number) { this.press -= dt; this.cuts.forEach((q) => { q.k *= 0.88; }); this.bits.step(dt); if (this.progress >= 1 && this.press < 0) this.end(1 - this.bad * 0.06); }
@@ -337,6 +337,8 @@ export class Stamp extends Scene {
 
 /* ───────── slice: swipe the knife along the marks ───────── */
 export type SliceWhat = 'strawberry' | 'lemon' | 'banana' | 'mushroom' | 'log' | 'cake' | 'peach';
+/** squashy things give way slowly; the rest snaps under the knife */
+const SOFT_CUT = new Set<SliceWhat>(['cake', 'log', 'banana', 'peach']);
 export class Slice extends Scene {
   private what: SliceWhat; private cuts: number[] = []; private marks: number[]; private sh: HTMLCanvasElement; private c: string; private c2: string; private prev: Pt | null = null; private knife = { x: 330, y: 90, a: 0 }; private gap: number[]; private err = 0; private armed = true;
   constructor(h: Host, o: { what: SliceWhat; n: number; color?: string; inner?: string }) {
@@ -353,7 +355,7 @@ export class Slice extends Scene {
     else if (w === 'cake') { rr(g, 40, 44, 280, 116, 12, '#fff'); for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? this.c2 : this.c; g.fillRect(42, 58 + i * 20, 276, 20); } rr(g, 38, 36, 284, 26, 10, vgrad(g, 36, 62, lite(this.c2, 0.4), this.c2)); rr(g, 40, 44, 280, 116, 12); }
     else { rr(g, 38, 40, 284, 120, 58, vgrad(g, 40, 160, lite(this.c, 0.4), this.c, dark(this.c, 0.2))); g.strokeStyle = dark(this.c, 0.25); g.lineWidth = 3; g.beginPath(); g.moveTo(64, 74); g.lineTo(300, 74); g.stroke(); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(80, 56, 180, 6); }
   }
-  private cut(x: number) { const left = this.marks.filter((m) => !this.cuts.includes(m)); if (!left.length) return; const m = left.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); const e = Math.abs(m - x); if (e > 40) { this.tip = 'onLine'; return; } this.err += Math.max(0, e - 6) / 34; this.tip = e < 9 ? 'exact' : 'nice'; const i = this.marks.indexOf(m); this.marks[i] = lerp(m, x, 0.7); this.cuts.push(this.marks[i]); this.h.sfx('snap', { pitch: rnd(0.9, 1.15) }); this.bits.splash(x, 205, this.what === 'strawberry' ? '#ff8fa8' : this.c, 6, 60); this.progress = this.cuts.length / this.marks.length; }
+  private cut(x: number) { const left = this.marks.filter((m) => !this.cuts.includes(m)); if (!left.length) return; const m = left.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); const e = Math.abs(m - x); if (e > 40) { this.tip = 'onLine'; return; } this.err += Math.max(0, e - 6) / 34; this.tip = e < 9 ? 'exact' : 'nice'; const i = this.marks.indexOf(m); this.marks[i] = lerp(m, x, 0.7); this.cuts.push(this.marks[i]); this.h.sfx(SOFT_CUT.has(this.what) ? 'sliceSoft' : 'slice', { pitch: rnd(0.93, 1.08) }); this.bits.splash(x, 205, this.what === 'strawberry' ? '#ff8fa8' : this.c, 6, 60); this.progress = this.cuts.length / this.marks.length; }
   down(p: Pt) { this.prev = p; this.armed = true; } up() { this.prev = null; }
   move(p: Pt) { this.knife.x = p.x; this.knife.y = p.y; if (!this.prev) return; if (this.armed && this.prev.y < 205 && p.y >= 205) { this.cut(p.x); this.armed = false; } if (p.y < 150) this.armed = true; this.prev = { ...p }; }
   update(dt: number) { this.bits.step(dt); let k = 0; for (let i = 0; i <= this.marks.length; i++) { const cutsLeft = this.marks.slice(0, i).filter((m) => this.cuts.includes(m)).length; k = (cutsLeft - this.cuts.length / 2) * 9; this.gap[i] += (k - this.gap[i]) * 0.18; } if (!this.p) { this.knife.x += (322 - this.knife.x) * 0.08; this.knife.y += (110 - this.knife.y) * 0.08; } if (this.progress >= 1 && Math.abs(this.gap[0] - (-this.cuts.length / 2) * 9) < 0.6) this.end(1 - this.err / this.marks.length * 0.7); }

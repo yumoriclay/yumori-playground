@@ -16,8 +16,10 @@
 
 import type { SongOut } from './songVoices';
 import type { AudioCategory, Settings } from './progress';
+import { KITCHEN, KITCHEN_GAIN, KITCHEN_LOW, playKitchen, type KitchenSound } from './kitchenSounds';
 
 export type SfxName =
+  | KitchenSound
   // interface
   | 'tap' | 'pop' | 'switch' | 'open' | 'whoosh' | 'badge' | 'unlock' | 'coin' | 'start' | 'correct' | 'wrong' | 'select'
   // memory / stars
@@ -65,9 +67,10 @@ const EIGHTH = 60 / BPM / 2;
 /** body sounds of Yumori that live on the character channel */
 const CHARACTER_SFX = new Set<SfxName>(['giggle', 'pet', 'boing', 'yawn']);
 /** dropped first when many sounds pile up */
-const LOW_PRIORITY = new Set<SfxName>(['tap', 'bubble', 'flip', 'twinkle', 'slide', 'pickup', 'select', 'rustle', 'switch']);
+const LOW_PRIORITY = new Set<SfxName>(['tap', 'bubble', 'flip', 'twinkle', 'slide', 'pickup', 'select', 'rustle', 'switch', ...KITCHEN_LOW]);
+const KITCHEN_SET = new Set<string>(KITCHEN);
 /** never randomised: musical feedback must stay in tune */
-const TUNED = new Set<SfxName>(['match', 'win', 'badge', 'perfect', 'combo', 'catch', 'record', 'tada', 'happy', 'correct', 'star', 'found', 'special', 'good', 'unlock', 'harvest', 'grow', 'bell', 'order']);
+const TUNED = new Set<SfxName>(['match', 'win', 'badge', 'perfect', 'combo', 'catch', 'record', 'tada', 'happy', 'correct', 'star', 'found', 'special', 'good', 'unlock', 'harvest', 'grow', 'bell', 'order', 'ding']);
 
 /** channel volume (0..1 slider) -> bus gain */
 const BUS_SCALE: Record<AudioCategory, number> = { music: 0.25, character: 1.15, sfx: 1.12 };
@@ -668,6 +671,11 @@ class AudioEngine {
     const v = (fr: number, dt: number, dur: number, type: OscillatorType, g: number, a = 0.005, r = 0.1, slide?: number) => this.osc(fr * P, t + dt, dur, type, g, out, a, r, slide ? slide * P : undefined);
     const b = (n: number, dt: number, g = 0.22, d = 0.7) => this.bell(NOTE(n) * P, t + dt, g, out, d);
     const nz = (dt: number, dur: number, fr: number, g: number, type: BiquadFilterType = 'bandpass', sweep?: number, q = 1.2, a = 0) => this.noise(t + dt, dur, fr, g, type, sweep, out, q, a);
+    if (KITCHEN_SET.has(name)) {
+      out.gain.value *= KITCHEN_GAIN[name as KitchenSound] ?? 1;
+      playKitchen(name as KitchenSound, { v, nz: (dt, dur, hz, g, type, sweep, q, a) => nz(dt, dur, hz * P, g, type, sweep ? sweep * P : undefined, q, a), ping: (hz, dt, g, d) => this.bell(hz * P, t + dt, g, out, d), rnd });
+      return;
+    }
     switch (name) {
       // ---- interface ----
       case 'tap': v(880, 0, 0.05, 'sine', 0.18, 0.003, 0.05, 1200); break;
