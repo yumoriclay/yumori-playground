@@ -5,7 +5,7 @@
  * brief, because long bright noise reads as radio static on a phone speaker.
  */
 export const KITCHEN = [
-  'slice', 'sliceSoft', 'whisk', 'whiskThick', 'stir', 'stirThin', 'splat',
+  'slice', 'sliceSoft', 'whisk', 'whiskThick', 'stir', 'stirThin', 'glassTap', 'iceNudge', 'splat',
   'eggTap', 'eggOpen', 'plop', 'powder', 'glug', 'knock', 'softLand',
   'press', 'slap', 'rollpin', 'cutter', 'squeeze', 'smear', 'scrape', 'brush', 'dollop',
   'shaker', 'sift', 'ice', 'clink', 'glassDown', 'pump', 'dip', 'drip',
@@ -48,6 +48,7 @@ export function playKitchen(name: KitchenSound, { v, nz, ping, rnd }: Kit) {
     case 'whisk': [0, 0.055].forEach((d, i) => { nz(d, 0.05, 3000 + i * 500, 0.17, 'bandpass', 2300, 2.4, 0.012); ping(rnd(2300, 2700), d, 0.022, 0.09); }); blip(rnd(420, 560), 0.02, 0.06, 1.3); break;
     case 'whiskThick': nz(0, 0.1, 1500, 0.2, 'bandpass', 1000, 1.8, 0.03); ping(2100, 0.03, 0.014, 0.08); v(250, 0, 0.08, 'sine', 0.08, 0.02, 0.05, 210); break;
     case 'stir': v(rnd(270, 320), 0, 0.11, 'sine', 0.15, 0.03, 0.06, 215); nz(0, 0.14, 900, 0.16, 'bandpass', 560, 1.3, 0.04); break;
+    case 'glassTap': case 'iceNudge': v(820, 0, 0.03, 'sine', 0.05, 0.002, 0.03, 700); break;
     case 'stirThin': blip(rnd(380, 520), 0, 0.12, 1.45); nz(0, 0.13, 1300, 0.09, 'bandpass', 900, 1.6, 0.05); break;
     case 'splat': v(420, 0, 0.05, 'sine', 0.16, 0.003, 0.04, 220); nz(0, 0.07, 1400, 0.18, 'bandpass', 700, 1.2); break;
     case 'eggTap': tok(760, 0, 0.36); nz(0.004, 0.03, 3400, 0.24, 'bandpass', undefined, 1.6); break;

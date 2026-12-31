@@ -203,7 +203,7 @@ export class Mix extends Scene {
       let x = (this.p.x - CX) / this.R, y = (this.p.y - 200) / this.R; const m = Math.hypot(x, y); if (m > 0.84) { x *= 0.84 / m; y *= 0.84 / m; }
       const vx = (x - s.x) / dt, vy = (y - s.y) / dt; s.vx += (vx - s.vx) * 0.5; s.vy += (vy - s.vy) * 0.5; s.x = x; s.y = y; sp = Math.hypot(s.vx, s.vy);
       const cap = 7, k = sp > cap ? cap / sp : 1; if (sp > 0.05) this.f.stir(x, y, s.vx * k, s.vy * k, this.o.tool === 'spatula' ? 0.42 : 0.34, (this.o.thick ?? 0.5) * 0.9);
-      if (sp > 0.6) { this.work += Math.min(sp, 6) * dt / 3.1; this.snd((this.o.thick ?? 0.5) > 0.45 ? (this.o.tool ?? 'whisk') === 'whisk' && (this.o.thick ?? 0.5) < 0.7 ? 'whisk' : 'stir' : 'stirThin', clamp(0.75 / sp, 0.16, 0.5), 0.9 + this.progress * 0.2); }
+      if (sp > 0.6) { this.work += Math.min(sp, 6) * dt / 3.1; this.snd((this.o.thick ?? 0.5) > 0.45 ? (this.o.tool ?? 'whisk') === 'whisk' && (this.o.thick ?? 0.5) < 0.7 ? 'whisk' : 'stir' : 'stirThin', clamp(0.75 / sp, (this.o.thick ?? 0.5) > 0.45 ? 0.16 : 0.3, 0.5), 0.9 + this.progress * 0.2); }
       const lim = this.o.gentle ? 6.2 : 11.5;
       if (sp > lim) { this.mess += dt; this.tip = this.o.gentle ? 'gentle' : 'tooFast'; if (Math.random() < 0.2) this.bits.splash(CX + x * this.R, 200 + y * this.R, this.to, 3); this.snd('splat', 0.5, rnd(0.9, 1.15)); } else if (sp > 0.6) this.tip = this.o.gentle ? 'nice' : sp > 2 ? 'nice' : 'slow';
     }
