@@ -14,7 +14,6 @@ const TAKES = {
   stir: [[2.5754, 0.19], [2.8154, 0.21], [3.0754, 0.22]],
   stirThin: [[3.3454, 0.64], [4.0354, 0.64], [4.7254, 0.64], [5.4154, 0.64], [6.1054, 0.608], [6.7634, 0.64]],
   glassTap: [[7.4534, 0.095], [7.5984, 0.095], [7.7434, 0.095]],
-  iceNudge: [[7.8884, 0.15], [8.0884, 0.15]],
   splat: [[8.2884, 0.15], [8.4884, 0.18], [8.7184, 0.13]],
   eggTap: [[8.8984, 0.16], [9.1084, 0.16]],
   eggOpen: [[9.3184, 0.19], [9.5584, 0.19]],
@@ -63,7 +62,7 @@ type FoleyName = keyof typeof TAKES;
 
 /** brings each recording to the loudness its synthesized twin had */
 const GAIN: Record<FoleyName, number> = {
-  slice: 0.62, sliceSoft: 0.71, whisk: 0.34, whiskThick: 0.51, stir: 0.81, stirThin: 0.62, glassTap: 0.16, iceNudge: 0.14, splat: 0.50, eggTap: 0.70,
+  slice: 0.62, sliceSoft: 0.71, whisk: 0.34, whiskThick: 0.51, stir: 0.81, stirThin: 0.40, glassTap: 0.16, splat: 0.50, eggTap: 0.70,
   eggOpen: 0.50, plop: 1.05, powder: 0.40, glug: 0.56, knock: 0.41, softLand: 0.62, press: 1.14, slap: 0.60,
   rollpin: 0.39, cutter: 0.34, squeeze: 0.72, smear: 0.47, scrape: 0.40, brush: 0.50, dollop: 1.05, shaker: 0.50,
   sift: 0.40, ice: 0.41, clink: 0.45, glassDown: 0.41, dip: 0.93, drip: 0.46, ovenOpen: 0.43, ovenClose: 1.07,

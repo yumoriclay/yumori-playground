@@ -198,10 +198,10 @@ export class StirGlass extends Scene {
     this.fast += (sp - this.fast) * Math.min(1, dt * 7); const w = q.half(this.sy) - 14; const ox = this.sx; this.sx += (clamp(gx, CX - w, CX + w) - this.sx) * Math.min(1, dt * 20); this.sy += (gy - this.sy) * Math.min(1, dt * 12); const vx = (this.sx - ox) / dt;
     q.turn += (clamp(this.fast / 700) - q.turn) * Math.min(1, dt * 3); for (const c of q.cubes) { const d = Math.hypot(c.x - this.sx, c.y - this.sy); if (d < 32) { c.vx += vx * dt * 7; c.va += vx * dt * 0.08; } c.vx += Math.cos(this.t * 8 + c.y) * q.turn * 260 * dt; c.vy += Math.sin(this.t * 8 + c.x) * q.turn * 160 * dt; } q.step(dt);
     if (Math.abs(vx) > 60) q.poke(this.sx, vx * 0.05); const good = clamp(this.fast / 160) * clamp(1.6 - this.fast / 1500, 0.35); if (this.fast > 40) { this.work += good * dt / 2.7; 
-      // one long swish runs into the next, so the water never stops moving; the spoon only now and then meets the glass
+      // one long swish runs into the next, so the water never stops moving; the ice knocks along the glass on top of it
       this.snd('stirThin', clamp(0.42 - this.fast / 5000, 0.24, 0.42), 0.88 + clamp(this.fast / 1600) * 0.3);
       if (Math.abs(this.sx - CX) > w - 3 && Math.abs(gx - CX) > w) this.snd('glassTap', rnd(0.7, 1.6), rnd(0.92, 1.08));
-      if (q.cubes.length) this.snd('iceNudge', rnd(1.5, 3), rnd(0.9, 1.1));
+      if (q.cubes.length) this.snd('ice', rnd(0.26, 0.6), rnd(0.95, 1.1));
      }
     if (this.fast > 1500) { this.over += dt; this.bits.splash(CX + rnd(-30, 30), q.surface - 4, q.tone, 1, 60); }
     q.mix = clamp(this.work); this.progress = q.mix; this.tip = this.fast > 1500 ? 'tooFast' : q.mix > 0.7 ? 'nice' : 'stirGlass'; if (this.work >= 1 && (this.wait += dt) > 0.45) { q.turn = 0; this.end(1 - this.over * 0.15); }
