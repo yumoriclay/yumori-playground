@@ -120,7 +120,8 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   // the bowl holds exactly what was tipped in: flour, yolk and every flavour streak
   const mixStep = useMemo<KStep>(() => ({
     k: 'mix', say: 'mix', to: batter, lumps: '#fffaf0',
-    from: ['#fff6e6', '#ffd873', '#fffdf8', ...flavors.map((f) => ING[f]?.tint ?? ING[f]?.color ?? '#fff3dc')],
+    eggs: BASE.egg,
+    from: ['#fff6e6', '#fffdf8', ...flavors.map((f) => ING[f]?.tint ?? ING[f]?.color ?? '#fff3dc')],
   }), [batter, flavors]);
   useEffect(() => {
     if (stage === 'mix') say('stir', L.yumori.mix, 1600);

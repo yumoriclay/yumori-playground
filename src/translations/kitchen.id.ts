@@ -76,7 +76,7 @@ const idKitchen: KitchenTranslation = {
     tops: { sakura: 'Sakura', melon: 'Melon', sprinkles: 'Meses warna' } as Record<string, string>,
     tips: {
       passYolk: 'Usap ke kiri dan kanan untuk memindahkan kuning telurnya.',
-      shell: 'Ada kulit telurnya! Tidak apa-apa.',
+      softTap: 'Cukup ketuk pelan, ya.',
       gentle: 'Pelan-pelan…',
       tooFast: 'Terlalu cepat, nanti muncrat!',
       nice: 'Bagus!',

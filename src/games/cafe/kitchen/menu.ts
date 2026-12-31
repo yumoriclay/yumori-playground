@@ -2,8 +2,8 @@
 import type { KStep } from './index';
 
 const DOUGH = '#f8e3bd', BATTER = '#ffe9b5', GOLD = '#e2a35a', CREAM = '#fffaf2', PINK = '#ffb3c8', CHOCO = '#8a5642', COFFEE = '#6b4130', MILK = '#fdf8fb', CRUST = '#e9b877', CUSTARD = '#ffe08f';
-/** the usual flour, egg and butter lying side by side in the bowl */
-const DRY = ['#fff6e6', '#ffd36b', '#fffdf8'];
+/** the usual flour and milk lying side by side in the bowl; the yolks come from the step before */
+const DRY = ['#fff6e6', '#fffdf8'];
 
 /** dishes cooked from start to finish with the hands-on steps */
 export const KITCHEN: Record<string, KStep[]> = {
@@ -22,7 +22,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   ],
   blueberryMuffin: [
     { k: 'crack', n: 2 },
-    { k: 'mix', from: DRY, to: BATTER, tool: 'spatula', chunks: 'blueberry', lumps: '#fffaf0' },
+    { k: 'mix', from: DRY, to: BATTER, tool: 'spatula', chunks: 'blueberry', lumps: '#fffaf0', eggs: 2 },
     { k: 'fill', vessel: 'cases', layers: [{ c: BATTER, to: 0.72 }] },
     { k: 'bake', item: 'cupcake', n: 3, temp: 180, raw: BATTER, gold: '#d99a52' },
     { k: 'dust', color: '#ffffff', on: 'cupcake', base: '#d99a52', deco: { id: 'blueberry', n: 5 } },
@@ -51,7 +51,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   omurice: [
     { k: 'mix', say: 'fryRice', from: ['#fffdf8', '#ff8b80', '#ff6f6f'], to: '#ff9f7a', tool: 'spatula', pan: true, chunks: 'rice' },
     { k: 'crack', n: 2 },
-    { k: 'whip', say: 'whisk', color: '#ffe27a', from: '#ffd36b' },
+    { k: 'whip', say: 'whisk', color: '#ffe27a', from: '#fff3cf', eggs: 2 },
     { k: 'crepe', n: 1, color: '#ffe27a', gold: '#f7c355' },
     { k: 'pipe', say: 'pipeLine', shape: 'zigzag', color: '#ff6f6f', on: 'omelette', base: '#ffe27a' },
     { k: 'garnish', items: ['mint', 'mushroom'], on: 'omelette', base: '#ffe27a', need: 2 },
@@ -59,12 +59,12 @@ export const KITCHEN: Record<string, KStep[]> = {
   taiyaki: [
     { k: 'stove', from: '#c98592', to: '#8d4358', pieces: 'redBean', kind: 'chunks', tool: 'spatula', need: 7 },
     { k: 'crack', n: 1 },
-    { k: 'mix', say: 'whisk', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', say: 'whisk', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0', eggs: 1 },
     { k: 'fry', say: 'grill', n: 3, kind: 'fish', raw: BATTER, gold: '#d9914a' },
   ],
   dorayaki: [
     { k: 'crack', n: 2 },
-    { k: 'mix', say: 'whisk', from: ['#fff6e6', '#ffd36b', '#ffcf5a'], to: '#ffe0a0', tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', say: 'whisk', from: ['#fff6e6', '#ffcf5a'], to: '#ffe0a0', tool: 'whisk', lumps: '#fffaf0', eggs: 2 },
     { k: 'crepe', say: 'pancake', n: 2, color: '#ffe0a0', thick: true, gold: '#c07c42' },
     { k: 'spread', grain: 'rgba(80,25,40,.95)', color: '#8d4358', base: '#e8b878', on: 'crepe' },
     { k: 'stack', say: 'sandwich', n: 2, kind: 'dorayaki', colors: ['#c9824a', '#8d4358'] },
@@ -80,7 +80,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   /* ── patisserie ── */
   cupcake: [
     { k: 'add', items: ['butter', 'sugar', 'egg', 'flour'] },
-    { k: 'mix', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0', eggs: 1 },
     { k: 'fill', vessel: 'cases', layers: [{ c: BATTER, to: 0.7 }] },
     { k: 'bake', item: 'cupcake', n: 3, temp: 180, raw: BATTER, gold: '#e0a55c' },
     { k: 'pipe', say: 'pipeLine', shape: 'swirl', color: PINK, on: 'cupcake', base: '#e8b46e', base2: '#ffd3e2' },
@@ -97,7 +97,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   madeleine: [
     { k: 'slice', what: 'lemon', n: 3 },
     { k: 'crack', n: 2 },
-    { k: 'mix', from: DRY, to: '#ffeeb0', tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', from: DRY, to: '#ffeeb0', tool: 'whisk', lumps: '#fffaf0', eggs: 2 },
     { k: 'fill', vessel: 'shells', layers: [{ c: '#ffeeb0', to: 0.75 }] },
     { k: 'bake', item: 'madeleine', n: 3, temp: 190, raw: '#ffeeb0', gold: '#dc9a4e' },
     { k: 'dust', color: '#ffffff', on: 'madeleines', base: '#e2a35a' },
@@ -129,7 +129,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   ],
   rollCake: [
     { k: 'crack', n: 3 },
-    { k: 'mix', from: DRY, to: '#ffeab0', tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', from: DRY, to: '#ffeab0', tool: 'whisk', lumps: '#fffaf0', eggs: 3 },
     { k: 'bake', item: 'sheet', n: 1, temp: 190, raw: '#ffeab0', gold: '#dfa35c' },
     { k: 'spread', color: CREAM, base: '#f3d39a', on: 'sheet' },
     { k: 'rollup', color: '#f0c98a', inner: '#fffaf2', kind: 'sheet', dots: 'strawberry' },
@@ -153,13 +153,13 @@ export const KITCHEN: Record<string, KStep[]> = {
   basqueCheesecake: [
     { k: 'mix', from: ['#fff6cf', '#ffffff', '#fffdf5'], to: '#fff4cc', tool: 'spatula', thick: 0.6, lumps: '#fffdf5' },
     { k: 'crack', n: 3, base: '#fff4cc' },
-    { k: 'mix', say: 'whisk', from: ['#fff4cc', '#ffd36b', '#fffdf8'], to: '#ffeeb8', tool: 'whisk' },
+    { k: 'mix', say: 'whisk', from: ['#fff4cc', '#fffdf8'], to: '#ffeeb8', tool: 'whisk', eggs: 3 },
     { k: 'fill', vessel: 'tin', layers: [{ c: '#ffeeb8', to: 0.78 }] },
     { k: 'bake', item: 'tall', n: 1, temp: 230, raw: '#ffeeb8', gold: '#a8623a' },
   ],
   cremeBrulee: [
     { k: 'crack', n: 2 },
-    { k: 'mix', say: 'whisk', from: ['#fffaf2', '#ffd36b', '#ffe9a6'], to: '#fff0b8', tool: 'whisk' },
+    { k: 'mix', say: 'whisk', from: ['#fffaf2', '#ffe9a6'], to: '#fff0b8', tool: 'whisk', eggs: 2 },
     { k: 'fill', vessel: 'ramekin', layers: [{ c: '#fff0b8', to: 0.75 }] },
     { k: 'bake', item: 'ramekin', n: 2, temp: 140, raw: '#fff0b8', gold: '#f5cf7a' },
     { k: 'dust', color: '#ffffff', on: 'ramekin', base: '#f8dc93' },
@@ -174,7 +174,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   ],
   milleCrepe: [
     { k: 'crack', n: 2 },
-    { k: 'mix', say: 'whisk', from: DRY, to: '#fff0c4', tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', say: 'whisk', from: DRY, to: '#fff0c4', tool: 'whisk', lumps: '#fffaf0', eggs: 2 },
     { k: 'crepe', n: 3, color: '#fff0c4' },
     { k: 'whip', color: CREAM },
     { k: 'stack', n: 9, kind: 'crepe', colors: ['#f3cd84', '#fffaf2'] },
@@ -192,7 +192,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   lavaCake: [
     { k: 'stove', say: 'melt', from: '#b98a6a', to: '#6f4030', pieces: 'chocolate', kind: 'chunks', tool: 'spatula', need: 7 },
     { k: 'crack', n: 2, base: '#8a5642' },
-    { k: 'mix', from: ['#7d4f3e', '#ffd36b', '#fff6e6'], to: '#94604a', tool: 'spatula', lumps: '#fffaf0' },
+    { k: 'mix', from: ['#7d4f3e', '#fff6e6'], to: '#94604a', tool: 'spatula', lumps: '#fffaf0', eggs: 2 },
     { k: 'fill', vessel: 'ramekin', layers: [{ c: '#94604a', to: 0.72 }] },
     { k: 'bake', item: 'ramekin', n: 2, temp: 210, raw: '#94604a', gold: '#6b3d2c' },
     { k: 'garnish', items: ['strawberry', 'cream', 'mint'], on: 'cake', base: '#7d4a36', base2: '#5e3628', need: 4 },
@@ -265,7 +265,7 @@ export const PREP: Record<string, KStep[]> = {
   strawberryShortcake: [{ k: 'slice', what: 'strawberry', n: 3 }],
   fluffyPancakes: [
     { k: 'crack', n: 2 },
-    { k: 'mix', say: 'whisk', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0' },
+    { k: 'mix', say: 'whisk', from: DRY, to: BATTER, tool: 'whisk', lumps: '#fffaf0', eggs: 2 },
     { k: 'crepe', say: 'pancake', n: 2, color: BATTER, thick: true, gold: GOLD },
   ],
   honeyMilk: [{ k: 'stove', from: '#fffefc', to: '#fff0c8', need: 6 }],
@@ -273,7 +273,7 @@ export const PREP: Record<string, KStep[]> = {
   custardPudding: [
     { k: 'stove', from: '#fff3d0', to: '#b5682c' },
     { k: 'crack', n: 2 },
-    { k: 'mix', say: 'whisk', from: ['#fdfbff', '#ffd36b', '#ffe9a6'], to: CUSTARD, tool: 'whisk' },
+    { k: 'mix', say: 'whisk', from: ['#fdfbff', '#ffe9a6'], to: CUSTARD, tool: 'whisk', eggs: 2 },
   ],
   hotCocoa: [{ k: 'stove', say: 'melt', from: '#e8cdbb', to: '#8a5642', pieces: 'chocolate', kind: 'chunks', tool: 'whisk' }],
   yuzuTea: [{ k: 'slice', what: 'lemon', n: 3 }],

@@ -74,7 +74,7 @@ const enKitchen = {
     tops: { sakura: 'Blossom', melon: 'Melon', sprinkles: 'Sprinkles' } as Record<string, string>,
     tips: {
       passYolk: 'Swipe side to side to pass the yolk across.',
-      shell: 'A bit of shell! Never mind.',
+      softTap: 'A gentle tap is enough.',
       gentle: 'Gently…',
       tooFast: 'Too fast, it splashes!',
       nice: 'Nice!',

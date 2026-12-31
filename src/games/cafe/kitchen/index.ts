@@ -21,7 +21,7 @@ export type KStep =
   | S<'add', { items: string[]; base?: string; free?: FreeAdd }>
   | S<'crack', { n: number; base?: string; sep?: boolean }>
   | S<'mix', MixOpt>
-  | S<'whip', { color: string; from?: string }>
+  | S<'whip', { color: string; from?: string; eggs?: number }>
   | S<'knead', { color: string; need?: number }>
   | S<'roll', { color: string }>
   | S<'stamp', { color: string; n: number; shape: 'round' | 'ring' | 'heart' }>

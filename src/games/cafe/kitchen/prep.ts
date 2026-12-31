@@ -110,7 +110,7 @@ export class Crack extends Scene {
   private n: number; private left: number;
   private egg = { x: 270, y: 110 }; private hits = 0; private open = 0; private pull = 0; private cool = 0; private wait = 0;
   private yolks: { x: number; y: number; s: number }[] = []; private drop: { y: number; vy: number } | null = null;
-  private bitsIn: { x: number; y: number }[] = []; private base: string; private grab = false; private sep: boolean; private squash = 0;
+  private base: string; private grab = false; private sep: boolean; private squash = 0;
   /** separating: the yolk rides in one half-shell while the white drips away */
   private side = 1; private pass = 0; private ride = 1; private whites = 0;
   constructor(h: Host, o: { n: number; base?: string; sep?: boolean }) { super(h); this.n = this.left = o.n; this.base = o.base ?? '#f7efe2'; this.sep = !!o.sep; }
@@ -119,12 +119,14 @@ export class Crack extends Scene {
   up() { this.grab = false; }
   private hit(v: number) {
     if (this.cool > 0 || this.hits >= 2 || this.wait > 0) return;
-    this.cool = 0.28; this.hits++; this.squash = 1; this.h.sfx('eggTap', { pitch: this.hits === 1 ? 1.12 : 0.95 }); this.bits.splash(this.egg.x, 176, '#fff8ec', 5, 60);
-    if (v > 1500) { this.score -= 0.1 / this.n; this.bitsIn.push({ x: rnd(120, 230), y: rnd(236, 268) }); this.tip = 'shell'; }
+    this.cool = 0.28; this.hits++; this.squash = 1; this.h.sfx('eggTap', { pitch: this.hits === 1 ? 1.12 : 0.95 });
+    if (v > 1500) { this.score -= 0.05 / this.n; this.tip = 'softTap'; }
     if (this.hits >= 2) this.pull = this.p?.x ?? CX;
   }
   update(dt: number) {
-    this.cool -= dt; this.squash *= 0.86; this.bits.step(dt);
+    this.cool -= dt; this.squash *= 0.86; this.bits.step(dt); this.yolks.forEach((y) => { y.s += (1 - y.s) * 0.14; });
+    // the last egg is in: nothing else may fall while the step closes
+    if (this.done) return;
     if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) { if (this.left <= 0) { this.end(this.score); return; } this.hits = 0; this.open = 0; this.egg = { x: 330, y: 60 }; } }
     else if (this.hits < 2) {
       if (this.grab && this.p) {
@@ -143,9 +145,8 @@ export class Crack extends Scene {
           if (this.pass >= 4 && Math.abs(this.ride - this.side) < 0.1) { this.pass = 0; this.left--; this.wait = 0.5; this.h.sfx('plop'); this.bits.spark(318, 330, 7); this.progress = 1 - this.left / this.n; }
         }
       } else if (this.open > 0.55 && !this.drop) { this.drop = { y: 132, vy: 20 }; this.h.sfx('eggOpen'); }
-      if (this.drop) { this.open = Math.min(1, this.open + dt * 2); this.drop.vy += 520 * dt; this.drop.y += this.drop.vy * dt; if (this.drop.y > 244) { const i = this.yolks.length; this.yolks.push({ x: CX + [-34, 30, 0, -58, 56, 4][i % 6], y: 246 + (i % 3) * 12, s: 1.5 }); this.drop = null; this.left--; this.wait = 0.55; this.h.sfx('plop', { pitch: 0.9 }); this.bits.splash(CX, 240, '#fff6d8', 7, 80); this.progress = 1 - this.left / this.n; } }
+      if (this.drop) { this.open = Math.min(1, this.open + dt * 2); this.drop.vy += 520 * dt; this.drop.y += this.drop.vy * dt; if (this.drop.y > 244) { const i = this.yolks.length; this.yolks.push({ ...yolkAt(i, CX, 262, 110), s: 1.5 }); this.drop = null; this.left--; this.wait = 0.55; this.h.sfx('plop', { pitch: 0.9 }); this.bits.splash(CX, 240, '#fff6d8', 7, 80); this.progress = 1 - this.left / this.n; } }
     }
-    this.yolks.forEach((y) => { y.s += (1 - y.s) * 0.14; });
   }
   private toss() { this.side = -this.side; this.pass++; this.whites = Math.min(1, this.whites + 0.25 / this.n); this.h.sfx('plop', { pitch: 1.1 + this.pass * 0.08 }); this.bits.splash(CX, 236, '#fffdf4', 4, 50); this.progress = (this.n - this.left + this.pass / 5) / this.n; }
   assist() { if (this.sep && this.hits >= 2 && this.wait <= 0) { if (this.open > 0.9) { if (this.pass < 4) this.toss(); } else this.open = 1; return; } if (this.hits < 2) { this.cool = 0; this.egg.x = 262; this.hit(300); } else this.open = 1; }
@@ -157,7 +158,6 @@ export class Crack extends Scene {
     counterTop(g); bowlBack(g, CX, 262, 112); ell(g, CX, 262, 110, 110, ball(g, CX, 262, 190, 190, this.base), null);
     if (this.yolks.length || this.whites) { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = (this.sep ? 30 + this.whites * 62 : 58 + this.yolks.length * 7) + Math.sin(a * 5 + this.t) * 4; g.lineTo(CX + Math.cos(a) * r, 254 + Math.sin(a) * r * 0.86); } g.fillStyle = 'rgba(255,246,214,.75)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; g.stroke(); }
     this.yolks.forEach((y) => { ell(g, y.x, y.y, 21 * y.s, 21 / y.s, ball(g, y.x, y.y, 23, 23, '#ffbf3f'), '#d98a1f', 2); ell(g, y.x - 7, y.y - 8, 5, 3.4, 'rgba(255,255,255,.9)', null); });
-    this.bitsIn.forEach((b) => { g.fillStyle = '#fbe6cf'; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x + 11, b.y + 3); g.lineTo(b.x + 4, b.y + 10); g.closePath(); g.fill(); g.stroke(); });
     bowlGloss(g, CX, 262, 110);
     if (this.drop) { const y = this.drop.y; g.fillStyle = 'rgba(255,246,214,.7)'; g.beginPath(); g.moveTo(CX - 10, 126); g.quadraticCurveTo(CX - 22, y - 10, CX - 22, y); g.arc(CX, y, 22, Math.PI, 0, true); g.quadraticCurveTo(CX + 22, y - 10, CX + 10, 126); g.fill(); ell(g, CX, y, 19, 22, ball(g, CX, y, 22, 24, '#ffbf3f'), '#d98a1f', 2); }
     if (this.wait <= 0 && this.left > 0) {
@@ -179,16 +179,38 @@ export class Crack extends Scene {
   }
 }
 
+/** where the yolks lie in a bowl, so they stay put from one step to the next */
+const yolkAt = (i: number, x: number, y: number, R: number) => ({ x: x + [-0.31, 0.29, 0, -0.52, 0.5, 0.04][i % 6] * R, y: y + [-0.15, -0.04, 0.2][i % 3] * R });
+const YOLK = '#ffcf5a';
+/** whole yolks from the step before: they drift along and burst when the whisk reaches them */
+class Yolks {
+  list: { x: number; y: number }[];
+  constructor(private f: Fluid, n = 0) { this.list = Array.from({ length: n }, (_, i) => yolkAt(i, 0, 0, 1)); }
+  /** true when one has just burst */
+  step(dt: number, x: number, y: number, on: boolean, work: number) {
+    const was = this.list.length;
+    this.list = this.list.filter((k, i) => {
+      const [u, v] = this.f.flow(k.x, k.y); k.x = clamp(k.x + u * dt, -0.7, 0.7); k.y = clamp(k.y + v * dt, -0.7, 0.7);
+      if (!(on && Math.hypot(k.x - x, k.y - y) < 0.2) && work < 0.14 + i * 0.07) return true;
+      this.f.blob(k.x, k.y, 0.42, YOLK, 1, 0.5); return false;
+    });
+    return this.list.length < was;
+  }
+  draw(g: G, cx: number, cy: number, R: number) { this.list.forEach((k) => { const x = cx + k.x * R, y = cy + k.y * R; ell(g, x, y, 34, 29, 'rgba(255,250,228,.6)', null); ell(g, x, y, 22, 21, ball(g, x, y, 24, 24, '#ffbf3f'), '#d98a1f', 2); ell(g, x - 7, y - 8, 5, 3.4, 'rgba(255,255,255,.9)', null); }); }
+}
+
 /* ───────── mix: a real swirling batter ───────── */
-export interface MixOpt { from: string[]; to?: string; tool?: Tool; gentle?: boolean; thick?: number; lumps?: string; pan?: boolean; chunks?: string }
+export interface MixOpt { from: string[]; to?: string; tool?: Tool; gentle?: boolean; thick?: number; lumps?: string; pan?: boolean; chunks?: string; /** yolks still whole in the bowl */ eggs?: number }
 export class Mix extends Scene {
   private f: Fluid; private o: MixOpt; private u0 = 1; private sm = { x: 0, y: 0, vx: 0, vy: 0 }; private on = false; private work = 0; private need: number; private speed = 0; private mess = 0; private to: string;
   private lump: { x: number; y: number; r: number }[] = []; private chunk: { x: number; y: number; r: number }[] = []; private check = 0;
+  private yolks: Yolks;
   constructor(h: Host, o: MixOpt) {
     super(h); this.o = o; const [a, ...rest] = o.from; this.f = new Fluid(a);
     // the ingredients still lie next to each other, just as they were tipped in
     rest.forEach((c, i) => { const n = Math.max(3, 6 - rest.length); for (let k = 0; k < n; k++) { const an = (k / n + i * 0.21) * TAU + i, r = 0.2 + ((k * 7 + i * 3) % 5) * 0.12; this.f.blob(Math.cos(an) * r, Math.sin(an) * r, 0.34, c, 1, 0.6); } });
-    this.to = o.to ?? hex(this.f.mean()); this.u0 = Math.max(6, this.f.uneven());
+    this.yolks = new Yolks(this.f, o.eggs);
+    this.to = o.to ?? hex(this.f.mean()); this.u0 = Math.max(o.eggs ? 16 : 6, this.f.uneven());
     this.need = (o.gentle ? 6 : 8.5) * (h.upgrades.includes('mixer') ? 0.75 : 1);
     if (o.lumps) for (let i = 0; i < 22; i++) { const an = i * 2.4, r = Math.sqrt(i / 22) * 0.78; this.lump.push({ x: Math.cos(an) * r, y: Math.sin(an) * r, r: rnd(4, 9) }); }
     if (o.chunks) for (let i = 0; i < 9; i++) { const an = i * 2.4, r = Math.sqrt(i / 9) * 0.66; this.chunk.push({ x: Math.cos(an) * r, y: Math.sin(an) * r, r: rnd(0, 6) }); }
@@ -211,6 +233,7 @@ export class Mix extends Scene {
     const thick = this.o.thick ?? 0.5; this.f.step(Math.min(dt, 0.033), 1.2 + thick * 4, 2.6 - thick * 1.7, this.speed > 0.6 ? 0.1 + this.work / this.need * 0.55 : 0);
     if (this.o.to && this.speed > 0.6) this.f.tint(rgb(this.to), dt * 0.28 * clamp(this.work / this.need * 1.6));
     for (const l of [...this.lump, ...this.chunk]) { const [u, v] = this.f.flow(l.x, l.y); l.x += u * dt; l.y += v * dt; const m = Math.hypot(l.x, l.y); if (m > 0.86) { l.x *= 0.86 / m; l.y *= 0.86 / m; } }
+    if (this.yolks.step(dt, s.x, s.y, this.on && sp > 0.4, this.work / this.need)) this.h.sfx('splat', { pitch: rnd(1, 1.15) });
     if (this.speed > 0.8) this.lump.forEach((l) => { l.r -= dt * 0.95 * (8.5 / this.need); }); this.lump = this.lump.filter((l) => l.r > 0.7);
     this.bits.step(dt);
     if ((this.check += dt) > 0.15) { this.check = 0; const even = 1 - clamp((this.f.uneven() - 3) / (this.u0 - 3)); const lum = this.o.lumps ? 1 - this.lump.length / 22 : 1; this.progress = Math.max(this.progress, clamp(Math.min(this.work / this.need, 0.35 + even * 0.68, 0.45 + lum * 0.55))); }
@@ -221,6 +244,7 @@ export class Mix extends Scene {
     counterTop(g); const R = this.R; g.save(); this.sway.x += (clamp(this.on ? this.sm.vx * 0.9 : 0, -5, 5) - this.sway.x) * 0.18; this.sway.y += (clamp(this.on ? this.sm.vy * 0.9 : 0, -5, 5) - this.sway.y) * 0.18; g.translate(this.sway.x, this.sway.y);
     if (this.o.pan) { rr(g, CX + 120, 176, 130, 44, 20, vgrad(g, 176, 220, '#8c7a8c', '#5f4f62')); shadow(g, CX + 6, 214, R * 1.2, R * 1.2, 0.28); ell(g, CX, 200, R * 1.1, R * 1.1, ball(g, CX, 200, R * 1.7, R * 1.7, '#8c7a8c')); ell(g, CX, 200, R * 1.02, R * 1.02, '#5f4f62', null); } else bowlBack(g, CX, 200, R);
     this.f.draw(g, CX, 200, R);
+    this.yolks.draw(g, CX, 200, R);
     this.lump.forEach((l) => { const x = CX + l.x * R, y = 200 + l.y * R; ell(g, x, y, l.r, l.r * 0.85, ball(g, x, y, l.r * 1.4, l.r * 1.4, this.o.lumps!), 'rgba(107,74,90,.28)', 1.2); });
     this.chunk.forEach((l) => this.sprite(g, 'ing:' + this.o.chunks, CX + l.x * R, 200 + l.y * R, 32, l.r));
     bowlGloss(g, CX, 200, R);
@@ -234,8 +258,8 @@ export class Mix extends Scene {
 
 /* ───────── whip: from liquid to stiff peaks (and not beyond) ───────── */
 export class Whip extends Scene {
-  private f: Fluid; private stiff = 0; private sm = { x: 0.3, y: 0.2, vx: 0, vy: 0 }; private on = false; private c: string; private lift = 0; private said = false;
-  constructor(h: Host, o: { color: string; from?: string }) { super(h); this.c = o.color; this.f = new Fluid(o.from ?? mixc(o.color, '#fff6e0', 0.3)); this.finishLabel = 'peaks'; }
+  private f: Fluid; private stiff = 0; private sm = { x: 0.3, y: 0.2, vx: 0, vy: 0 }; private on = false; private c: string; private lift = 0; private said = false; private yolks: Yolks;
+  constructor(h: Host, o: { color: string; from?: string; eggs?: number }) { super(h); this.c = o.color; this.f = new Fluid(o.from ?? mixc(o.color, '#fff6e0', 0.3)); this.yolks = new Yolks(this.f, o.eggs); this.finishLabel = 'peaks'; }
   guide(t: number) { return { x: CX + Math.cos(t * 6) * 58, y: 190 + Math.sin(t * 6) * 58 }; }
   down(p: Pt) { this.on = true; this.lift = 0; this.sm = { x: (p.x - CX) / 138, y: (p.y - 190) / 138, vx: 0, vy: 0 }; }
   up() { this.on = false; }
@@ -250,6 +274,7 @@ export class Whip extends Scene {
     const v = this.stiff; this.f.step(Math.min(dt, 0.033), 1 + v * 11, Math.max(0.06, 3.4 - v * 4), 0.2);
     const grain = clamp((v - 1.06) * 3); this.f.tint(rgb(grain > 0 ? mixc(this.c, '#f3dfa0', grain) : this.c), dt * 0.7);
     if (grain > 0.1 && this.on) for (let i = 0; i < 3; i++) this.f.blob(rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.06, dark(this.c, 0.12), 0.5, rnd(-0.5, 0.5));
+    if (this.yolks.step(dt, s.x, s.y, this.on && sp > 0.4, v)) this.h.sfx('splat', { pitch: rnd(1, 1.15) });
     this.progress = clamp(v / 0.92); this.canFinish = v > 0.62; this.tip = v < 0.35 ? 'liquid' : v < 0.72 ? 'soft' : v < 1.02 ? 'stiff' : 'over';
     if (v > 0.8 && !this.said) { this.said = true; this.h.sfx('sparkle'); this.bits.spark(CX, 170, 10); }
     this.bits.step(dt); if (v > 1.3) this.end(0.45);
@@ -257,7 +282,7 @@ export class Whip extends Scene {
   finish() { const v = this.stiff; this.end(v < 0.78 ? 0.55 + (v - 0.62) * 2 : v < 1.03 ? 1 : 1 - (v - 1.03) * 2.4); }
   assist() { if (this.stiff > 0.84) { this.finish(); return; } for (let i = 0; i < 8; i++) { const k = this.stiff * 30 + i * 0.5; this.f.stir(Math.cos(k) * 0.5, Math.sin(k) * 0.5, -Math.sin(k) * 5, Math.cos(k) * 5, 0.33, 0.5 + this.stiff); this.f.step(0.03, 4, 1, 0.4); } this.stiff += 0.12; this.h.sfx(this.stiff > 0.55 ? 'whiskThick' : 'whisk'); }
   draw(g: G) {
-    counterTop(g, '#f3dcc4'); bowlBack(g, CX, 190, 138, '#dfe6f2'); this.f.draw(g, CX, 190, 138, 138, 1.15); bowlGloss(g, CX, 190, 138);
+    counterTop(g, '#f3dcc4'); bowlBack(g, CX, 190, 138, '#dfe6f2'); this.f.draw(g, CX, 190, 138, 138, 1.15); this.yolks.draw(g, CX, 190, 138); bowlGloss(g, CX, 190, 138);
     const s = this.sm, x = CX + s.x * 138, y = 190 + s.y * 138;
     if (!this.on && this.lift > 0) { // the peak test: lift the whisk and see if it stands
       const hgt = 16 + clamp(this.stiff) * 26, flop = (1 - clamp(this.stiff / 0.85)) * 22; g.beginPath(); g.moveTo(x - 24, y + 12); g.quadraticCurveTo(x - 7, y + 4, x + flop, y - hgt); g.quadraticCurveTo(x + 9 + flop * 0.4, y + 2, x + 24, y + 12); g.quadraticCurveTo(x, y + 24, x - 24, y + 12); g.fillStyle = ball(g, x - 6, y, 24, 30, this.c); g.fill(); g.strokeStyle = 'rgba(107,74,90,.45)'; g.lineWidth = 2; g.stroke(); tool(g, 'whisk', x, y - hgt - 16 * this.lift, 0, this.c);
