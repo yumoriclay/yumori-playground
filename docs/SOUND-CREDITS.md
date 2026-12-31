@@ -204,3 +204,77 @@ https://bigsoundbank.com/hot-water-in-mug-2-s3312.html
 
 - 3312.wav
 
+## Freesound authors, through the FSD50K dataset
+https://zenodo.org/records/4060432 (only clips marked CC0, as packed by the npm package `game-sound-effects`)
+
+- frying_sizzle-1.mp3
+- frying_sizzle-2.mp3
+- frying_sizzle-3.mp3
+- frying_sizzle-4.mp3
+
+## rubberduck
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+
+- bfh1_hit_06.ogg
+- bfh1_hit_07.ogg
+
+## OwlishMedia
+https://opengameart.org/content/202-more-sound-effects
+
+- Cloth_02.wav
+- Cloth_03.wav
+- Kitchen_01.wav
+- Kitchen_02.wav
+- Nasal_Spray.wav
+
+## HaelDB
+https://opengameart.org/node/6197
+
+- step_cloth2.ogg
+- step_cloth4.ogg
+
+## OwlishMedia
+https://opengameart.org/node/86682
+
+- 320141__owlstorm__blanket-movement-3.wav
+- 320144__owlstorm__blanket-movement-6.wav
+- spray-bottle.wav
+
+## rubberduck
+https://opengameart.org/content/100-cc0-sfx-2
+
+- sfx100v2_air_02.ogg
+
+## Freesound authors, through FSD50K (only clips marked CC0)
+https://zenodo.org/records/4060432
+
+- lighter-3.mp3
+- lighter-4.mp3
+
+## OpenGameArt authors, as packed by the npm package `game-sound-effects` (CC0)
+https://opengameart.org
+
+- bell-4.mp3
+- bubbles-1.mp3
+- campfire-2.mp3
+- campfire-3.mp3
+- ding-2.mp3
+- drink-1.mp3
+- drink-3.mp3
+- drink-5.mp3
+- eat-1.mp3
+- eat-2.mp3
+- eat-3.mp3
+- eat-4.mp3
+- eat-5.mp3
+- page_turn-3.mp3
+
+## Kenney, Casino Audio (CC0)
+https://kenney.nl/assets/casino-audio
+
+- card-place-1.mp3
+- card-place-2.mp3
+- card-place-3.mp3
+- card-slide-1.mp3
+- card-slide-3.mp3
+- card-slide-4.mp3

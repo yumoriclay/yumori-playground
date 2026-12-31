@@ -1,5 +1,6 @@
 /**
- * The sounds of Yumori's kitchen, all synthesised. Every one is a short, soft
+ * Stand-ins for Yumori's kitchen, used only until the real recordings
+ * (foley.ts) have loaded. Every one is a short, soft
  * hit that belongs to one movement of the hand: nothing loops, so the kitchen
  * falls silent the moment the player stops. Noise is always band-limited and
  * brief, because long bright noise reads as radio static on a phone speaker.
@@ -7,15 +8,15 @@
 export const KITCHEN = [
   'slice', 'sliceSoft', 'whisk', 'whiskThick', 'stir', 'stirThin', 'glassTap', 'splat',
   'eggTap', 'eggOpen', 'plop', 'powder', 'glug', 'knock', 'softLand',
-  'press', 'slap', 'rollpin', 'cutter', 'squeeze', 'smear', 'scrape', 'brush', 'dollop',
+  'press', 'knead', 'slap', 'rollpin', 'cutter', 'squeeze', 'smear', 'scrape', 'brush', 'dollop',
   'shaker', 'sift', 'ice', 'clink', 'glassDown', 'pump', 'dip', 'drip',
-  'ovenOpen', 'ovenClose', 'tray', 'ding', 'knob', 'flame', 'fry', 'landPan', 'spatula', 'simmer', 'torch',
-  'latch', 'machine', 'espresso', 'steam', 'gurgle', 'cocktail', 'rice', 'nori', 'fold',
+  'ovenOpen', 'ovenClose', 'tray', 'ding', 'knob', 'flame', 'fry', 'fryOil', 'landPan', 'spatula', 'simmer', 'torch',
+  'latch', 'machine', 'espresso', 'steam', 'gurgle', 'cocktail', 'slosh', 'rice', 'nori', 'fold',
 ] as const;
 export type KitchenSound = (typeof KITCHEN)[number];
 
 /** may be skipped when many sounds pile up: they come back a moment later anyway */
-export const KITCHEN_LOW: KitchenSound[] = ['whisk', 'whiskThick', 'stir', 'stirThin', 'powder', 'smear', 'brush', 'shaker', 'sift', 'fry', 'simmer', 'torch', 'steam', 'drip'];
+export const KITCHEN_LOW: KitchenSound[] = ['knead', 'whisk', 'whiskThick', 'stir', 'stirThin', 'powder', 'smear', 'brush', 'shaker', 'sift', 'fry', 'fryOil', 'simmer', 'torch', 'steam', 'drip'];
 
 /** evens out the quiet, crumbly sounds so they are heard next to the music */
 export const KITCHEN_GAIN: Partial<Record<KitchenSound, number>> = {
@@ -59,7 +60,7 @@ export function playKitchen(name: KitchenSound, { v, nz, ping, rnd }: Kit) {
     case 'knock': tok(520, 0, 0.26); break;
     case 'softLand': v(300, 0, 0.05, 'sine', 0.24, 0.003, 0.05, 185); nz(0, 0.05, 800, 0.15, 'lowpass'); break;
     // ---- dough ----
-    case 'press': v(260, 0, 0.13, 'sine', 0.2, 0.03, 0.07, 180); nz(0, 0.16, 620, 0.22, 'bandpass', 400, 1, 0.05); break;
+    case 'knead': case 'press': v(260, 0, 0.13, 'sine', 0.2, 0.03, 0.07, 180); nz(0, 0.16, 620, 0.22, 'bandpass', 400, 1, 0.05); break;
     case 'slap': nz(0, 0.05, 1100, 0.36, 'lowpass', 500, 0.8); v(270, 0, 0.06, 'sine', 0.26, 0.002, 0.06, 170); break;
     case 'rollpin': [0, 0.07, 0.14].forEach((d) => v(rnd(330, 380), d, 0.025, 'triangle', 0.09, 0.004, 0.03, 290)); nz(0, 0.2, 520, 0.17, 'bandpass', 420, 1, 0.06); break;
     case 'cutter': nz(0, 0.06, 1200, 0.22, 'bandpass', 800, 1.3, 0.015); tok(470, 0.05, 0.28); ping(2700, 0.05, 0.03, 0.14); break;
@@ -86,7 +87,7 @@ export function playKitchen(name: KitchenSound, { v, nz, ping, rnd }: Kit) {
     case 'ding': ping(2093, 0, 0.3, 1.5); ping(3140, 0, 0.07, 0.8); break;
     case 'knob': tok(1150, 0, 0.15); break;
     case 'flame': tok(1400, 0, 0.14); tok(1400, 0.08, 0.14); nz(0.14, 0.22, 420, 0.3, 'lowpass', 800, 0.8, 0.05); break;
-    case 'fry': crumbs(9, 0.42, 1900, 4200, 0.24); nz(0, 0.32, 2300, 0.045, 'bandpass', 1900, 1, 0.1); blip(rnd(500, 700), rnd(0.05, 0.3), 0.05, 1.4); break;
+    case 'fry': case 'fryOil': crumbs(9, 0.42, 1900, 4200, 0.24); nz(0, 0.32, 2300, 0.045, 'bandpass', 1900, 1, 0.1); blip(rnd(500, 700), rnd(0.05, 0.3), 0.05, 1.4); break;
     case 'landPan': nz(0, 0.05, 1000, 0.32, 'lowpass', 500, 0.8); ping(980, 0.004, 0.06, 0.22); crumbs(6, 0.28, 2000, 4000, 0.24); break;
     case 'spatula': nz(0, 0.11, 2300, 0.18, 'bandpass', 3100, 3, 0.03); ping(1650, 0.09, 0.05, 0.16); break;
     case 'simmer': [0, 0.13, 0.24].forEach((d) => blip(rnd(230, 380), d + rnd(0, 0.05), 0.14, 1.6)); break;
@@ -97,6 +98,7 @@ export function playKitchen(name: KitchenSound, { v, nz, ping, rnd }: Kit) {
     case 'espresso': v(236, 0, 0.32, 'triangle', 0.05, 0.08, 0.08); [0.04, 0.17, 0.27].forEach((d) => blip(rnd(560, 760), d, 0.09, 1.4)); break;
     case 'steam': nz(0, 0.26, 1500, 0.13, 'bandpass', 1900, 1.8, 0.08); v(520, 0, 0.2, 'sine', 0.03, 0.06, 0.06, 640); break;
     case 'gurgle': [0, 0.07, 0.15, 0.22].forEach((d) => blip(rnd(210, 330), d, 0.16, 1.9)); break;
+    case 'slosh': blip(rnd(300, 380), 0, 0.12, 1.3); nz(0, 0.16, 1100, 0.1, 'bandpass', 600, 1.4, 0.04); break;
     case 'cocktail': nz(0, 0.1, 1900, 0.18, 'bandpass', 1300, 1.4, 0.02); [0.03, 0.06, 0.1].forEach((d) => ping(rnd(1500, 2600), d, 0.08, 0.11)); break;
     // ---- rice, nori, paper-thin dough ----
     case 'rice': nz(0, 0.12, 950, 0.24, 'bandpass', 600, 1.1, 0.025); v(280, 0, 0.08, 'sine', 0.17, 0.01, 0.06, 200); break;

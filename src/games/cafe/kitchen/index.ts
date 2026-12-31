@@ -3,7 +3,8 @@ import { Laminate, Roll, RollUp } from './dough';
 /** Every cooking gesture the café knows, described as plain data in the recipes. */
 import { Wrap } from './wrap';
 import type { Host, Scene } from './scene';
-import { Add, Crack, Knead, Mix, Slice, Stamp, Whip, type MixOpt, type SliceWhat, type FreeAdd } from './prep';
+import { Add, Crack, Knead, Mix, Stamp, Whip, type MixOpt, type FreeAdd } from './prep';
+import { Slice, type SliceWhat } from './slice';
 import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
 import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
 import { Dip, Dust, Pipe, type PipeShape } from './finish';
@@ -35,7 +36,7 @@ export type KStep =
   | S<'steam'>
   | S<'latte', { art: Art; base?: string; ink?: string }>
   | S<'ice', { n: number; color?: string; level?: number; pearls?: boolean }>
-  | S<'shake', { color: string }>
+  | S<'shake', { color: string; ice?: boolean }>
   | S<'pipe', { shape: PipeShape; color: string; n?: number; on?: TopKind; base?: string; base2?: string }>
   | S<'spread', { color: string; base: string; on: TopKind; grain?: string }>
   | S<'stack', { n: number; colors: string[]; kind: 'crepe' | 'macaron' | 'puff' | 'dorayaki' }>

@@ -3,7 +3,7 @@ import { Fluid } from './fluid';
 import { ING } from '../cafeRecipes';
 import { Jet, LIQUID, POWDER, Pile, leanFor, lipOf, paw, puddle, tipBowl, type Bowl, type Inside } from './pour';
 import { Scene, type Host, type Pt } from './scene';
-import { CX, H, INK, TAU, W, ball, bowlBack, bowlGloss, clamp, counterTop, dark, ell, hex, lerp, lite, mixc, rgb, rnd, rr, shadow, sideView, text, tool, vgrad, wrist, type G, type Tool } from './draw';
+import { CX, INK, TAU, W, ball, bowlBack, bowlGloss, clamp, counterTop, dark, ell, hex, lerp, lite, mixc, rgb, rnd, rr, shadow, sideView, text, tool, vgrad, wrist, type G, type Tool } from './draw';
 
 const toneOf = (id: string) => id === 'water' ? '#cdeafc' : ING[id]?.tint ?? ING[id]?.color ?? '#ffffff';
 
@@ -278,7 +278,7 @@ export class Knead extends Scene {
   move(p: Pt) {
     if (!this.from) return; const d = Math.hypot(p.vx, p.vy) / 1000; if (d < 0.02) return;
     const a = Math.atan2(p.vy, p.vx); for (let i = 0; i < this.n; i++) { const c = Math.cos(i / this.n * TAU - a); this.v[i] += (c * 1.7 - 0.25) * Math.min(d, 1.2) * 0.5; }
-    this.work += Math.min(d, 1) * 0.035; const l = this.dents[this.dents.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 20) this.dents.push({ x: p.x, y: p.y, a: 1 }); this.snd('press', 0.3, rnd(1, 1.2));
+    this.work += Math.min(d, 1) * 0.035; const l = this.dents[this.dents.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 20) this.dents.push({ x: p.x, y: p.y, a: 1 }); this.snd('knead', 0.3, rnd(0.92, 1.1));
   }
   update(dt: number) {
     for (let i = 0; i < this.n; i++) { const nb = (this.r[(i + 1) % this.n] + this.r[(i + this.n - 1) % this.n]) / 2; this.v[i] += ((1 - this.r[i]) * 26 + (nb - this.r[i]) * 60) * dt; this.v[i] *= Math.exp(-dt * 5); this.r[i] = clamp(this.r[i] + this.v[i] * dt, 0.62, 1.42); }
@@ -318,37 +318,3 @@ export class Stamp extends Scene {
   }
 }
 
-/* ───────── slice: swipe the knife along the marks ───────── */
-export type SliceWhat = 'strawberry' | 'lemon' | 'banana' | 'mushroom' | 'log' | 'cake' | 'peach';
-/** squashy things give way slowly; the rest snaps under the knife */
-const SOFT_CUT = new Set<SliceWhat>(['cake', 'log', 'banana', 'peach']);
-export class Slice extends Scene {
-  private what: SliceWhat; private cuts: number[] = []; private marks: number[]; private sh: HTMLCanvasElement; private c: string; private c2: string; private prev: Pt | null = null; private knife = { x: 330, y: 90, a: 0 }; private gap: number[]; private err = 0; private armed = true;
-  constructor(h: Host, o: { what: SliceWhat; n: number; color?: string; inner?: string }) {
-    super(h); this.what = o.what; this.c = o.color ?? '#ffd9a0'; this.c2 = o.inner ?? '#fffaf0'; this.marks = Array.from({ length: o.n }, (_, i) => 60 + (i + 1) / (o.n + 1) * 240); this.gap = Array(o.n + 1).fill(0);
-    this.sh = document.createElement('canvas'); this.sh.width = 720; this.sh.height = 400; const g = this.sh.getContext('2d')!; g.scale(2, 2); this.paint(g);
-  }
-  guide(t: number) { const m = this.marks.find((k) => !this.cuts.includes(k)) ?? CX; const k = (t % 1.2) / 1.2; return { x: m, y: lerp(90, 310, k) }; }
-  private paint(g: G) {
-    const y = 100; const w = this.what;
-    if (w === 'strawberry') { g.beginPath(); g.moveTo(46, y); g.bezierCurveTo(46, 14, 150, 16, 318, y); g.bezierCurveTo(150, 184, 46, 186, 46, y); g.fillStyle = ball(g, 150, 80, 170, 100, '#ff5f7d'); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffe28a'; for (let i = 0; i < 40; i++) { const X = 74 + (i * 47) % 200, Y = 50 + (i * 31) % 100, lim = 60 * (1 - ((X - 90) / 240) ** 2); if (Math.abs(Y - y) < lim) { g.beginPath(); g.ellipse(X, Y, 3.6, 2.2, 0, 0, TAU); g.fill(); } } g.fillStyle = '#7fcf8c'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(44, y + (i - 2) * 16, 20, 8, (i - 2) * 0.35, 0, TAU); g.fill(); g.stroke(); } }
-    else if (w === 'banana') { g.beginPath(); g.moveTo(34, 70); g.quadraticCurveTo(180, 170, 326, 62); g.quadraticCurveTo(336, 96, 300, 128); g.quadraticCurveTo(180, 212, 56, 126); g.quadraticCurveTo(30, 104, 34, 70); g.fillStyle = vgrad(g, 60, 190, '#fff6cf', '#ffe48a', '#f0c451'); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); }
-    else if (w === 'lemon' || w === 'peach') { const c = w === 'lemon' ? '#ffdf4f' : '#ffb58f'; g.beginPath(); g.moveTo(28, y); g.quadraticCurveTo(52, y - 14, 74, 56); g.bezierCurveTo(120, 10, 240, 10, 288, 56); g.quadraticCurveTo(306, 86, 332, y); g.quadraticCurveTo(306, 114, 288, 144); g.bezierCurveTo(240, 190, 120, 190, 74, 144); g.quadraticCurveTo(52, 114, 28, y); g.fillStyle = ball(g, 170, 84, 170, 100, c); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = dark(c, 0.12); for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(80 + (i * 53) % 200, 50 + (i * 37) % 100, 1.8, 0, TAU); g.fill(); } }
-    else if (w === 'mushroom') { rr(g, 180, 72, 130, 56, 26, vgrad(g, 72, 128, '#fffaf2', '#f0dccb')); g.beginPath(); g.moveTo(196, 22); g.bezierCurveTo(70, 14, 40, 70, 44, y); g.bezierCurveTo(40, 130, 70, 186, 196, 178); g.quadraticCurveTo(222, y, 196, 22); g.fillStyle = ball(g, 120, 80, 120, 100, '#f0b7a4'); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); for (const [X, Y, r] of [[92, 72, 13], [140, 112, 17], [84, 130, 10], [150, 54, 10]]) ell(g, X, Y, r, r, '#fff6ee', null); }
-    else if (w === 'cake') { rr(g, 40, 44, 280, 116, 12, '#fff'); for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? this.c2 : this.c; g.fillRect(42, 58 + i * 20, 276, 20); } rr(g, 38, 36, 284, 26, 10, vgrad(g, 36, 62, lite(this.c2, 0.4), this.c2)); rr(g, 40, 44, 280, 116, 12); }
-    else { rr(g, 38, 40, 284, 120, 58, vgrad(g, 40, 160, lite(this.c, 0.4), this.c, dark(this.c, 0.2))); g.strokeStyle = dark(this.c, 0.25); g.lineWidth = 3; g.beginPath(); g.moveTo(64, 74); g.lineTo(300, 74); g.stroke(); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(80, 56, 180, 6); }
-  }
-  private cut(x: number) { const left = this.marks.filter((m) => !this.cuts.includes(m)); if (!left.length) return; const m = left.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); const e = Math.abs(m - x); if (e > 40) { this.tip = 'onLine'; return; } this.err += Math.max(0, e - 6) / 34; this.tip = e < 9 ? 'exact' : 'nice'; const i = this.marks.indexOf(m); this.marks[i] = lerp(m, x, 0.7); this.cuts.push(this.marks[i]); this.h.sfx(SOFT_CUT.has(this.what) ? 'sliceSoft' : 'slice', { pitch: rnd(0.93, 1.08) }); this.bits.splash(x, 205, this.what === 'strawberry' ? '#ff8fa8' : this.c, 6, 60); this.progress = this.cuts.length / this.marks.length; }
-  down(p: Pt) { this.prev = p; this.armed = true; } up() { this.prev = null; }
-  move(p: Pt) { this.knife.x = p.x; this.knife.y = p.y; if (!this.prev) return; if (this.armed && this.prev.y < 205 && p.y >= 205) { this.cut(p.x); this.armed = false; } if (p.y < 150) this.armed = true; this.prev = { ...p }; }
-  update(dt: number) { this.bits.step(dt); let k = 0; for (let i = 0; i <= this.marks.length; i++) { const cutsLeft = this.marks.slice(0, i).filter((m) => this.cuts.includes(m)).length; k = (cutsLeft - this.cuts.length / 2) * 9; this.gap[i] += (k - this.gap[i]) * 0.18; } if (!this.p) { this.knife.x += (322 - this.knife.x) * 0.08; this.knife.y += (110 - this.knife.y) * 0.08; } if (this.progress >= 1 && Math.abs(this.gap[0] - (-this.cuts.length / 2) * 9) < 0.6) this.end(1 - this.err / this.marks.length * 0.7); }
-  assist() { const m = this.marks.find((k) => !this.cuts.includes(k)); if (m !== undefined) this.cut(m + 7); }
-  draw(g: G) {
-    counterTop(g, '#fbe3ea'); shadow(g, CX, 262, 182, 100, 0.22); rr(g, 14, 104, 332, 200, 24, vgrad(g, 104, 304, '#f8dcb2', '#e8bb82')); g.strokeStyle = 'rgba(160,95,60,.2)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(26, 128 + i * 30); g.bezierCurveTo(120, 120 + i * 31, 240, 140 + i * 29, 334, 128 + i * 30); g.stroke(); } ell(g, 322, 128, 8, 8, '#fbe3ea');
-    const xs = [0, ...this.marks, 360]; const off = this.gap; shadow(g, CX, 262, 150, 26, 0.25);
-    for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; g.drawImage(this.sh, a * 2, 0, (b - a) * 2, 400, a + off[i], 105, b - a, 200); if (i && this.cuts.includes(this.marks[i - 1])) { const X = a + off[i]; g.save(); g.globalAlpha = 0.85; g.beginPath(); g.ellipse(X + 1.5, 205, 4.5, this.what === 'mushroom' && a > 200 ? 24 : 50, 0, 0, TAU); g.fillStyle = this.what === 'strawberry' ? '#ffd3da' : this.what === 'lemon' ? '#fff6c0' : this.c2; g.fill(); g.strokeStyle = 'rgba(107,74,90,.5)'; g.lineWidth = 1.4; g.stroke(); g.restore(); } }
-    this.marks.forEach((m) => { if (this.cuts.includes(m)) return; const i = this.marks.indexOf(m); g.setLineDash([7, 6]); g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(m + off[i], 116); g.lineTo(m + off[i], 296); g.stroke(); g.strokeStyle = '#ff7fa5'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]); });
-    g.save(); g.translate(this.knife.x, this.knife.y); g.rotate(this.p ? lerp(0.42, 0.02, clamp((this.knife.y - 90) / 190)) : 0.3); g.globalAlpha = 0.2; rr(g, 6, -96, 24, 120, 8, '#5a2f2a', null); g.globalAlpha = 1; g.beginPath(); g.moveTo(-3, -98); g.lineTo(22, -98); g.lineTo(22, -8); g.quadraticCurveTo(18, 20, -3, 24); g.closePath(); g.fillStyle = hgrad2(g); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); rr(g, -4, -170, 26, 76, 10, vgrad(g, -170, -94, '#ffb3c8', '#ff8fb1')); paw(g, 9, -126, 1.15); g.restore(); this.bits.draw(g); void H;
-  }
-}
-const hgrad2 = (g: G) => { const k = g.createLinearGradient(-3, 0, 22, 0); k.addColorStop(0, '#ffffff'); k.addColorStop(0.35, '#dfe6f2'); k.addColorStop(1, '#b9c3d6'); return k; };

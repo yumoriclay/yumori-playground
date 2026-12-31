@@ -50,7 +50,7 @@ export default function DrinkBench({ mode, recipe, store, onFinish, onCancel }: 
       case 'base': return { k: 'pourBase', glass, start: recipe?.wants?.find((w) => DRINK_BASES[w]) ?? 'milk', kinds: Object.keys(DRINK_BASES).map((b) => [b, DRINK_BASES[b], L.drinkBase[b]]) };
       case 'syrup': return { k: 'syrup', glass, kinds: Object.keys(SYRUPS).map((b) => [b, SYRUPS[b], ings[b] ?? b]) };
       case 'ice': return { k: 'iceBar', glass, want: ICE_TARGET[glass.cup] };
-      case 'mix': return mixWay === 'shake' ? { k: 'shake', color: glass.tone } : { k: 'stirGlass', glass };
+      case 'mix': return mixWay === 'shake' ? { k: 'shake', color: glass.tone, ice: glass.cubes.length > 0 } : { k: 'stirGlass', glass };
       case 'top': return { k: 'topGlass', glass, items: TOPS.map((i) => [i, ings[i] ?? t.kitchen.tops[i] ?? i]) };
       default: return null;
     }
