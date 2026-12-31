@@ -25,10 +25,11 @@ const K = 1.2, OY = 18, N = 88, SLOTS = 10, STEP = TAU / SLOTS, FRONT = Math.PI 
 const THICK = 0.36, KEEP = 0.2, SHOW = 0.09;
 
 /** cream as a height field on the round top (unit disc) */
-class Heap {
+export class Heap {
   h = new Float32Array(N * N); private inside: number[] = []; private isIn = new Uint8Array(N * N);
   private cv = document.createElement('canvas'); private cx: CanvasRenderingContext2D; private im: ImageData; private dirty = true;
-  constructor() { this.cv.width = this.cv.height = N; this.cx = this.cv.getContext('2d')!; this.im = this.cx.createImageData(N, N); for (let i = 0; i < N * N; i++) { const x = this.u(i % N), y = this.u(Math.floor(i / N)); if (x * x + y * y < 0.985) { this.inside.push(i); this.isIn[i] = 1; } } }
+  private box: boolean;
+  constructor(box = false) { this.box = box; this.cv.width = this.cv.height = N; this.cx = this.cv.getContext('2d')!; this.im = this.cx.createImageData(N, N); for (let i = 0; i < N * N; i++) { const x = this.u(i % N), y = this.u(Math.floor(i / N)); const q = Math.floor(i / N); if (box ? i % N > 0 && i % N < N - 1 && q > 0 && q < N - 1 : x * x + y * y < 0.985) { this.inside.push(i); this.isIn[i] = 1; } } }
   private u(i: number) { return (i + 0.5) / N * 2 - 1; }
   clear() { this.h.fill(0); this.dirty = true; }
   /** a scoop with little folds */
@@ -37,7 +38,7 @@ class Heap {
   /** the blade takes what is above its edge and lays it down ahead; returns how much it pushed */
   push(x: number, y: number, ux: number, uy: number) {
     let took = 0; this.each(x, y, 0.25, (i, t, dx, dy) => { const groove = 0.018 * Math.sin((dx * uy - dy * ux) * 62), e = Math.max(0, this.h[i] - KEEP - groove) * t * 0.62; this.h[i] -= e; took += e; });
-    if (took < 1e-4) return 0; let ax = x + ux * 0.24, ay = y + uy * 0.24; const d = Math.hypot(ax, ay); if (d > 0.93) { ax *= 0.93 / d; ay *= 0.93 / d; }
+    if (took < 1e-4) return 0; let ax = x + ux * 0.24, ay = y + uy * 0.24; const d = Math.hypot(ax, ay); if (this.box) { ax = clamp(ax, -0.95, 0.95); ay = clamp(ay, -0.95, 0.95); } else if (d > 0.93) { ax *= 0.93 / d; ay *= 0.93 / d; }
     let w = 0; this.each(ax, ay, 0.26, (_, t) => { w += t; }); if (w > 0) this.each(ax, ay, 0.26, (i, t) => { this.h[i] += took * t / w; }); this.dirty = true; return took;
   }
   /** steep cream slumps, gentle ridges stay */
@@ -51,7 +52,7 @@ class Heap {
   picture(c: string, rot: number) {
     if (!this.dirty && rot === this.rot && c === this.col) return this.cv; this.dirty = false; this.rot = rot; this.col = c;
     const [r, gg, b] = rgb(c), D = this.im.data, h = this.h, lx = -0.55 * Math.cos(rot) - 0.83 * Math.sin(rot), ly = 0.55 * Math.sin(rot) - 0.83 * Math.cos(rot);
-    for (let i = 0; i < N * N; i++) { const o = i * 4; if (!this.isIn[i]) { D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = 255; continue; } const v = h[i], x1 = this.isIn[i + 1] ? h[i + 1] : v, x0 = this.isIn[i - 1] ? h[i - 1] : v, y1 = this.isIn[i + N] ? h[i + N] : v, y0 = this.isIn[i - N] ? h[i - N] : v; const lit = clamp(((x0 - x1) * -lx + (y0 - y1) * -ly) * -1.9, -0.17, 0.2), m = lit < 0 ? 1 + lit : 1, a = lit > 0 ? lit * 2.2 : 0; D[o] = lerp(r * m + 18 * (1 - m), 255, a); D[o + 1] = lerp(gg * m, 255, a); D[o + 2] = lerp(b * m + 10 * (1 - m), 255, a); D[o + 3] = clamp((v - 0.03) / 0.09) * 255; }
+    for (let i = 0; i < N * N; i++) { const o = i * 4; if (!this.isIn[i]) { D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = this.box ? 0 : 255; continue; } const v = h[i], x1 = this.isIn[i + 1] ? h[i + 1] : v, x0 = this.isIn[i - 1] ? h[i - 1] : v, y1 = this.isIn[i + N] ? h[i + N] : v, y0 = this.isIn[i - N] ? h[i - N] : v; const lit = clamp(((x0 - x1) * -lx + (y0 - y1) * -ly) * -1.9, -0.17, 0.2), m = lit < 0 ? 1 + lit : 1, a = lit > 0 ? lit * 2.2 : 0; D[o] = lerp(r * m + 18 * (1 - m), 255, a); D[o + 1] = lerp(gg * m, 255, a); D[o + 2] = lerp(b * m + 10 * (1 - m), 255, a); D[o + 3] = clamp((v - 0.03) / 0.09) * 255; }
     this.cx.putImageData(this.im, 0, 0); return this.cv;
   }
   private rot = 0; private col = '';

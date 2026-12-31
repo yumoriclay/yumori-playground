@@ -196,6 +196,7 @@ const enKitchen = {
       squeezeTop: 'Hold still to squeeze out cream.',
       dishFull: 'That is all that fits!',
       addMore: 'Pretty! Add more or finish.',
+      rollOut: 'Good! Rolling it out again…',
       foldOver: 'Swipe the side over the middle.',
       pullEdge: 'Take the glowing edge and stretch it over the filling.', pinchTop: 'Hold to pinch it shut.', rollBall: 'Rub in circles to roll it smooth.',
     } as Record<string, string>,

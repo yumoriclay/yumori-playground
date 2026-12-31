@@ -198,6 +198,7 @@ const idKitchen: KitchenTranslation = {
       squeezeTop: 'Tahan di satu tempat untuk memencet krim.',
       dishFull: 'Sudah penuh, ya!',
       addMore: 'Cantik! Tambah lagi atau selesai.',
+      rollOut: 'Bagus! Digiling lagi…',
       foldOver: 'Usap sisi itu ke tengah.',
       pullEdge: 'Pegang pinggir yang menyala, lalu tarik menutupi isinya.', pinchTop: 'Tahan untuk mencubit ujungnya.', rollBall: 'Gosok memutar sampai bulat halus.',
     } as Record<string, string>,

@@ -298,30 +298,13 @@ export class Knead extends Scene {
   }
 }
 
-/* ───────── roll: the rolling pin widens and thins the dough ───────── */
-export class Roll extends Scene {
-  private w = 62; private hh = 62; private pin = 205; private c: string; private rot = 0; private on = false; private even = 0;
-  constructor(h: Host, o: { color: string }) { super(h); this.c = o.color; }
-  guide(t: number) { return { x: CX, y: 205 + Math.sin(t * 3) * 78 }; }
-  down(p: Pt) { this.on = Math.abs(p.y - this.pin) < 90; if (this.on) this.pin = p.y; } up() { this.on = false; }
-  private go(y: number) { const d = y - this.pin; this.rot += d * 0.05; const inside = Math.abs(y - 205) < this.hh + 12; if (inside) { this.w = Math.min(140, this.w + Math.abs(d) * 0.05); this.hh = Math.min(116, this.hh + Math.abs(d) * 0.039); this.even += d; if (Math.abs(d) > 2) this.snd('rollpin', 0.22, rnd(0.93, 1.07)); } this.pin = clamp(y, 70, 340); }
-  move(p: Pt) { if (this.on) this.go(p.y); }
-  update(dt: number) { this.bits.step(dt); this.progress = clamp((this.w - 62) / 78 * 0.5 + (this.hh - 62) / 54 * 0.5); if (this.progress >= 0.995) this.end(1); }
-  assist() { this.go(this.pin > 205 ? 130 : 280); this.w += 5; this.hh += 3; }
-  draw(g: G) {
-    counterTop(g); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc((i * 83) % W, 40 + (i * 57) % 330, 2 + i % 3, 0, TAU); g.fill(); }
-    g.setLineDash([8, 7]); ell(g, CX, 205, 140, 116, undefined, '#ff8fb1', 3); g.setLineDash([]); const th = 16 * (1 - this.progress) + 4; shadow(g, CX + 3, 205 + th, this.w * 1.12, this.hh * 1.12, 0.3); ell(g, CX, 205 + th, this.w, this.hh, dark(this.c, 0.2)); ell(g, CX, 205, this.w, this.hh, ball(g, CX, 205, this.w * 1.5, this.hh * 1.5, this.c));
-    const y = this.pin; shadow(g, CX, y + 20, 150, 20, 0.34); for (const s of [-1, 1]) rr(g, CX + s * 146 - 26, y - 9, 52, 18, 9, vgrad(g, y - 9, y + 9, '#ffc2d6', '#e87a9f')); rr(g, CX - 124, y - 22, 248, 44, 14, vgrad(g, y - 22, y + 22, '#fbe0b8', '#eabb80', '#c98f55')); g.save(); g.beginPath(); g.rect(CX - 122, y - 20, 244, 40); g.clip(); g.strokeStyle = 'rgba(150,90,50,.35)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const k = ((this.rot + i / 6 * TAU) % TAU + TAU) % TAU; if (k < Math.PI) { const yy = y - Math.cos(k) * 21; g.beginPath(); g.moveTo(CX - 118 + i * 12, yy); g.lineTo(CX + 60 + i * 9, yy); g.stroke(); } } g.restore(); for (const s of [-1, 1]) paw(g, CX + s * 146, y, 1.2, s * 0.2); this.bits.draw(g);
-  }
-}
-
 /* ───────── stamp: press the cutter without overlapping ───────── */
 export class Stamp extends Scene {
   private c: string; private n: number; private shape: string; private cuts: { x: number; y: number; k: number }[] = []; private cur = { x: CX, y: 90 }; private press = 0; private r: number; private bad = 0;
   constructor(h: Host, o: { color: string; n: number; shape: 'round' | 'ring' | 'heart' }) { super(h); this.c = o.color; this.n = o.n; this.shape = o.shape; this.r = o.n > 4 ? 32 : 42; }
   guide(t: number) { const i = this.cuts.length; return { x: CX + [-60, 60, -60, 60, 0, 0][i % 6], y: 150 + [0, 0, 100, 100, 50, 50][i % 6] + (Math.sin(t * 4) > 0 ? 0 : -14) }; }
   private cut(x: number, y: number) {
-    if (this.press > 0 || this.done) return; const R = this.r; const inside = ((x - CX) / (150 - R)) ** 2 + ((y - 200) / (138 - R)) ** 2 <= 1.02; const hit = this.cuts.some((q) => Math.hypot(q.x - x, q.y - y) < R * 1.9);
+    if (this.press > 0 || this.done || this.cuts.length >= this.n) return; const R = this.r; const inside = ((x - CX) / (150 - R)) ** 2 + ((y - 200) / (138 - R)) ** 2 <= 1.02; const hit = this.cuts.some((q) => Math.hypot(q.x - x, q.y - y) < R * 1.9);
     if (!inside || hit) { this.h.sfx('wrong'); this.tip = hit ? 'overlap' : 'outside'; this.bad++; return; } this.tip = 'nice'; this.cuts.push({ x, y, k: 1 }); this.press = 0.25; this.h.sfx('cutter', { pitch: rnd(0.94, 1.06) }); this.bits.puff(x, y, '#fffaf0', 5); this.progress = this.cuts.length / this.n;
   }
   down(p: Pt) { this.cur = { x: p.x, y: p.y }; } move(p: Pt) { this.cur = { x: p.x, y: p.y }; } up() { this.cut(this.cur.x, this.cur.y); }

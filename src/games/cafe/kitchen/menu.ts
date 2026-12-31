@@ -66,7 +66,7 @@ export const KITCHEN: Record<string, KStep[]> = {
     { k: 'crack', n: 2 },
     { k: 'mix', say: 'whisk', from: ['#fff6e6', '#ffd36b', '#ffcf5a'], to: '#ffe0a0', tool: 'whisk', lumps: '#fffaf0' },
     { k: 'crepe', say: 'pancake', n: 2, color: '#ffe0a0', thick: true, gold: '#c07c42' },
-    { k: 'spread', color: '#8d4358', base: '#e8b878', on: 'crepe' },
+    { k: 'spread', grain: 'rgba(80,25,40,.95)', color: '#8d4358', base: '#e8b878', on: 'crepe' },
     { k: 'stack', say: 'sandwich', n: 2, kind: 'dorayaki', colors: ['#c9824a', '#8d4358'] },
   ],
   japaneseCheesecake: [
@@ -121,7 +121,7 @@ export const KITCHEN: Record<string, KStep[]> = {
   cinnamonRoll: [
     { k: 'knead', color: DOUGH },
     { k: 'roll', color: DOUGH },
-    { k: 'spread', color: '#b9774a', base: '#f8e3bd', on: 'sheet' },
+    { k: 'spread', grain: 'rgba(90,45,20,.9)', color: '#b9774a', base: '#f8e3bd', on: 'sheet' },
     { k: 'rollup', color: DOUGH, inner: '#b9774a', kind: 'sheet' },
     { k: 'slice', what: 'log', n: 3, color: DOUGH, inner: '#b9774a' },
     { k: 'bake', item: 'bun', n: 3, temp: 180, raw: DOUGH, gold: '#cf8a48' },
