@@ -129,7 +129,6 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
   const [seconds] = useTimer(started && !complete);
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardPx, setBoardPx] = useState(320);
-  const lastSlide = useRef(0);
   const finished = useRef(false);
 
   useLayoutEffect(() => {
@@ -261,11 +260,6 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
       if (!moved || !boardRef.current) return;
       const { bx, by } = at(ev);
       showHover(bx, by, true);
-      const now = performance.now();
-      if (now - lastSlide.current > 160) {
-        lastSlide.current = now;
-        sfx('slide');
-      }
     };
     const settle = (x: number, y: number, scale: number, ms: number, done?: () => void) => {
       h.tx = x; h.ty = y; h.ts = scale;
