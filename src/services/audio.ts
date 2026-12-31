@@ -16,6 +16,7 @@
 
 import type { SongOut } from './songVoices';
 import type { AudioCategory, Settings } from './progress';
+import { Foley } from './foley';
 import { KITCHEN, KITCHEN_GAIN, KITCHEN_LOW, playKitchen, type KitchenSound } from './kitchenSounds';
 
 export type SfxName =
@@ -124,6 +125,7 @@ class AudioEngine {
   private musicDuck!: GainNode;
   private echo!: DelayNode;
   private noiseBuf: AudioBuffer | null = null;
+  private foley = new Foley();
 
   private ch: Record<AudioCategory, Channel> = {
     music: { on: true, vol: 0.8 },
@@ -213,6 +215,7 @@ class AudioEngine {
     if (!this.ctx) this.create();
     const ctx = this.ctx;
     if (!ctx) return;
+    this.foley.load(ctx);
     this.iosPlaybackMode();
     if (ctx.state === 'running') {
       this.onRunning();
@@ -671,6 +674,7 @@ class AudioEngine {
     const v = (fr: number, dt: number, dur: number, type: OscillatorType, g: number, a = 0.005, r = 0.1, slide?: number) => this.osc(fr * P, t + dt, dur, type, g, out, a, r, slide ? slide * P : undefined);
     const b = (n: number, dt: number, g = 0.22, d = 0.7) => this.bell(NOTE(n) * P, t + dt, g, out, d);
     const nz = (dt: number, dur: number, fr: number, g: number, type: BiquadFilterType = 'bandpass', sweep?: number, q = 1.2, a = 0) => this.noise(t + dt, dur, fr, g, type, sweep, out, q, a);
+    if (this.foley.play(ctx, name, t, P, out)) return;
     if (KITCHEN_SET.has(name)) {
       out.gain.value *= KITCHEN_GAIN[name as KitchenSound] ?? 1;
       playKitchen(name as KitchenSound, { v, nz: (dt, dur, hz, g, type, sweep, q, a) => nz(dt, dur, hz * P, g, type, sweep ? sweep * P : undefined, q, a), ping: (hz, dt, g, d) => this.bell(hz * P, t + dt, g, out, d), rnd });

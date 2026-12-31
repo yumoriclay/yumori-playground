@@ -39,7 +39,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,mp3}'],
         // only chat apps read this one
         globIgnores: ['og-card.jpg'],
         navigateFallback: 'index.html',
