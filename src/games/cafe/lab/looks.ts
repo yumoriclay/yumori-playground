@@ -33,6 +33,9 @@ export interface RiceLook {
   sauce: number;
   nori: boolean;
   sesame: number;
+  /** how many scoops of rice, and where the seeds fell (x,y) */
+  scoops?: number;
+  seeds?: number[];
 }
 
 export type DishKind = 'cake' | 'drink' | 'dessert' | 'japanese';

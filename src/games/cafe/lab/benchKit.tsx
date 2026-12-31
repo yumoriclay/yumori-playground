@@ -1,5 +1,5 @@
 import { buzz } from '../../../services/buzz';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
 import { RECIPES, starsFor, type CafeRecipe } from '../cafeRecipes';
@@ -17,15 +17,6 @@ export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** a tiny tap of the phone's vibration motor (ignored where unsupported) */
 export { buzz };
-
-/** a little burst of sparkles at a screen point, used when something lands */
-function Burst({ x, y, id }: { x: number; y: number; id: number }) {
-  return (
-    <span key={id} className="bench-burst" style={{ left: x, top: y }} aria-hidden>
-      {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}
-    </span>
-  );
-}
 
 /** a pointer position in the 300×210 scene box */
 export const sceneXY = (e: { clientX: number; clientY: number }, el: HTMLElement | null) => {
@@ -74,91 +65,6 @@ export function evaluateDish(store: CafeStore, kind: Special['kind'], tasteIngs:
 /** quality from weighted part scores; not what was ordered costs a fifth */
 export const weighQuality = (parts: [number, number][], matches: boolean) =>
   clamp(parts.reduce((a, [w, v]) => a + w * v, 0) / parts.reduce((a, [w]) => a + w, 0) * (matches ? 1 : 0.8));
-
-/* ───────────── drag from a tray (or tap) ───────────── */
-export function Tray({ items, onDrop, target, label, disabled, mark, labelOf }: {
-  items: string[];
-  onDrop: (id: string, at: { x: number; y: number } | null) => void;
-  target: React.RefObject<HTMLDivElement | null>;
-  label: string;
-  disabled?: boolean;
-  mark?: (id: string) => ReactNode;
-  labelOf?: (id: string) => string;
-}) {
-  const { t } = useApp();
-  const [ghost, setGhost] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
-  const hot = (on: boolean) => target.current?.classList.toggle('drop-ok', on);
-  const land = (x: number, y: number) => {
-    buzz();
-    if (reduce) return;
-    setBurst({ x, y, id: Date.now() });
-    window.setTimeout(() => setBurst(null), 700);
-  };
-  const start = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
-  const name = (id: string) => labelOf?.(id) ?? t.cafe2.ing[id] ?? id;
-  const end = (e: React.PointerEvent, cancel = false) => {
-    const s = start.current;
-    start.current = null;
-    setGhost(null);
-    hot(false);
-    if (!s || cancel || disabled) return;
-    const r = target.current?.getBoundingClientRect();
-    if (!s.moved) {
-      if (r) land(r.left + r.width / 2, r.top + r.height * 0.45);
-      return onDrop(s.id, null);
-    }
-    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
-      land(e.clientX, e.clientY);
-      onDrop(s.id, sceneXY(e, target.current));
-    }
-  };
-  return (
-    <div className="bench-tray" role="group" aria-label={label}>
-      {items.map((id) => (
-        <button
-          key={id}
-          className="bench-ing"
-          disabled={disabled}
-          aria-label={name(id)}
-          onPointerDown={(e) => {
-            if (disabled) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            start.current = { id, x: e.clientX, y: e.clientY, moved: false };
-          }}
-          onPointerMove={(e) => {
-            const s = start.current;
-            if (!s) return;
-            if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) s.moved = true;
-            if (s.moved) {
-              setGhost({ id, x: e.clientX, y: e.clientY });
-              const r = target.current?.getBoundingClientRect();
-              hot(!!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
-            }
-          }}
-          onPointerUp={(e) => end(e)}
-          onPointerCancel={(e) => end(e, true)}
-          onClick={(e) => {
-            if (e.detail !== 0 || disabled) return;
-            const r = target.current?.getBoundingClientRect();
-            if (r) land(r.left + r.width / 2, r.top + r.height * 0.45);
-            onDrop(id, null);
-          }}
-        >
-          <span className="bench-ing-art"><IngIcon id={id} size={34} /></span>
-          <small>{name(id)}</small>
-          {mark?.(id)}
-        </button>
-      ))}
-      {ghost && (
-        <span className="bench-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
-          <IngIcon id={ghost.id} size={52} />
-        </span>
-      )}
-      {burst && <Burst {...burst} />}
-    </div>
-  );
-}
 
 /** step chips + Yumori the chef */
 export function BenchHead({ stages, current, labels, chef }: { stages: string[]; current: string; labels: Record<string, string>; chef: { act: ChefAct; line: string } }) {

@@ -16,10 +16,10 @@ export interface SauceOpt extends Base { sauces: [string, string, string][]; out
 export interface SprinkleOpt extends Base { kinds: [string, string][]; max: number; out: (kind: string, dots: number[]) => void }
 
 const units = (p: { x: number; y: number }) => ({ x: p.x / K, y: (p.y - OY) / K });
-const panel = (g: G) => rr(g, 8, 306, 344, 88, 18, 'rgba(255,255,255,.94)');
+export const panel = (g: G) => rr(g, 8, 306, 344, 88, 18, 'rgba(255,255,255,.94)');
 /** the little cloth that wipes it off again */
-const CLOTH = { x: 326, y: 34 };
-function cloth(g: G, on: boolean) {
+export const CLOTH = { x: 326, y: 34 };
+export function cloth(g: G, on: boolean) {
   if (!on) return; const { x, y } = CLOTH; ell(g, x, y, 21, 21, 'rgba(255,255,255,.95)', INK, 2); g.save(); g.translate(x, y); g.rotate(-0.15); rr(g, -11, -9, 22, 18, 4, '#bfe6f5', INK, 1.8); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-5, -8); g.lineTo(-5, 8); g.moveTo(5, -8); g.lineTo(5, 8); g.moveTo(-10, 0); g.lineTo(10, 0); g.stroke(); g.restore();
 }
 

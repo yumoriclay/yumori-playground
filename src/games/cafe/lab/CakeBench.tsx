@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
 import { ING, type CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
 import { useChef } from '../CafeScene';
 import type { CafeStore } from '../useCafeStore';
-import IngIcon from '../cook/IngIcon';
 import type { KStep } from '../kitchen';
-import { TipIn, isPourable } from './tipArt';
 import KitchenStage from '../kitchen/KitchenStage';
-import { BenchHead, ResultPanel, Tray, cheerFor, clamp, evaluateDish, reduce, weighQuality, type BenchOutcome } from './benchKit';
+import { BenchHead, ResultPanel, cheerFor, clamp, evaluateDish, weighQuality, type BenchOutcome } from './benchKit';
 import { dishName } from './CreationView';
 import { paintNode } from '../kitchen/sprites';
 import type { Placed } from './toppingArt';
-import { BowlFront, CakeSvg, CakeView, SWIRLS, TOP, W, bakedColor, blend } from './CakeArt';
+import { CakeSvg, CakeView, SWIRLS, TOP, bakedColor, blend } from './CakeArt';
 import type { Frosting } from '../kitchen/frost';
 
 /* ───────────── data for the cake bench ───────────── */
@@ -54,16 +51,12 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   const chef = useChef();
   const upgrades = store.cafe.upgrades;
   const [stage, setStage] = useState<Stage>('bowl');
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [note, setNote] = useState('');
 
   /* bowl */
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [flavors, setFlavors] = useState<string[]>([]);
-  const [egg, setEgg] = useState(0); // 0 none, 1 on the rim, 2 cracked once
-  const [drops, setDrops] = useState<{ key: number; id: string; x: number }[]>([]);
-  const [puffs, setPuffs] = useState<number[]>([]);
-  const dropKey = useRef(0);
+  const [part, setPart] = useState<'base' | 'egg' | 'flavor'>('base');
+  const care = useRef<number[]>([]);
   const sneezed = useRef(false);
   /* mix */
   const mixScore = useRef(0.8);
@@ -85,7 +78,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   
   const say = useCallback((a: Parameters<typeof chef.say>[0], line: string, ms = 2200) => chef.say(a, ms, line), [chef]);
   const go = (s: Stage) => {
-    setNote('');
     setStage(s);
   };
 
@@ -96,54 +88,32 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
     if ((counts.egg ?? 0) > 0) c = blend(c, '#ffe9a6', 0.25);
     return c;
   }, [counts.egg, flavors]);
-  const bowlLevel = Object.values(counts).reduce((a, b) => a + b, 0) / 7 + flavors.length * 0.05;
   const sponge = bakedColor(batter, bake);
   const creamColor = CREAMS[frost.cream].color;
 
   /* ── bowl ── */
-  const addToBowl = (id: string, at: { x: number; y: number } | null) => {
-    if (stage !== 'bowl') return;
-    if (egg) { sfx('wrong'); setNote(L.bowl.crack); return; }
-    setNote('');
-    if (BATTER_FLAVORS.includes(id)) {
-      if (!flavors.includes(id) && flavors.length >= MAX_FLAVORS) { sfx('wrong'); setNote(L.bowl.flavorMax); return; }
-      if (!flavors.includes(id)) setFlavors((f) => [...f, id]);
-    } else if (id === 'egg') {
-      sfx('pickup');
-      setEgg(1);
-      return;
-    } else {
-      const n = (counts[id] ?? 0) + 1;
-      setCounts((c) => ({ ...c, [id]: n }));
-      if (BASE[id] && n > BASE[id]) setNote(L.bowl.tooMuch(t.cafe2.ing[id] ?? id));
-    }
-    const key = ++dropKey.current;
-    const x = at ? clamp(at.x, 90, 210) : 120 + Math.random() * 60;
-    setDrops((d) => [...d, { key, id, x }]);
-    window.setTimeout(() => setDrops((d) => d.filter((k) => k.key !== key)), 1200);
-    if (id === 'flour' || id === 'sugar' || id === 'cocoa' || id === 'matcha') {
-      window.setTimeout(() => { sfx('rustle'); setPuffs((p) => [...p, key]); }, 520);
-      window.setTimeout(() => setPuffs((p) => p.filter((k) => k !== key)), 1450);
-      if (id === 'flour' && !sneezed.current) { sneezed.current = true; window.setTimeout(() => say('flour', L.yumori.flour, 2400), 350); }
-    } else sfx(id === 'milk' || id === 'honey' ? 'pour' : 'drop');
+  const got = useRef<Record<string, number>>({});
+  const bowlStep = useMemo<KStep>(() => {
+    if (part === 'egg') return { k: 'crack', n: BASE.egg, base: '#fbf1df' };
+    const { egg: _egg, ...need } = BASE;
+    const hear = (id: string) => { if (id === 'flour' && !sneezed.current) { sneezed.current = true; say('flour', L.yumori.flour, 2400); } };
+    return part === 'base'
+      ? { k: 'add', say: 'measure', items: [...Object.keys(need), ...EXTRA_BASE], free: { need, on: hear, out: (c) => { got.current = c; } } }
+      : { k: 'add', say: 'flavor', items: BATTER_FLAVORS, base: batter, free: { max: MAX_FLAVORS, help: 'vanilla', out: (c) => { got.current = c; } } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part]);
+  const bowlDone = (q: number) => {
+    care.current.push(q);
+    sfx('confirm');
+    if (part === 'base') { setCounts({ ...got.current }); setPart('egg'); }
+    else if (part === 'egg') { setCounts((c) => ({ ...c, egg: BASE.egg })); say('look', L.yumori.egg, 1200); setPart('flavor'); }
+    else { setFlavors(Object.keys(got.current)); go('mix'); }
   };
-  const crack = () => {
-    if (egg === 1) { sfx('crunch'); setEgg(2); setNote(L.bowl.crackAgain); return; }
-    sfx('crunch');
-    window.setTimeout(() => sfx('drop'), 150);
-    setEgg(0);
-    setNote('');
-    setCounts((c) => ({ ...c, egg: (c.egg ?? 0) + 1 }));
-    if ((counts.egg ?? 0) === 0) say('look', L.yumori.egg, 1200);
-    const key = ++dropKey.current;
-    setDrops((d) => [...d, { key, id: 'yolk', x: 150 }]);
-    window.setTimeout(() => setDrops((d) => d.filter((k) => k.key !== key)), 800);
-  };
-  const baseReady = Object.keys(BASE).every((k) => (counts[k] ?? 0) > 0) && !egg;
   const bowlScore = () => {
     let s = 1;
     for (const [k, n] of Object.entries(BASE)) s -= Math.abs((counts[k] ?? 0) - n) * 0.12;
-    return clamp(s, 0.3);
+    const neat = care.current.length ? care.current.reduce((a, b) => a + b, 0) / care.current.length : 1;
+    return clamp(s * (0.6 + 0.4 * neat), 0.3);
   };
 
   /* ── mix ── */
@@ -271,68 +241,10 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       {stage === 'oven' && <KitchenStage step={ovenStep} upgrades={upgrades} onDone={ovenDone} compact />}
       {frostStep && <KitchenStage step={frostStep} upgrades={upgrades} onDone={(q) => { creamScored.current = q; setFrost(frostRef.current); sfx('confirm'); go('decorate'); }} compact />}
       {decoStep && <KitchenStage step={decoStep} upgrades={upgrades} onDone={finish} compact />}
-      {stage === 'bowl' && (
-        <div
-          className={`bench-stage stage-${stage}`}
-          ref={stageRef}
-        >
-          {stage === 'bowl' && (
-            <>
-              <BowlFront level={bowlLevel} color={batter} />
-              <AnimatePresence>
-                {drops.map((d) => !reduce && isPourable(d.id) ? <TipIn key={d.key} id={d.id} x={clamp(d.x, 122, 190)} /> : (
-                  <motion.span
-                    key={d.key}
-                    className="bench-drop"
-                    style={{ left: `${(d.x / W) * 100}%` }}
-                    initial={{ top: '-4%', opacity: 1, rotate: -20, scaleX: 1, scaleY: 1 }}
-                    animate={{ top: ['-4%', '46%', '41%', '49%'], opacity: [1, 1, 1, 0], rotate: [-20, 14, 20, 24], scaleX: [0.9, 1.14, 0.95, 0.8], scaleY: [1.08, 0.8, 1, 0.6] }}
-                    transition={{ duration: reduce ? 0.2 : 0.85, times: [0, 0.45, 0.65, 1], ease: ['easeIn', 'easeOut', 'easeIn'] }}
-                  >
-                    {d.id === 'yolk' ? <span className="bench-yolk" /> : <IngIcon id={d.id} size="100%" />}
-                  </motion.span>
-                ))}
-              </AnimatePresence>
-              {puffs.map((k) => (
-                <span key={k} className="bench-puff" aria-hidden>{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</span>
-              ))}
-              {egg > 0 && (
-                <motion.button className={`bench-egg ${egg === 2 ? 'cracked' : ''}`} onClick={crack} aria-label={L.bowl.crack} initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-                  <IngIcon id="egg" size="100%" />
-                  {egg === 2 && <svg className="bench-crack" viewBox="0 0 40 40" aria-hidden><path d="M6 20 L13 16 L18 23 L24 15 L30 22 L35 18" fill="none" stroke="#6b4a5a" strokeWidth={2.5} strokeLinejoin="round" /></svg>}
-                </motion.button>
-              )}
-            </>
-          )}
-
-
-        </div>
-      )}
+      {stage === 'bowl' && <KitchenStage key={part} step={bowlStep} upgrades={upgrades} onDone={bowlDone} compact />}
 
       {/* controls under the stage */}
-      <div className="bench-controls bench-enter" key={stage}>
-        {stage === 'bowl' && (
-          <>
-            <p className="cook-hint">{L.bowl.hint}</p>
-            <div className="bench-checklist">
-              {Object.entries(BASE).map(([k, n]) => {
-                const have = counts[k] ?? 0;
-                return (
-                  <span key={k} className={have === n ? 'ok' : have > n ? 'over' : ''}>
-                    {t.cafe2.ing[k]} {have}/{n}
-                  </span>
-                );
-              })}
-            </div>
-            <small className="bench-label">{L.bowl.base}</small>
-            <Tray items={[...Object.keys(BASE), ...EXTRA_BASE]} onDrop={addToBowl} target={stageRef} label={L.bowl.base} />
-            <small className="bench-label">{L.bowl.flavor}</small>
-            <Tray items={BATTER_FLAVORS} onDrop={addToBowl} target={stageRef} label={L.bowl.flavor} mark={(id) => flavors.includes(id) && <b className="bench-check">✓</b>} />
-            <button className="btn btn-primary" disabled={!baseReady} onClick={() => { sfx('confirm'); go('mix'); }}>{L.bowl.next} ▸</button>
-            {!baseReady && !egg && <small className="muted-text center">{L.bowl.missing}</small>}
-          </>
-        )}
-
+      <div className="bench-controls bench-enter" key={`c-${stage}`}>
         {stage === 'result' && outcome && (
           <ResultPanel
             view={<CakeView look={{ sponge: outcome.creation.sponge!, cream: outcome.creation.cream!, cells: outcome.creation.creamCover ?? 1, swirls: outcome.creation.swirls ?? 0, side: outcome.creation.side, pipes: outcome.creation.pipes, toppings: outcome.creation.toppings ?? [] }} className="big" />}
@@ -344,7 +256,6 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
             onFinish={onFinish}
           />
         )}
-        {note && <p className="c2-note" role="status">{note}</p>}
         {onCancel && stage !== 'result' && <button className="cook-cancel" onClick={onCancel}>{L.cancel}</button>}
       </div>
     </div>

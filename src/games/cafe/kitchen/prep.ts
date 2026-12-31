@@ -8,28 +8,33 @@ import { CX, H, INK, TAU, W, ball, bowlBack, bowlGloss, clamp, counterTop, dark,
 const toneOf = (id: string) => id === 'water' ? '#cdeafc' : ING[id]?.tint ?? ING[id]?.color ?? '#ffffff';
 
 /* ───────── add: tip every ingredient into the bowl ───────── */
+/** free measuring: bowls refill, and the cook decides when it is enough */
+export interface FreeAdd { need?: Record<string, number>; optional?: string[]; max?: number; help?: string; on?: (id: string, n: number) => void; out: (counts: Record<string, number>) => void }
 interface Item { id: string; x: number; y: number; hx: number; hy: number; left: number; tilt: number; dir: 1 | -1; jet: Jet; kind: Inside; r: number }
 const RIM = 168, FLOOR = 296;
 export class Add extends Scene {
   private items: Item[]; private grab = -1; private auto = -1; private pile = new Pile(CX, 122, RIM, FLOOR);
   private fall: { x: number; y: number; vx: number; vy: number; c: string; r: number; a: number; id?: string; rot: number; hop: number }[] = [];
   private chunks: { id: string; x: number; y: number; rot: number; sq: number }[] = [];
-  private spilt = 0; private wet: { x: number; s: number; c: string }[] = []; private wait = 0;
-  constructor(h: Host, o: { items: string[]; base?: string }) {
-    super(h);
+  private spilt = 0; private wet: { x: number; s: number; c: string }[] = []; private wait = 0; private free?: FreeAdd; private n: Record<string, number> = {}; private note = 0;
+  constructor(h: Host, o: { items: string[]; base?: string; free?: FreeAdd }) {
+    super(h); this.free = o.free; if (o.free) { this.finishLabel = 'next'; this.tip = o.free.need ? 'measure' : 'pickFlavor'; }
     if (o.base) { this.pile.liquid(CX, o.base, 5200, mixc); this.pile.level = 262; }
     const n = o.items.length;
-    this.items = o.items.map((id, i) => { const hx = W / 2 + (i - (n - 1) / 2) * Math.min(86, 320 / n); return { id, hx, hy: 338, x: hx, y: 338, left: 1, tilt: 0, dir: 1, jet: new Jet(), kind: LIQUID.has(id) ? 'liquid' : POWDER.has(id) ? 'powder' : 'pieces', r: Math.min(38, 160 / n) }; });
+    this.items = o.items.map((id, i) => { const two = n > 6, per = two ? Math.ceil(n / 2) : n, hx = W / 2 + ((i % per) - (per - 1) / 2) * Math.min(86, 320 / per), hy = two ? (i < per ? 312 : 361) : 338; return { id, hx, hy, x: hx, y: hy, left: 1, tilt: 0, dir: 1, jet: new Jet(), kind: LIQUID.has(id) ? 'liquid' : POWDER.has(id) ? 'powder' : 'pieces', r: two ? 24 : Math.min(38, 160 / n) }; });
   }
   guide(t: number) { const i = this.items.find((k) => k.left > 0); if (!i) return null; const k = clamp((t % 2.4) / 1.4); return { x: lerp(i.hx, i.hx > CX + 10 ? CX + 52 : CX - 52, k), y: lerp(i.hy, 96, k) }; }
-  down(p: Pt) { let b = 52; this.items.forEach((k, i) => { const d = Math.hypot(k.x - p.x, k.y + 10 - p.y); if (k.left > 0 && d < b) { b = d; this.grab = i; } }); if (this.grab >= 0) { this.auto = -1; this.h.sfx('pickup'); } }
-  up() { this.grab = -1; }
+  down(p: Pt) { let b = 52; this.items.forEach((k, i) => { const d = Math.hypot(k.x - p.x, k.y + 10 - p.y); if (k.left > 0 && d < b) { b = d; this.grab = i; } }); const f = this.free; if (f?.max && this.grab >= 0 && Object.keys(this.n).length >= f.max) { this.grab = -1; this.note = 1.8; this.tip = 'flavorMax'; this.h.sfx('wrong'); return; } if (f && this.grab >= 0 && this.total >= 7) { this.grab = -1; this.note = 1.8; this.tip = 'bowlFull'; this.h.sfx('wrong'); return; } if (this.grab >= 0) { this.auto = -1; this.h.sfx('pickup'); } }
+  up() { if (this.free && this.grab >= 0 && this.p && this.p.y > 300) this.auto = this.grab; this.grab = -1; }
+  private get total() { return Object.values(this.n).reduce((a, b) => a + b, 0); }
+  finish() { this.free?.out({ ...this.n }); this.end(1 - this.spilt * 0.5); }
   private flow(k: Item, dt: number) {
     const b = k as Bowl, [x, y] = lipOf(b), c = k.id === 'egg' ? '#fff0c0' : toneOf(k.id);
     const before = k.left; k.left = Math.max(0, k.left - dt / 1.35);
-    if (k.kind === 'liquid') { k.jet.emit(x, y, k.dir * 46, 6 + 6 * Math.min(1, k.left * 3), c, (before - k.left) * 3700); this.snd('pour', 0.45); }
-    else if (k.kind === 'powder') { for (let q = 0; q < 5; q++) this.fall.push({ x: x + rnd(-5, 5), y: y + rnd(-2, 7), vx: k.dir * rnd(18, 58), vy: rnd(10, 60), c, r: rnd(1.6, 3.4), a: 3300 * (before - k.left) / 5, rot: 0, hop: 0 }); this.snd('rustle', 0.3, 1.2); }
+    if (k.kind === 'liquid') { k.jet.emit(x, y, k.dir * 46, 6 + 6 * Math.min(1, k.left * 3), c, (before - k.left) * (this.free ? 2900 : 3700)); this.snd('pour', 0.45); }
+    else if (k.kind === 'powder') { for (let q = 0; q < 5; q++) this.fall.push({ x: x + rnd(-5, 5), y: y + rnd(-2, 7), vx: k.dir * rnd(18, 58), vy: rnd(10, 60), c, r: rnd(1.6, 3.4), a: (this.free ? (this.free.need ? 2500 : 1500) : 3300) * (before - k.left) / 5, rot: 0, hop: 0 }); this.snd('rustle', 0.3, 1.2); }
     else if (Math.ceil(before * 3 - 0.001) > Math.ceil(k.left * 3 - 0.001)) { this.fall.push({ x, y, vx: k.dir * rnd(30, 62), vy: 20, c, r: 15, a: 0, id: k.id, rot: k.tilt * k.dir, hop: 0 }); this.h.sfx('drop', { pitch: rnd(0.9, 1.2) }); }
+    if (k.left <= 0 && this.free) { const m = (this.n[k.id] = (this.n[k.id] ?? 0) + 1), need = this.free.need?.[k.id]; this.free.on?.(k.id, m); if (need && m > need) { this.note = 2; this.tip = 'tooMuch'; } }
     if (k.left <= 0) { this.h.sfx('correct', { pitch: 0.95 + this.items.filter((q) => !q.left).length * 0.07 }); if (this.items[this.grab] === k) this.grab = -1; if (this.items[this.auto] === k) this.auto = -1; }
   }
   update(dt: number) {
@@ -46,6 +51,8 @@ export class Add extends Scene {
       }
       if (home) { k.x += (k.hx - k.x) * Math.min(1, dt * 9); k.y += (k.hy - k.y) * Math.min(1, dt * 9); }
       k.tilt += clamp(lean - k.tilt, -dt * 5, dt * 2.9);
+      // back on the counter it is filled again for the next portion
+      if (this.free?.need && k.left <= 0 && home && k.y > 326 && k.tilt < 0.05 && !k.jet.busy) k.left = 1;
       if (lean && k.left > 0 && k.tilt >= leanFor(k.left) - 0.06) this.flow(k, dt); else k.jet.stop();
       k.jet.step(dt, (x, y) => (Math.abs(x - CX) < 116 ? Math.max(this.pile.top(x), y > RIM + 6 ? 0 : RIM - 4) : 304), (x, q, y) => { if (Math.abs(x - CX) < 116) { this.pile.liquid(x, k.jet.color, q, mixc); if (Math.random() < 0.3) this.bits.splash(x, y, lite(k.jet.color, 0.25), 1, 46); } else this.miss(x, k.jet.color, q / 3700); });
     });
@@ -62,11 +69,16 @@ export class Add extends Scene {
     this.pile.step(dt);
     this.chunks.forEach((c, i) => { c.sq *= Math.exp(-dt * 9); const rest = this.pile.top(c.x) - 9 - (i % 2) * 3; c.y += (rest - c.y) * Math.min(1, dt * 7); for (const o of this.chunks) if (o !== c && Math.abs(o.x - c.x) < 22) c.x = clamp(c.x + Math.sign(c.x - o.x || i - 1.5) * dt * 26, CX - 84, CX + 84); });
     this.bits.step(dt);
+    if (this.free) {
+      const f = this.free, need = Object.entries(f.need ?? {}), quiet = !this.fall.length && !this.items.some((k) => k.jet.busy || (k.left > 0 && k.left < 1)); this.note -= dt;
+      this.canFinish = quiet && need.every(([k]) => this.n[k]); const got = need.reduce((a, [k, v]) => a + Math.min(1, (this.n[k] ?? 0) / v), 0); this.progress = (f.need ? got / need.length : this.total / (f.max ?? 2)) * 0.99;
+      if (this.note <= 0) this.tip = f.need ? (got >= need.length ? 'measured' : 'measure') : this.total ? 'flavorMore' : 'pickFlavor'; return;
+    }
     this.progress = this.items.reduce((a, k) => a + 1 - k.left, 0) / this.items.length;
     if (this.progress >= 1 && !this.fall.length && !this.items.some((k) => k.jet.busy)) { if ((this.wait += dt) > 0.55) this.end(1 - this.spilt * 0.5); }
   }
   private miss(x: number, c: string, s: number) { this.spilt += s; this.tip = 'spill'; const w = this.wet.find((q) => Math.abs(q.x - x) < 30); if (w) w.s = Math.min(1, w.s + s * 4); else this.wet.push({ x, s: 0.1, c }); }
-  assist() { if (this.auto < 0) this.auto = this.items.findIndex((k) => k.left > 0); }
+  assist() { const f = this.free; if (f) { if (this.auto < 0) this.auto = f.need ? this.items.findIndex((k) => k.left >= 1 && (this.n[k.id] ?? 0) < (f.need![k.id] ?? 0)) : this.total ? -1 : this.items.findIndex((k) => k.id === f.help); return; } if (this.auto < 0) this.auto = this.items.findIndex((k) => k.left > 0); }
   private bit(g: G, id: string, x: number, y: number, s: number, a: number) { if (id === 'egg') { ell(g, x, y, s * 0.44, s * 0.4, ball(g, x, y, s * 0.5, s * 0.5, '#ffbf3f'), '#d98a1f', 2); ell(g, x - s * 0.14, y - s * 0.16, s * 0.1, s * 0.07, 'rgba(255,255,255,.9)', null); } else this.sprite(g, 'ing:' + id, x, y, s, a); }
   private small(g: G, k: Item) {
     const c = toneOf(k.id); if (k.y > 300) shadow(g, k.x, k.y + k.r + 2, k.r, 6, 0.24);
@@ -87,7 +99,7 @@ export class Add extends Scene {
     g.beginPath(); g.moveTo(CX - 108, 192); g.quadraticCurveTo(CX - 98, 252, CX - 58, 278); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 7; g.lineCap = 'round'; g.stroke();
     this.fall.forEach((f) => { if (f.id) this.bit(g, f.id, f.x, f.y, 34, f.rot); else { g.fillStyle = f.c; g.beginPath(); g.arc(f.x, f.y, f.r, 0, TAU); g.fill(); g.strokeStyle = 'rgba(160,120,120,.25)'; g.lineWidth = 0.7; g.stroke(); } });
     const hot = Math.max(this.grab, this.auto); this.items.forEach((k, i) => { if (i !== hot) this.small(g, k); }); if (hot >= 0) this.small(g, this.items[hot]);
-    this.items.forEach((k) => { if (k.left > 0 && Math.abs(k.y - k.hy) < 8) text(g, this.h.words['ing:' + k.id] ?? k.id, k.x, 390, 11.5); });
+    this.items.forEach((k) => { if (k.left > 0 && Math.abs(k.y - k.hy) < 8) { text(g, this.h.words['ing:' + k.id] ?? k.id, k.x, this.items.length > 6 ? k.y + 32 : 390, this.items.length > 6 ? 10 : 11.5); const need = this.free?.need?.[k.id], n = this.n[k.id] ?? 0; if (need) { rr(g, k.x + k.r - 24, k.y - 21, 30, 17, 8, n === need ? '#5fc48a' : n > need ? '#ffb84d' : '#fff', INK, 1.6); text(g, `${n}/${need}`, k.x + k.r - 9, k.y - 12, 11, n >= need ? '#fff' : INK, false); } } });
     this.bits.draw(g);
   }
   private lump(g: G, c: { id: string; x: number; y: number; rot: number; sq: number }) { g.save(); g.translate(c.x, c.y); g.scale(1 + c.sq * 0.18, 1 - c.sq * 0.2); this.bit(g, c.id, 0, 0, 34, c.rot); g.restore(); }

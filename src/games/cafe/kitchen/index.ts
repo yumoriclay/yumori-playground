@@ -1,18 +1,20 @@
 /** Every cooking gesture the café knows, described as plain data in the recipes. */
 import type { Host, Scene } from './scene';
-import { Add, Crack, Knead, Mix, Roll, Slice, Stamp, Whip, type MixOpt, type SliceWhat } from './prep';
+import { Add, Crack, Knead, Mix, Roll, Slice, Stamp, Whip, type MixOpt, type SliceWhat, type FreeAdd } from './prep';
 import { Bake, Crepe, Fry, Stove, Torch, type BakeItem } from './heat';
 import { Espresso, Fill, Ice, LatteArt, Shake, SteamMilk, type Art, type Layer, type Vessel } from './drink';
 import { Dip, Dust, Laminate, Pipe, RollUp, Spread, Stack, Wrap, type PipeShape } from './finish';
 import { Garnish, type Backdrop } from './garnish';
 import { DollopTop, Frost, type DollopOpt, type FrostOpt } from './frost';
 import { Sauce, Sprinkle, type SauceOpt, type SprinkleOpt } from './drizzle';
+import { IceBar, PickGlass, PourBase, StirGlass, Syrup, TopGlass, type BaseOpt, type Glass, type SyrupOpt, type TopOpt } from './bar';
+import { FillRice, GrillRice, NoriWrap, PressRice, ScoopRice, Sesame, type Oni } from './onigiri';
 import type { TopKind } from './draw';
 
 /** say: which short instruction to show (defaults to the gesture's own) */
 type S<K extends string, O = object> = { k: K; say?: string } & O;
 export type KStep =
-  | S<'add', { items: string[]; base?: string }>
+  | S<'add', { items: string[]; base?: string; free?: FreeAdd }>
   | S<'crack', { n: number; base?: string; sep?: boolean }>
   | S<'mix', MixOpt>
   | S<'whip', { color: string; from?: string }>
@@ -41,6 +43,14 @@ export type KStep =
   | S<'dollop', DollopOpt>
   | S<'sauce', SauceOpt>
   | S<'sprinkle', SprinkleOpt>
+  | S<'glass', { glass: Glass; names: Record<string, string> }>
+  | S<'pourBase', BaseOpt>
+  | S<'syrup', SyrupOpt>
+  | S<'iceBar', { glass: Glass; want: number }>
+  | S<'stirGlass', { glass: Glass }>
+  | S<'topGlass', TopOpt>
+  | S<'scoopRice' | 'pressRice' | 'grillRice' | 'nori' | 'sesame', { oni: Oni }>
+  | S<'fillRice', { oni: Oni; kinds: [string, string][] }>
   | S<'laminate', { color: string }>
   | S<'rollup', { color: string; inner: string; kind: 'sheet' | 'triangle'; n?: number; dots?: string }>
   | S<'wrap', { color: string; fill: string[] }>;
@@ -76,6 +86,18 @@ export function makeScene(s: KStep, h: Host): Scene {
     case 'dollop': return new DollopTop(h, s);
     case 'sauce': return new Sauce(h, s);
     case 'sprinkle': return new Sprinkle(h, s);
+    case 'glass': return new PickGlass(h, s);
+    case 'pourBase': return new PourBase(h, s);
+    case 'syrup': return new Syrup(h, s);
+    case 'iceBar': return new IceBar(h, s);
+    case 'stirGlass': return new StirGlass(h, s);
+    case 'topGlass': return new TopGlass(h, s);
+    case 'scoopRice': return new ScoopRice(h, s);
+    case 'fillRice': return new FillRice(h, s);
+    case 'pressRice': return new PressRice(h, s);
+    case 'grillRice': return new GrillRice(h, s);
+    case 'nori': return new NoriWrap(h, s);
+    case 'sesame': return new Sesame(h, s);
     case 'laminate': return new Laminate(h, s);
     case 'rollup': return new RollUp(h, s);
     case 'wrap': return new Wrap(h, s);
@@ -93,8 +115,10 @@ export function spritesOf(s: KStep): string[] {
   if (s.k === 'fill') s.layers.forEach((l) => l.id && !l.id.includes(':') && out.push(l.id));
   if (s.k === 'rollup' && s.dots) out.push(s.dots);
   if (s.k === 'wrap') out.push(...s.fill);
+  if (s.k === 'pourBase' || s.k === 'syrup') out.push(...s.kinds.map((k) => k[0]));
   const r = out.map((i) => 'ing:' + i);
   if (s.k === 'shake') r.push('art:yumoriMini');
+  if (s.k === 'topGlass') s.items.forEach(([i]) => i !== 'tapioca' && [0, 1].forEach((v) => r.push(`top:${i}:${v}${i === 'cream' ? ':#fffaf2' : ''}`)));
   if (s.k === 'dust' && s.deco?.id) for (let v = 0; v < 3; v++) r.push(`top:${s.deco.id}:${v}`);
   if (s.k === 'frost' || s.k === 'dollop') s.creams.forEach(([, c]) => { for (let v = 0; v < (s.k === 'frost' ? 3 : 1); v++) r.push(`top:cream:${v}:${c}:n`); });
   if (s.k === 'garnish') s.items.forEach((i) => { for (let v = 0; v < 3; v++) r.push(`top:${i}:${v}${i === 'cream' ? ':' + (s.back?.soft ?? s.cream ?? '#fffaf2') : ''}`); });

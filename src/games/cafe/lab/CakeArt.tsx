@@ -22,30 +22,6 @@ export function blend(a: string, b: string, t: number) {
 export const bakedColor = (batter: string, d: number) =>
   d <= 0 ? batter : d < 0.85 ? blend(batter, '#e9b56a', Math.min(1, d / 0.85) * 0.55) : blend(blend(batter, '#e9b56a', 0.55), '#8a5a3c', Math.min(1, (d - 0.85) / 0.3));
 
-/* ───────────── the mixing bowl, seen from the front ───────────── */
-export const BowlFront = memo(function BowlFront({ level, color }: { level: number; color: string }) {
-  const id = useId();
-  const l = Math.max(0, Math.min(1, level));
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="bench-svg" aria-hidden>
-      <ellipse cx={150} cy={196} rx={110} ry={10} fill="#e9d6f0" opacity={0.6} />
-      <defs>
-        <clipPath id={`rim${id}`}><ellipse cx={150} cy={110} rx={92} ry={22} /></clipPath>
-      </defs>
-      <ellipse cx={150} cy={110} rx={92} ry={22} fill="#dcd2f3" {...S} />
-      {l > 0 && (
-        <g clipPath={`url(#rim${id})`}>
-          <ellipse cx={150} cy={118 - l * 8} rx={56 + l * 34} ry={13 + l * 7} fill={color} className="bowl-fill" />
-          <ellipse className="bowl-fill" cx={136} cy={114 - l * 8} rx={18 + l * 10} ry={4} fill="#fff" opacity={0.45} />
-        </g>
-      )}
-      <path d="M58 110 C 60 170 105 192 150 192 C 195 192 240 170 242 110 C 220 128 80 128 58 110 Z" fill="#f4eefe" {...S} />
-      <path d="M78 140 C 100 168 130 176 150 176" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
-      <path d="M58 110 C 80 128 220 128 242 110" fill="none" {...S} />
-    </svg>
-  );
-});
-
 /* ───────────── the cake: cream, swirls and (as HTML) toppings ───────────── */
 export const TOP = { cx: 150, cy: 92, rx: 92, ry: 40 };
 
