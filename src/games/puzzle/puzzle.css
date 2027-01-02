@@ -14,9 +14,6 @@
 .puzzle-game { padding-bottom: 24px; }
 .pz-board { position: relative; width: min(calc(100vw - 32px), 380px, 52vh); aspect-ratio: 1; margin: 8px auto 0; border-radius: 18px; overflow: visible; box-shadow: var(--shadow); background: #fff; }
 .pz-board-svg { display: block; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; }
-.pz-ghost { opacity: 0.32; filter: saturate(0.6); }
-.pz-board.lvl-normal .pz-ghost { opacity: 0.14; }
-.pz-board.lvl-hard .pz-ghost { opacity: 0; }
 .pz-slot { fill: none; stroke: #c9b6f2; stroke-width: 1.4; stroke-dasharray: 4 4; opacity: 0.7; }
 .pz-seam { fill: none; stroke: #fff; stroke-width: 1.6; opacity: 0.8; transition: opacity 0.8s; }
 .pz-placed { animation: pz-in 0.35s ease-out; transform-box: fill-box; transform-origin: center; }
@@ -44,7 +41,6 @@
 .pz-challenge-row em { font-style: normal; color: #c08a00; font-size: 0.8rem; margin-left: 4px; }
 .pz-challenges { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
 .pz-challenges span { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #7a5cc8; background: #f3eeff; }
-.pz-board.blind .pz-ghost { opacity: 0; }
 .pz-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 6px 12px 0; }
 .pz-tools .pz-hint { flex-basis: 100%; margin: 4px 0 2px; }
 .pz-tools .btn.on { background: #ffe0ec; }

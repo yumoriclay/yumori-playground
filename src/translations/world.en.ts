@@ -190,14 +190,11 @@ const worldEn = {
     spin: 'Spinning pieces',
     spinDesc: 'Pieces start turned. Tap a piece, then ⟳ to turn it.',
     spinHint: 'Tap a piece, turn it with ⟳, then place it.',
-    blind: 'No preview',
-    blindDesc: 'No faint picture on the board to help you.',
     turn: 'Turn',
     turnFirst: 'Right spot! Turn the piece upright first ⟳',
     edgesFirst: 'Edges first',
     streak: (n: number) => `Nice streak ×${n}!`,
     spinBonus: 'Spinning pieces: +1 star',
-    blindBonus: 'No preview: +1 star',
   },
 
   catcher: {

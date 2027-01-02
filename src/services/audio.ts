@@ -35,6 +35,8 @@ export type SfxName =
   | 'catch' | 'combo' | 'thud' | 'gameover'
   // dress up
   | 'equip' | 'rustle' | 'tada'
+  // Yumori's little stage
+  | 'clap' | 'clapBig'
   // café
   | 'bell' | 'order' | 'pour' | 'sizzle' | 'serve' | 'happy' | 'leave'
   // stack
@@ -738,6 +740,7 @@ class AudioEngine {
       // ---- dress up ----
       case 'equip': v(500, 0, 0.07, 'sine', 0.2, 0.003, 0.05, 900); b(96, 0.06, 0.07, 0.5); break;
       case 'rustle': nz(0, 0.22, 3500, 0.1, 'bandpass', 2200, 0.9, 0.06); nz(0.12, 0.15, 4200, 0.07, 'bandpass', 2800, 0.9); break;
+      case 'clap': case 'clapBig': for (let i = 0; i < (name === 'clap' ? 9 : 22); i++) nz(i * 0.1 + Math.random() * 0.06, 0.05, 1100 + Math.random() * 500, 0.06, 'bandpass'); break;
       case 'tada': [72, 76, 79, 84].forEach((n, i) => b(n, i * 0.06, 0.16, 0.6)); [84, 88, 91, 96].forEach((n) => b(n, 0.3, 0.1, 1.2)); break;
       // ---- café ----
       case 'bell': b(96, 0, 0.2, 1.2); b(100, 0.02, 0.1, 1); break;

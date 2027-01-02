@@ -82,6 +82,8 @@ const TAKES = {
   thud: [[74.9253, 0.24], [75.2153, 0.26]],
   collapse: [[75.5253, 0.69]],
   bell: [[76.2653, 0.85]],
+  clap: [[77.1653, 1.0], [78.2153, 1.0], [79.2653, 1.0]],
+  clapBig: [[80.3153, 2.6]],
 } satisfies Record<string, number[][]>;
 
 type FoleyName = keyof typeof TAKES;
@@ -90,7 +92,7 @@ type FoleyName = keyof typeof TAKES;
 const GAIN: Record<FoleyName, number> = {
   pump: 0.45, flame: 0.45, landPan: 0.6, torch: 0.3, machine: 0.4, espresso: 0.34, steam: 0.28, ding: 0.4,
   munch: 0.5, crunch: 0.45, slurp: 0.5, pickup: 0.32, place: 0.55, remove: 0.3, plant: 0.5, slide: 0.35, snap: 0.45,
-  drop: 0.65, thud: 0.8, collapse: 0.75, bell: 0.42,
+  drop: 0.65, thud: 0.8, collapse: 0.75, bell: 0.42, clap: 0.3, clapBig: 0.36,
   slosh: 0.6, fry: 0.42, fryOil: 0.46, sizzle: 0.7,
   slice: 0.62, sliceSoft: 0.71, whisk: 0.34, whiskThick: 0.51, stir: 0.81, stirThin: 0.40, glassTap: 0.16, splat: 0.50, eggTap: 0.70,
   eggOpen: 0.50, plop: 1.05, powder: 0.40, glug: 0.56, knock: 0.41, softLand: 0.62, press: 0.95, knead: 0.42, slap: 0.80,

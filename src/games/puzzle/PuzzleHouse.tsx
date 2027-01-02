@@ -87,15 +87,14 @@ function PieceView({ p, n, px, rot = 0 }: { p: Piece; n: number; px: number; rot
 interface BoardProps {
   pic: PuzzleDef;
   level: PuzzleLevel;
-  /** challenges: pieces start turned / no faint picture on the board */
+  /** challenge: pieces start turned */
   spin: boolean;
-  blind: boolean;
   onExit: () => void;
   onAgain: () => void;
   onNext: (() => void) | null;
 }
 
-function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps) {
+function Board({ pic, level, spin, onExit, onAgain, onNext }: BoardProps) {
   const { t, sfx, update, awardStars, track, progress } = useApp();
   const calm = !!useReducedMotion();
   const n = GRID[level];
@@ -322,14 +321,13 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
     const prev = progress.puzzle.best[key];
     const isBest = !prev || seconds < prev;
     const first = !progress.puzzle.done.includes(pic.id);
-    const bonus = (spin ? 1 : 0) + (blind ? 1 : 0);
+    const bonus = spin ? 1 : 0;
     const earned = stars + (first ? 1 : 0) + bonus;
     update((p) => ({
       ...p,
       puzzle: {
         ...p.puzzle,
         spinDone: (p.puzzle.spinDone ?? 0) + (spin ? 1 : 0),
-        blindDone: (p.puzzle.blindDone ?? 0) + (blind ? 1 : 0),
         done: p.puzzle.done.includes(pic.id) ? p.puzzle.done : [...p.puzzle.done, pic.id],
         best: { ...p.puzzle.best, [key]: Math.min(p.puzzle.best[key] ?? Infinity, seconds) },
         hardDone: p.puzzle.hardDone + (level === 'hard' ? 1 : 0),
@@ -339,7 +337,7 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
     awardStars(earned);
     track('puzzle');
     setResult({ stars, earned, best: isBest && !!prev });
-  }, [placed, pieces.length, level, seconds, pic.id, progress.puzzle, update, awardStars, track, sfx, spin, blind]);
+  }, [placed, pieces.length, level, seconds, pic.id, progress.puzzle, update, awardStars, track, sfx, spin]);
 
   const left = pieces.length - placed.size;
   const isEdge = (i: number) => pieces[i].r === 0 || pieces[i].c === 0 || pieces[i].r === n - 1 || pieces[i].c === n - 1;
@@ -364,13 +362,8 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
       </svg>
 
       {alive ? <LiveScene id={pic.id} action={{ label: t.puzzle.live.done, onClick: () => setWon(result) }} /> : <>
-      {(spin || blind) && (
-        <div className="pz-challenges">
-          {spin && <span>⟳ {t.puzzle.spin}</span>}
-          {blind && <span>◌ {t.puzzle.blind}</span>}
-        </div>
-      )}
-      <div className={`pz-board ${complete ? 'complete' : ''} lvl-${level} ${blind ? 'blind' : ''}`} ref={boardRef}>
+      {spin && <div className="pz-challenges"><span>⟳ {t.puzzle.spin}</span></div>}
+      <div className={`pz-board ${complete ? 'complete' : ''}`} ref={boardRef}>
         <AnimatePresence>
           {streakPop && (
             <motion.div key={streakPop.k} className="pz-streak" initial={{ opacity: 0, y: 8, scale: 0.7 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }}>
@@ -380,7 +373,6 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
         </AnimatePresence>
         <svg viewBox={`0 0 ${PSIZE} ${PSIZE}`} className="pz-board-svg" aria-hidden="true">
           <rect width={PSIZE} height={PSIZE} fill="#fff8ef" />
-          <g className="pz-ghost"><use href="#pz-picture" /></g>
           {pieces.map((p) => (
             <path key={p.i} d={p.path} className="pz-slot" />
           ))}
@@ -469,11 +461,10 @@ function Board({ pic, level, spin, blind, onExit, onAgain, onNext }: BoardProps)
         earned={won?.earned}
         expression="sparkle"
         extra={
-          won && (won.best || spin || blind) ? (
+          won && (won.best || spin) ? (
             <ul className="memory-extras">
               {won.best && <li className="new-best">{t.memory.newBest}</li>}
               {spin && <li className="gold-line">⟳ {t.puzzle.spinBonus}</li>}
-              {blind && <li className="gold-line">◌ {t.puzzle.blindBonus}</li>}
             </ul>
           ) : undefined
         }
@@ -503,7 +494,6 @@ export default function PuzzleHouse() {
   const [view, setView] = useState<PuzzleDef | null>(null);
   const [round, setRound] = useState(0);
   const [spin, setSpin] = useState(false);
-  const [blind, setBlind] = useState(false);
   const open = unlockedCount(progress.puzzle.done);
 
   const start = (p: PuzzleDef) => {
@@ -529,7 +519,6 @@ export default function PuzzleHouse() {
         pic={pic}
         level={level}
         spin={spin}
-        blind={blind}
         onExit={() => setPic(null)}
         onAgain={() => setRound((r) => r + 1)}
         onNext={nextPic ? () => start(nextPic) : null}
@@ -559,10 +548,6 @@ export default function PuzzleHouse() {
           <label className="rp-practice">
             <input type="checkbox" checked={spin} onChange={(e) => { sfx('switch'); setSpin(e.target.checked); }} />
             <span><strong>⟳ {t.puzzle.spin} <em>+1 ★</em></strong><small>{t.puzzle.spinDesc}</small></span>
-          </label>
-          <label className="rp-practice">
-            <input type="checkbox" checked={blind} onChange={(e) => { sfx('switch'); setBlind(e.target.checked); }} />
-            <span><strong>◌ {t.puzzle.blind} <em>+1 ★</em></strong><small>{t.puzzle.blindDesc}</small></span>
           </label>
         </div>
         <div className="pz-gallery">

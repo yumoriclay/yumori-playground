@@ -1,6 +1,8 @@
 import { cropOfFood } from './farm';
 import { useState, type PointerEvent as RPE } from 'react';
 import { motion } from 'framer-motion';
+import { learnedIds } from './tricks/trickData';
+import './tricks/tricks.css';
 import { useApp } from '../../context/AppContext';
 import Modal from '../../components/Modal';
 import { ArtIcon } from '../../assets/art/art';
@@ -83,11 +85,15 @@ export function FoodTray({
 
 // ---------------- play menu ----------------
 
-export function PlayMenu({ open, onClose, level, pet, onStart }: { open: boolean; onClose: () => void; level: number; pet: PetSave; onStart: (id: ActivityId) => void }) {
+export function PlayMenu({ open, onClose, level, pet, onStart, onTricks }: { open: boolean; onClose: () => void; level: number; pet: PetSave; onStart: (id: ActivityId) => void; onTricks: () => void }) {
   const { t, sfx } = useApp();
   return (
     <Modal open={open} onClose={onClose} className="pet-sheet" labelledBy="pet-play-title">
       <h2 id="pet-play-title" className="modal-title">{t.pet.play.title}</h2>
+      <button className="tk-banner" onClick={() => { sfx('start'); onTricks(); }}>
+        <ArtIcon id="starHeart" size={48} />
+        <span><strong>{t.pet.tricks.title}</strong><small>{learnedIds(pet.house.tricks).length ? t.pet.tricks.known(learnedIds(pet.house.tricks).length) : t.pet.tricks.banner}</small></span>
+      </button>
       <div className="pet-play-grid">
         {ACTIVITIES.map((a) => {
           const locked = a.level > level;

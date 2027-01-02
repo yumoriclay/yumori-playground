@@ -3,6 +3,7 @@ import type { Progress } from '../../services/progress';
 import { ROOMS, SLEEPWEAR, WEAR_IDS, type Pot } from './house';
 import { fixDaily, newDaily, type DailySave } from './daily';
 import { fixLooks, type HouseLooks } from './decor';
+import { fixTricks, newTricks, type TrickSave } from './tricks/trickData';
 import { fixFarm, newFarm, type FarmSave } from './farm';
 import { fixClinic, newClinic, type ClinicSave } from './clinic';
 import { FAVORITES, type ActivityId, type NeedId, type PetCounters, type SlotId, xpAtLevel } from './petData';
@@ -63,12 +64,13 @@ export interface HouseSave {
   daily: DailySave;
   /** decorations per room (the bedroom keeps its own in `room`) */
   looks: HouseLooks;
+  tricks: TrickSave;
 }
 
 const ZERO: PetCounters = {
   pats: 0, pinches: 0, tickles: 0, hands: 0, strokes: 0, carries: 0, taps: 0, feeds: 0, drinks: 0,
   baths: 0, naps: 0, sneezes: 0, faints: 0, activities: 0, wishes: 0,
-  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0, checkups: 0, cures: 0, puddles: 0, harvests: 0, palCare: 0, swings: 0, photos: 0, requests: 0, stickers: 0, gifts: 0,
+  brushes: 0, stories: 0, blooms: 0, highJumps: 0, kicks: 0, checkups: 0, cures: 0, puddles: 0, harvests: 0, palCare: 0, swings: 0, photos: 0, requests: 0, stickers: 0, gifts: 0, tricks: 0, shows: 0,
 };
 
 export const defaultPet = (): PetSave => ({
@@ -89,7 +91,7 @@ export const defaultPet = (): PetSave => ({
   counters: { ...ZERO },
   lastVisit: 0,
   visits: 0,
-  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, wear: null, dayWear: null, sleepWear: 'moonPj', outfit: {}, clinic: newClinic(), farm: newFarm(), daily: newDaily(), looks: {}, pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
+  house: { room: 0, seen: [0], lamp: true, dark: false, pajama: false, blanket: false, story: false, teeth: 80, mess: 0, wear: null, dayWear: null, sleepWear: 'moonPj', outfit: {}, tricks: newTricks(), clinic: newClinic(), farm: newFarm(), daily: newDaily(), looks: {}, pots: [{ stage: 0, at: 0 }, { stage: 1, at: 0 }, { stage: 2, at: 0 }] },
 });
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 50));
@@ -169,6 +171,7 @@ export function loadPet(progress: Progress): PetSave {
   // plain copy: the starter plants must not be mixed into a saved garden
   h.farm = fixFarm(old?.farm ?? newFarm());
   h.looks = fixLooks(old?.looks);
+  h.tricks = fixTricks(old?.tricks);
   h.daily = fixDaily(old?.daily, s.counters, Object.keys(h.farm.buddies).length > 0);
   s.version = PET_VERSION;
   return s;

@@ -254,6 +254,7 @@ https://zenodo.org/records/4060432
 ## OpenGameArt authors, as packed by the npm package `game-sound-effects` (CC0)
 https://opengameart.org
 
+- applause-1.mp3
 - bell-4.mp3
 - bubbles-1.mp3
 - campfire-2.mp3

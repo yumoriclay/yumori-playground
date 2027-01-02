@@ -278,6 +278,18 @@ const petEn = {
       result: 'Great job!',
       resultSoft: 'Nice try!',
     },
+    tricks: {
+      title: 'Trick School', stage: 'The Little Stage', banner: 'Teach Yumori tricks, then perform together!', known: (n: number) => `${n} of 8 tricks learned`,
+      names: { jump: 'Jump', bow: 'Bow', five: 'High five', spin: 'Spin', cheer: 'Cheer', roll: 'Roll', balance: 'Balance', flip: 'Flip' },
+      tips: { up: 'Swipe up', down: 'Swipe down', tap: 'Tap once', circle: 'Draw a circle', zigzag: 'Swipe left-right-left', side: 'Swipe sideways', hold: 'Hold your finger still', vee: 'Swipe down, then up' },
+      grades: ['', 'Learned', 'Smooth', 'Master'], showMe: 'Show me', follow: 'Follow the line, nice and slow.', stageLabel: 'Yumori is waiting for your finger',
+      tries: ['Oops! First tries are always funny.', 'Getting it! Try again.', 'Almost! Once more.'],
+      praise: ['Very good!', 'Again, again!', 'Yumori loves practising.'],
+      learned: (n: string) => `Yumori learned ${n}!`, graded: (n: string, g: string) => `${n} is now ${g}!`, locked: (n: number) => `Opens once Yumori knows ${n} tricks.`,
+      needMore: (n: number) => `Teach ${n} more to perform`, goStage: 'Go on stage', toSchool: 'Back to school', again: 'Perform again',
+      welcome: 'Welcome!', right: 'Hooray!', quick: 'So quick!', row: (n: number) => `${n} in a row!`, surprise: 'Surprise!', other: 'That one again?', late: 'Never mind!', unclear: 'A little clearer, please',
+      encore: 'Encore! Show any trick you like!', encoreShort: 'Encore!', thanks: 'Thank you!', results: ['A sweet little show!', 'The crowd is happy!', 'A standing ovation!'],
+    },
     room: {
       title: 'Yumori’s room',
       wall: 'Wallpaper',
@@ -309,6 +321,9 @@ const petEn = {
       got: 'Done',
       newMemory: 'New memory!',
       memories: {
+        firstTrick: ['First trick', 'You taught Yumori a trick.'],
+        firstShow: ['On stage', 'Yumori performed on the Little Stage.'],
+        allTricks: ['Star of the stage', 'Yumori knows every trick.'],
         firstHello: ['Hello, friend', 'The day you first visited Yumori’s home.'],
         firstFeed: ['First treat', 'You shared a snack with Yumori.'],
         firstDrink: ['A cozy sip', 'Yumori had a drink with you.'],
@@ -373,6 +388,8 @@ const petEn = {
         dreamHand: ['Dream hand', 'Yumori smiled in its sleep while holding your hand.'],
       } as Record<string, [string, string]>,
       goals: {
+        trickster: ['Trick Teacher', 'Teach Yumori 8 tricks.'],
+        showStar: ['Stage Star', 'Perform on stage 5 times.'],
         gentleHands: ['Gentle Hands', 'Pat or stroke Yumori 50 times.'],
         tickleChamp: ['Tickle Champion', 'Tickle Yumori 30 times.'],
         holdingHands: ['Hand in Hand', 'Hold Yumori’s hand 20 times.'],

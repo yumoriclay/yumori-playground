@@ -192,14 +192,11 @@ const worldId: WorldTranslation = {
     spin: 'Kepingan berputar',
     spinDesc: 'Kepingan mulai dalam posisi miring. Ketuk keping, lalu ⟳ untuk memutarnya.',
     spinHint: 'Ketuk keping, putar dengan ⟳, lalu pasang.',
-    blind: 'Tanpa contoh',
-    blindDesc: 'Tidak ada gambar samar di papan untuk membantu.',
     turn: 'Putar',
     turnFirst: 'Tempatnya benar! Putar kepingnya dulu sampai tegak ⟳',
     edgesFirst: 'Tepi dulu',
     streak: (n: number) => `Beruntun ×${n}!`,
     spinBonus: 'Kepingan berputar: +1 bintang',
-    blindBonus: 'Tanpa contoh: +1 bintang',
   },
 
   catcher: {

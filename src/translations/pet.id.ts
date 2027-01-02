@@ -280,6 +280,18 @@ const petId: PetTranslation = {
       result: 'Hebat!',
       resultSoft: 'Lumayan!',
     },
+    tricks: {
+      title: 'Sekolah Trik', stage: 'Panggung Kecil', banner: 'Ajari Yumori trik, lalu tampil bersama!', known: (n: number) => `${n} dari 8 trik dikuasai`,
+      names: { jump: 'Lompat', bow: 'Membungkuk', five: 'Tos', spin: 'Berputar', cheer: 'Bersorak', roll: 'Berguling', balance: 'Seimbang', flip: 'Salto' },
+      tips: { up: 'Usap ke atas', down: 'Usap ke bawah', tap: 'Ketuk sekali', circle: 'Gambar lingkaran', zigzag: 'Usap kiri-kanan-kiri', side: 'Usap ke samping', hold: 'Tahan jarimu', vee: 'Usap turun lalu naik' },
+      grades: ['', 'Bisa', 'Lancar', 'Mahir'], showMe: 'Contoh', follow: 'Ikuti garisnya pelan-pelan, ya.', stageLabel: 'Yumori menunggu gerakan jarimu',
+      tries: ['Ups! Percobaan pertama memang lucu.', 'Mulai mengerti! Coba lagi.', 'Hampir! Sekali lagi.'],
+      praise: ['Bagus sekali!', 'Lagi, lagi!', 'Yumori senang berlatih.'],
+      learned: (n: string) => `Yumori bisa ${n}!`, graded: (n: string, g: string) => `${n} sekarang ${g}!`, locked: (n: number) => `Terbuka setelah Yumori bisa ${n} trik.`,
+      needMore: (n: number) => `Ajari ${n} trik lagi untuk tampil`, goStage: 'Tampil di panggung', toSchool: 'Kembali ke sekolah', again: 'Tampil lagi',
+      welcome: 'Selamat datang!', right: 'Hore!', quick: 'Cepat sekali!', row: (n: number) => `${n} beruntun!`, surprise: 'Kejutan!', other: 'Trik itu lagi?', late: 'Tidak apa-apa!', unclear: 'Coba lebih jelas, ya',
+      encore: 'Lagi! Tunjukkan trik sesukamu!', encoreShort: 'Lagi!', thanks: 'Terima kasih!', results: ['Penampilan yang manis!', 'Penonton senang!', 'Penonton berdiri bertepuk tangan!'],
+    },
     room: {
       title: 'Kamar Yumori',
       wall: 'Dinding',
@@ -311,6 +323,9 @@ const petId: PetTranslation = {
       got: 'Selesai',
       newMemory: 'Kenangan baru!',
       memories: {
+        firstTrick: ['Trik pertama', 'Kamu mengajari Yumori sebuah trik.'],
+        firstShow: ['Naik panggung', 'Yumori tampil di Panggung Kecil.'],
+        allTricks: ['Bintang panggung', 'Yumori menguasai semua trik.'],
         firstHello: ['Halo, teman', 'Hari pertama kamu mengunjungi rumah Yumori.'],
         firstFeed: ['Camilan pertama', 'Kamu berbagi camilan dengan Yumori.'],
         firstDrink: ['Seruput hangat', 'Yumori minum bersamamu.'],
@@ -375,6 +390,8 @@ const petId: PetTranslation = {
         dreamHand: ['Tangan dalam mimpi', 'Yumori tersenyum dalam tidur sambil memegang tanganmu.'],
       },
       goals: {
+        trickster: ['Guru Trik', 'Ajari Yumori 8 trik.'],
+        showStar: ['Bintang Panggung', 'Tampil di panggung 5 kali.'],
         gentleHands: ['Tangan Lembut', 'Tepuk atau elus Yumori 50 kali.'],
         tickleChamp: ['Juara Gelitik', 'Gelitik Yumori 30 kali.'],
         holdingHands: ['Bergandengan Tangan', 'Pegang tangan Yumori 20 kali.'],

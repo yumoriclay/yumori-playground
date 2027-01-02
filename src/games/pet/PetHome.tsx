@@ -40,6 +40,8 @@ import BubblePop from './activities/BubblePop';
 import CatchStar from './activities/CatchStar';
 import PatRhythm from './activities/PatRhythm';
 import HideSeek from './activities/HideSeek';
+import TrickSchool from './tricks/TrickSchool';
+import { LEARNED, TRICKS, type TrickId } from './tricks/trickData';
 import LittleDance from './activities/LittleDance';
 import { ACTIVITIES, FAVORITES, NEEDS, PET_FOODS, decorById, type ActivityId, type NeedId, type PetFood } from './petData';
 import '../../components/living/living.css';
@@ -74,6 +76,7 @@ export default function PetHome() {
   const mood = brain.mood;
 
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [school, setSchool] = useState(false);
   const [activity, setActivity] = useState<ActivityId | null>(null);
   const [tilt, setTilt] = useState(0);
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
@@ -137,7 +140,7 @@ export default function PetHome() {
   const petRef = useRef(pet);
   petRef.current = pet;
 
-  const busy = !!activity || !!tool || !!held || story !== null || sheet !== null;
+  const busy = !!activity || school || !!tool || !!held || story !== null || sheet !== null;
   const here: RoomId = ROOMS[room].id;
   const H = pet.house;
   const setHouse = useCallback((fn: (h: HouseSave) => Partial<HouseSave>) => mutate((p) => ({ ...p, house: { ...p.house, ...fn(p.house) } })), [mutate]);
@@ -1703,6 +1706,29 @@ export default function PetHome() {
     friend();
   };
 
+  // ---------------- trick school ----------------
+  const practise = (id: TrickId) => {
+    const reps = (petRef.current.house.tricks.reps[id] ?? 0) + 1;
+    setHouse((h) => ({ tricks: { ...h.tricks, reps: { ...h.tricks.reps, [id]: (h.tricks.reps[id] ?? 0) + 1 } } }));
+    // learning earns something; repeating a known trick is just for fun
+    gain(reps <= LEARNED ? { xp: 3, care: 1, needs: { happy: 2, love: 1 } } : { needs: { happy: 1 } });
+    if (reps !== LEARNED) return;
+    count('tricks');
+    remember('firstTrick');
+    if (TRICKS.every((k) => k.id === id || (petRef.current.house.tricks.reps[k.id] ?? 0) >= LEARNED)) remember('allTricks');
+  };
+  const performed = (score: number, max: number) => {
+    const k = Math.max(0, Math.min(1, score / max));
+    const r = { xp: Math.round(10 + k * 12), care: Math.round(3 + k * 7) };
+    gain({ ...r, needs: { happy: 16, energy: -6, love: 4 } });
+    setHouse((h) => ({ tricks: { ...h.tricks, shows: h.tricks.shows + 1, best: Math.max(h.tricks.best, score) } }));
+    count('shows');
+    count('activities');
+    remember('firstShow');
+    friend();
+    return r;
+  };
+
   // ---------------- room ----------------
   const buy = (key: string, cost: number) => {
     if (!store.spend(cost)) {
@@ -1968,13 +1994,17 @@ export default function PetHome() {
         ))}
       </nav>
 
-      <PlayMenu open={sheet === 'play'} onClose={() => setSheet(null)} level={level} pet={pet} onStart={(id) => { setSheet(null); setActivity(id); }} />
+      <PlayMenu open={sheet === 'play'} onClose={() => setSheet(null)} level={level} pet={pet} onStart={(id) => { setSheet(null); setActivity(id); }} onTricks={() => { setSheet(null); setSchool(true); }} />
       <TodaySheet open={sheet === 'today'} tab={todayTab} setTab={setTodayTab} daily={daily} counters={pet.counters} onClose={() => setSheet(null)} onGo={(r) => { sfx('tap'); setSheet(null); goRoom(roomIndex(r)); }} onPhoto={() => { sfx('tap'); setSheet('photo'); }} />
       <PhotoStudio open={sheet === 'photo'} pet={pet} onClose={() => setSheet(null)} onSaved={() => { count('photos'); remember('firstPhoto'); if (petRef.current.counters.photos < 40) gain({ xp: 3, needs: { happy: 3, love: 2 } }); }} />
       <WardrobeSheet open={sheet === 'wear'} onClose={closeWardrobe} pet={pet} level={level} onWear={setWear} onItem={wearItem} onFavorite={wearFavorite} onBuy={buy} />
       <BuddySheet open={sheet === 'pals'} farm={farming.farm} onClose={() => setSheet(null)} onActive={farming.setActive} onName={farming.rename} onFeed={farming.feedBuddy} onAcc={farming.setAcc} />
       <MeetBuddy id={farming.meet} onDone={farming.welcome} />
       <MemoryBook open={sheet === 'book'} onClose={() => setSheet(null)} pet={pet} level={level} />
+
+      <AnimatePresence>
+        {school && <TrickSchool tricks={H.tricks} clothes={clothes} onRep={practise} onShow={performed} onClose={() => setSchool(false)} />}
+      </AnimatePresence>
 
       <AnimatePresence>
         {activity && ActivityView && (

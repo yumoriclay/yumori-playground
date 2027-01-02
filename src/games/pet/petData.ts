@@ -245,6 +245,9 @@ export const MEMORIES: { id: string; art: string; hidden?: boolean }[] = [
   { id: 'goodListener', art: 'heart' },
   { id: 'firstPhoto', art: 'camera' },
   { id: 'homeStylist', art: 'palette' },
+  { id: 'firstTrick', art: 'starHeart' },
+  { id: 'firstShow', art: 'ribbon' },
+  { id: 'allTricks', art: 'crown' },
   { id: 'firstSeed', art: 'flower' },
   { id: 'firstHarvest', art: 'carrot' },
   { id: 'fullGarden', art: 'pumpkin' },
@@ -271,6 +274,8 @@ export interface PetCounters {
   harvests: number; palCare: number;
   // presents, requests, stickers and photos
   swings: number; photos: number; requests: number; stickers: number; gifts: number;
+  // trick school
+  tricks: number; shows: number;
 }
 
 export interface PetAchievementDef {
@@ -289,6 +294,8 @@ export const PET_ACHIEVEMENTS: PetAchievementDef[] = [
   { id: 'squeaky', art: 'soap', goal: 10, care: 15, value: (s) => s.counters.baths },
   { id: 'sweetDreams', art: 'moon', goal: 5, care: 15, value: (s) => s.counters.naps },
   { id: 'playPal', art: 'ball', goal: 15, care: 20, value: (s) => s.counters.activities },
+  { id: 'trickster', art: 'starHeart', goal: 8, care: 25, value: (s) => s.counters.tricks ?? 0 },
+  { id: 'showStar', art: 'ribbon', goal: 5, care: 20, value: (s) => s.counters.shows ?? 0 },
   { id: 'toothFairy', art: 'sparkle', goal: 10, care: 15, value: (s) => s.counters.brushes ?? 0 },
   { id: 'storyteller', art: 'memoryBook', goal: 5, care: 15, value: (s) => s.counters.stories ?? 0 },
   { id: 'greenThumb', art: 'tulip', goal: 6, care: 20, value: (s) => s.counters.blooms ?? 0 },
