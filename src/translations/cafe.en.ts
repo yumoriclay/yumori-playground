@@ -284,6 +284,8 @@ const cafeEn = {
       coins1000: ['Little fortune', 'Earn 1000 coins.'],
       decor10: ['Cozy corner', 'Own 10 decorations.'],
       level5: ['Growing café', 'Reach café level 5.'],
+      party1: ['First candles', 'Bake a cake for a party.'],
+      party12: ['Party baker', 'Bake cakes for 12 parties.'],
     } as Record<string, [string, string]>,
     cook: {
       title: 'Cooking',

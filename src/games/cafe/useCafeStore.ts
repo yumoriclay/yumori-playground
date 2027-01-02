@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { loadCafe, saveCafe, unlockedRecipes, type CafeSave, type Creation, type DayResult, type OrderLog } from './cafeSave';
+import type { PartyPage } from './party/partyData';
 import { RECIPES, masteryOf, recipeById } from './cafeRecipes';
 import { CAFE_ACHIEVEMENTS, GUESTS, UPGRADES, levelFromXp, shopItem, type ChapterId, type ShopCat } from './cafeWorld';
 
@@ -219,6 +220,7 @@ export function useCafeStore() {
       owned: cafe.owned.filter((o) => (shopItem(o)?.price ?? 0) > 0).length,
       level: lvl.level,
       mastered,
+      parties: cafe.party.done,
     };
     const done = CAFE_ACHIEVEMENTS.filter((a) => !cafe.achievements[a.id] && a.value(ctx) >= a.goal);
     if (!done.length) return;
@@ -258,7 +260,21 @@ export function useCafeStore() {
   const removeCreation = useCallback((id: string) => set((s) => ({ ...s, creations: s.creations.filter((x) => x.id !== id) })), [set]);
   const toggleFav = useCallback((id: string) => set((s) => ({ ...s, creations: s.creations.map((x) => (x.id === id ? { ...x, fav: !x.fav } : x)) })), [set]);
 
-  return { cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered, discover, saveCreation, removeCreation, toggleFav };
+  /** party orders: the next letter, a cake waiting for its candles, a finished party */
+  const nextLetter = useCallback(() => set((s) => ({ ...s, party: { ...s.party, at: s.party.at + 1 } })), [set]);
+  const holdCake = useCallback((c: Creation) => set((s) => ({ ...s, party: { ...s.party, cake: c } })), [set]);
+  const finishParty = useCallback(
+    (p: PartyPage, coins: number, xp: number, starDay?: string) => set((s) => ({
+      ...s,
+      coins: s.coins + coins,
+      coinsEarned: s.coinsEarned + coins,
+      xp: s.xp + xp,
+      party: { at: s.party.at + 1, done: s.party.done + 1, album: [p, ...s.party.album].slice(0, 24), starDay: starDay ?? s.party.starDay },
+    })),
+    [set],
+  );
+
+  return { nextLetter, holdCake, finishParty, cafe, set, lvl, recipes, spend, buy, place, buyUpgrade, seeStory, visit, gift, recordOrder, endDay, toast, mastered, discover, saveCreation, removeCreation, toggleFav };
 }
 
 export type CafeStore = ReturnType<typeof useCafeStore>;

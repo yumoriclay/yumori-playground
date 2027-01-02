@@ -2,6 +2,7 @@ import { loadJSON, saveJSON } from '../../services/storage';
 import type { Progress } from '../../services/progress';
 import { RECIPES } from './cafeRecipes';
 import type { DessertLook, DishKind, DrinkLook, RiceLook } from './lab/looks';
+import { noParty, readParty, type PartySave } from './party/partyData';
 import { GUESTS, STARTER_ITEMS, type CafeCounters, type Pace, type ShopCat } from './cafeWorld';
 
 /**
@@ -59,6 +60,8 @@ export interface Creation {
   recipe?: string;
   /** cake */
   sponge?: string;
+  /** flavours stirred into the batter */
+  batter?: string[];
   cream?: string;
   /** 0..1 */
   creamCover?: number;
@@ -100,6 +103,8 @@ export interface CafeSave {
   discoveries: Record<string, number>;
   /** saved creations, newest first (max 30) */
   creations: Creation[];
+  /** party orders: letters, and an album of the cakes */
+  party: PartySave;
 }
 
 export const ZERO: CafeCounters = { orders: 0, perfect: 0, tips: 0, left: 0, days: 0, perfectDays: 0, autoCooks: 0, bought: 0 };
@@ -126,6 +131,7 @@ export const defaultCafe = (): CafeSave => ({
   totals: { sales: 0, tips: 0, costs: 0 },
   discoveries: {},
   creations: [],
+  party: noParty(),
 });
 
 /** recipe ids of the old café → new ones */
@@ -194,6 +200,7 @@ export function loadCafe(p: Progress): CafeSave {
     totals: { ...d.totals, ...(isObj(raw.totals) ? (raw.totals as CafeSave['totals']) : {}) },
     discoveries: isObj(raw.discoveries) ? (raw.discoveries as CafeSave['discoveries']) : {},
     creations: Array.isArray(raw.creations) ? (raw.creations as Creation[]).filter((c) => isObj(c) && typeof c.kind === 'string' && (c.kind !== 'cake' || Array.isArray(c.toppings))).slice(0, 30) : [],
+    party: readParty(raw.party),
   };
   return s;
 }

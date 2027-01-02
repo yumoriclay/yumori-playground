@@ -256,6 +256,7 @@ export function Awards({ open, onClose, store }: { open: boolean; onClose: () =>
     owned: cafe.owned.filter((o) => (shopItem(o)?.price ?? 0) > 0).length,
     level: levelFromXp(cafe.xp).level,
     mastered: store.mastered,
+    parties: cafe.party.done,
   };
   return (
     <Modal open={open} onClose={onClose} className="cafe-sheet" labelledBy="c2-awards">

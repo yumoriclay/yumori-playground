@@ -285,6 +285,8 @@ const cafeId: CafeTranslation = {
       coins1000: ['Harta kecil', 'Kumpulkan 1000 koin.'],
       decor10: ['Sudut nyaman', 'Punya 10 dekorasi.'],
       level5: ['Kafe yang tumbuh', 'Capai kafe level 5.'],
+      party1: ['Lilin pertama', 'Buat kue untuk sebuah pesta.'],
+      party12: ['Pembuat kue pesta', 'Buat kue untuk 12 pesta.'],
     },
     cook: {
       title: 'Memasak',

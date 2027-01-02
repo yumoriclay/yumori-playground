@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { ING, type CafeRecipe } from '../cafeRecipes';
 import type { Creation } from '../cafeSave';
@@ -39,12 +39,14 @@ export type CakeOutcome = BenchOutcome;
  * The cake bench: a whole cake made by hand, from cracking eggs to the last
  * strawberry. Used for cake orders and in the test kitchen.
  */
-export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
+export default function CakeBench({ mode, recipe, store, onFinish, onCancel, note }: {
   mode: 'order' | 'free';
   recipe?: CafeRecipe;
   store: CafeStore;
   onFinish: (o: CakeOutcome) => void;
   onCancel?: () => void;
+  /** a reminder pinned above the bench (party orders) */
+  note?: (stage: string) => ReactNode;
 }) {
   const { t, sfx } = useApp();
   const L = t.lab;
@@ -214,6 +216,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
       flavors: ev.flavors,
       ings: [...new Set(ings)],
       sponge,
+      batter: flavors,
       cream: creamColor,
       creamCover: frost.cover,
       swirls: piped,
@@ -236,6 +239,7 @@ export default function CakeBench({ mode, recipe, store, onFinish, onCancel }: {
   return (
     <div className="bench" role="dialog" aria-label={L.stages[stage]}>
       <BenchHead stages={STAGES} current={stage} labels={L.stages} chef={chef} />
+      {note?.(stage)}
 
       {stage === 'mix' && <KitchenStage step={mixStep} upgrades={upgrades} onDone={mixDone} compact />}
       {stage === 'mold' && <KitchenStage step={tinStep} upgrades={upgrades} onDone={tinDone} compact />}

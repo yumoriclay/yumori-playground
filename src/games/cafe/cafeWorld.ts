@@ -158,7 +158,7 @@ export interface CafeAchievement {
   art: string;
   goal: number;
   coins: number;
-  value: (c: { counters: CafeCounters; recipes: number; guests: number; maxVisits: number; earned: number; owned: number; level: number; mastered: number }) => number;
+  value: (c: { counters: CafeCounters; recipes: number; guests: number; maxVisits: number; earned: number; owned: number; level: number; mastered: number; parties: number }) => number;
 }
 
 export const CAFE_ACHIEVEMENTS: CafeAchievement[] = [
@@ -176,6 +176,8 @@ export const CAFE_ACHIEVEMENTS: CafeAchievement[] = [
   { id: 'coins1000', art: 'starJar', goal: 1000, coins: 100, value: (c) => c.earned },
   { id: 'decor10', art: 'paperLantern', goal: 10, coins: 50, value: (c) => c.owned },
   { id: 'level5', art: 'sparkle', goal: 5, coins: 50, value: (c) => c.level },
+  { id: 'party1', art: 'cupcake', goal: 1, coins: 20, value: (c) => c.parties },
+  { id: 'party12', art: 'balloon', goal: 12, coins: 120, value: (c) => c.parties },
 ];
 
 /** café levels: xp needed for the next level */

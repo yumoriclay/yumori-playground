@@ -14,11 +14,15 @@ import { CafeChef, CafeScene, StoryDialog, useChef, type StoryLine } from './Caf
 import { Awards, Diary, GuestBook, Kitchen, Shop } from './CafeSheets';
 import CookBook from './lab/CookBook';
 import type { CafeRecipe } from './cafeRecipes';
+import PartyOrder from './party/PartyOrder';
+import { guestById } from './cafeWorld';
+import { letterAt } from './party/partyData';
 import TestKitchen, { StationOverlay, type Station } from './lab/TestKitchen';
 import { SPECIALS } from './lab/flavors';
 
 const ALL_SPECIALS = SPECIALS.filter((s) => !s.event).map((s) => `special:${s.id}`);
 import './cafe2.css';
+import './party/party.css';
 import './lab/lab.css';
 
 type Sheet = 'recipes' | 'guests' | 'shop' | 'kitchen' | 'diary' | 'awards' | null;
@@ -48,6 +52,7 @@ export default function CafeHome() {
   const { cafe, lvl } = store;
   const [open, setOpen] = useState(false);
   const [lab, setLab] = useState(false);
+  const [party, setParty] = useState(false);
   const [practice, setPractice] = useState<{ station: Station | null; recipe?: CafeRecipe } | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [story, setStory] = useState<{ lines: StoryLine[]; title: string; id?: string } | null>(null);
@@ -67,7 +72,7 @@ export default function CafeHome() {
 
   // story chapters appear when their moment comes (one at a time)
   useEffect(() => {
-    if (open || story || end || sheet) return;
+    if (open || story || end || sheet || party) return;
     if (play('opening')) return;
     if (cafe.counters.days >= 1 && play('firstGuests')) return;
     if (lvl.level >= 3 && play('recipeCard')) return;
@@ -75,7 +80,7 @@ export default function CafeHome() {
     if (terrace && play('terrace')) return;
     if (event && cafe.counters.days >= 1 && play('seasonal', `seasonal:${event.instance}`)) return;
     if (cafe.rep >= 80) play('starCafe');
-  }, [cafe.counters.bought, cafe.counters.days, cafe.rep, end, event, lvl.level, open, play, sheet, story, terrace]);
+  }, [cafe.counters.bought, cafe.counters.days, cafe.rep, end, event, lvl.level, open, party, play, sheet, story, terrace]);
 
   // Yumori keeps busy in the café
   useEffect(() => {
@@ -105,6 +110,7 @@ export default function CafeHome() {
   };
 
   if (practice) return <StationOverlay station={practice.station} recipe={practice.recipe} store={store} onDone={() => { setPractice(null); setSheet('recipes'); }} />;
+  if (party) return <PartyOrder store={store} onBack={() => { setParty(false); sfx('select'); }} />;
   if (lab) return <TestKitchen store={store} onBack={() => { setLab(false); sfx('select'); }} />;
   if (open) {
     return (
@@ -124,6 +130,7 @@ export default function CafeHome() {
 
   const repStars = (cafe.rep / 20).toFixed(1);
   const pace = cafe.pace;
+  const writer = guestById(letterAt(cafe.party.at).guest)!;
   const tiles: { id: Exclude<Sheet, null>; art: string; badge?: string }[] = [
     { id: 'recipes', art: 'memoryBook', badge: `${store.recipes.length}` },
     { id: 'guests', art: 'bunny', badge: `${Object.keys(cafe.guests).length}` },
@@ -171,6 +178,15 @@ export default function CafeHome() {
           🔔 {t.cafe2.open(cafe.day)}
         </motion.button>
         <p className="muted-text center small">{t.cafe2.todayGuests(guestsPerDay(lvl.level, terrace))}</p>
+
+        <motion.button className="lab-tile pt-tile" whileTap={{ scale: 0.96 }} onClick={() => { sfx('open'); setParty(true); }}>
+          <ArtIcon id={writer.art} size={46} />
+          <span>
+            <strong>{t.lab.party.title}</strong>
+            <small>{cafe.party.cake ? t.lab.party.waiting : t.lab.party.tile(t.cafe2.guests[writer.id]?.name ?? '')}</small>
+          </span>
+          <b aria-hidden>▸</b>
+        </motion.button>
 
         <motion.button className="lab-tile" whileTap={{ scale: 0.96 }} onClick={() => { sfx('open'); setLab(true); }}>
           <ArtIcon id="cake" size={46} />

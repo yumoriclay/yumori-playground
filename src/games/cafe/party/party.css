@@ -1,0 +1,56 @@
+/* Party orders */
+.lab-tile.pt-tile { background: linear-gradient(135deg, #fff6dc, #ffe6f0); }
+.pt-letter { background: repeating-linear-gradient(#fffdf6 0 29px, #f3e6f2 29px 30px); border: 3px solid #fff; border-radius: 22px; padding: 14px 18px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.pt-letter p { margin: 0; line-height: 30px; font-weight: 600; }
+.pt-from { display: flex; align-items: center; gap: 10px; }
+.pt-from span { display: flex; flex-direction: column; }
+.pt-from small { color: var(--ink-soft); font-weight: 700; }
+.pt-from strong { font-family: var(--display); font-size: 1.15rem; }
+.pt-wishes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pt-wishes li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 6px 12px; font-weight: 700; box-shadow: var(--shadow-sm); transition: background 0.25s, opacity 0.25s; }
+.pt-wishes li span:not(.pt-emoji) { flex: 1; }
+.pt-wishes li b { font-size: 1.3rem; color: #ff6f98; }
+.pt-wishes li.yes { background: #ffeaf1; }
+.pt-wishes li.no { background: #f5f1f7; }
+.pt-wishes li.no b { color: #b9a9bd; }
+.pt-wishes li.wait { opacity: 0.55; }
+.pt-dab { width: 24px; height: 24px; border-radius: 50%; border: 2.5px solid #6b4a5a; flex: none; }
+.pt-emoji { width: 26px; text-align: center; font-size: 1.1rem; }
+.pt-note { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pt-note span { display: inline-flex; align-items: center; gap: 5px; background: #fff7d9; border: 2px solid #ffe3a0; border-radius: 12px; padding: 2px 9px; font-weight: 700; font-size: 0.82rem; }
+.pt-note .pt-dab { width: 16px; height: 16px; border-width: 2px; }
+.pt-note .pt-emoji { width: auto; border: 0; background: none; padding: 0; font-size: 0.9rem; }
+.pt-skip { align-self: center; }
+.pt-body { align-items: stretch; }
+.party-svg { display: block; width: 100%; max-width: 420px; max-height: 64vh; margin: 0 auto; border-radius: 28px; border: 4px solid #fff; box-shadow: var(--shadow); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.pt-hint { text-align: center; font-weight: 700; margin: 0; min-height: 1.5em; }
+.pt-result { display: flex; flex-direction: column; gap: 10px; }
+.pt-end { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.pt-end p { margin: 0; font-weight: 700; }
+.pt-end p small { display: block; color: var(--ink-soft); }
+.pt-hearts { font-size: 1.7rem; letter-spacing: 3px; }
+.pt-hearts.sm { font-size: 1rem; letter-spacing: 1px; }
+.pt-hearts span { color: #e6dbe8; }
+.pt-hearts .on { color: #ff6f98; }
+.pt-dark { transition: opacity 0.9s ease; }
+.pt-pal, .pt-host, .party-svg .hop { transform-box: fill-box; transform-origin: 50% 100%; }
+.sway { animation: pt-sway 2.6s ease-in-out infinite; }
+.party-svg .hop { animation: pt-hop 0.62s cubic-bezier(0.35, 0, 0.5, 1) infinite; }
+.puff { animation: pt-puff 0.5s ease-out forwards; }
+.pt-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: pt-flick 0.5s ease-in-out infinite alternate; }
+.pt-glow { animation: pt-glow 1.3s ease-in-out infinite alternate; }
+.pt-smoke { animation: pt-smoke 1s ease-out forwards; }
+.pt-zone { animation: pt-glow 0.9s ease-in-out infinite alternate; }
+.pt-match { animation: pt-glow 0.8s ease-in-out infinite alternate; }
+.pt-conf { transform-box: fill-box; transform-origin: center; animation: pt-fall 2.6s linear 2 both; }
+@keyframes pt-sway { 50% { transform: rotate(2.5deg) scaleY(1.02); } }
+@keyframes pt-hop { 0%, 100% { transform: scale(1.07, 0.92); } 45% { transform: translateY(-15px) scale(0.96, 1.05); } }
+@keyframes pt-puff { 40% { transform: scale(1.1, 1.06) translateY(-4px); } 100% { transform: scale(1.04, 0.97) translateY(5px); } }
+@keyframes pt-flick { from { transform: scale(1, 0.92) rotate(-3deg); } to { transform: scale(0.92, 1.1) rotate(3deg); } }
+@keyframes pt-glow { from { opacity: 0.65; } to { opacity: 1; } }
+@keyframes pt-smoke { from { opacity: 0.8; } to { opacity: 0; transform: translateY(-16px); } }
+@keyframes pt-fall { to { transform: translateY(460px) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .sway, .party-svg .hop, .puff, .pt-flame, .pt-glow, .pt-zone, .pt-match { animation: none; }
+  .pt-conf { display: none; }
+}
