@@ -8,6 +8,7 @@ import Yumori, { type Expression } from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
 import { IconRefresh } from '../../components/Icons';
 import { BackThumb } from './CardStudio';
+import CardBody, { dealTime, useDeal, useLean } from './CardBody';
 import { CardBack, backOf } from './backs';
 import { deckById } from './logic';
 import { FRIENDS, STAGES, advStars, chapterOf, makeStage, pickGust, sizeOf, swap, thaw, type Stage } from './advLogic';
@@ -43,7 +44,10 @@ export default function AdvBoard({ stage, onExit, onRestart, onNext }: { stage: 
   const streak = useRef(0);
   const timers = useRef<number[]>([]);
   const later = useCallback((f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)); }, []);
-  useEffect(() => { const list = timers; const id = window.setTimeout(() => setReady(true), 900); return () => { window.clearTimeout(id); list.current.forEach(window.clearTimeout); }; }, []);
+  useEffect(() => { const list = timers; const id = window.setTimeout(() => setReady(true), dealTime(stage.sets * size)); return () => { window.clearTimeout(id); list.current.forEach(window.clearTimeout); }; }, [stage.sets, size]);
+  const grid = useRef<HTMLDivElement>(null);
+  const lean = useLean();
+  useDeal(grid, sfx);
 
   const left = cards.filter((c) => !c.matched).length / size;
   const until = stage.gust ? stage.gust - (moves % stage.gust) : 0;
@@ -128,7 +132,7 @@ export default function AdvBoard({ stage, onExit, onRestart, onNext }: { stage: 
       {inPlay.length > 0 && <div className="adv-friends small" aria-label={T.friends}>{inPlay.map(([a, b]) => { const ok = cards.some((c) => c.art === a && c.matched); return <span key={a} className={ok ? 'ok' : ''}><ArtIcon id={a} size={20} /><ArtIcon id={b} size={20} /></span>; })}</div>}
 
       <div className="memory-wrap adv-wrap">
-        <div className={`memory-grid adv-grid land-${chapterOf(stage.n)}`} style={{ ['--cols' as string]: stage.cols, ['--rows' as string]: rows, ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
+        <div ref={grid} {...lean} className={`memory-grid adv-grid land-${chapterOf(stage.n)}`} style={{ ['--cols' as string]: stage.cols, ['--rows' as string]: rows, ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
           {cards.map((c, i) => {
             const up = c.matched || open.includes(c.key);
             return (
@@ -136,20 +140,16 @@ export default function AdvBoard({ stage, onExit, onRestart, onNext }: { stage: 
                 key={c.key}
                 layout="position"
                 data-key={c.key}
-                className={`mcard ${up ? 'up' : ''} ${c.matched ? 'matched' : ''} ${bad.includes(c.key) || nudge === c.key ? 'shake' : ''} ${c.ice ? 'iced' : ''} ${gust.includes(c.key) ? 'blown' : ''} ${ready ? '' : 'peek'}`}
-                style={{ ['--d' as string]: `${i * 30}ms`, zIndex: gust.includes(c.key) ? 3 : undefined }}
+                className={`mcard ${up ? 'up' : ''} ${c.matched ? 'matched' : ''} ${bad.includes(c.key) || nudge === c.key ? 'shake' : ''} ${c.ice ? 'iced' : ''} ${gust.includes(c.key) ? 'blown' : ''}`}
+                style={{ zIndex: gust.includes(c.key) ? 3 : undefined }}
                 onClick={() => flip(i)}
                 aria-label={up ? c.art : c.ice ? T.iceCard : t.memory.cardLabel(i + 1)}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ scale: { delay: i * 0.025, type: 'spring', stiffness: 300, damping: 18 }, layout: { duration: 0.75, ease: [0.45, 0, 0.3, 1] } }}
+                transition={{ layout: { duration: 0.75, ease: [0.45, 0, 0.3, 1] } }}
               >
-                <span className="mcard-inner">
-                  <span className="mcard-face mcard-back"><CardBack id={backOf(progress)} /></span>
-                  <span className={`mcard-face mcard-front ${c.shadow && !c.matched ? 'shade' : ''}`}><ArtIcon id={c.art} size="78%" /></span>
-                </span>
+                <CardBody up={up} back={<CardBack id={backOf(progress)} />} front={<ArtIcon id={c.art} size="78%" />} frontClass={c.shadow && !c.matched ? 'shade' : ''}>
                 <AnimatePresence>{c.ice && <motion.span className="adv-ice-wrap" exit={{ opacity: 0, scale: 1.25 }} transition={{ duration: 0.45 }}><Ice /></motion.span>}</AnimatePresence>
                 {wet.includes(c.key) && <span className="adv-drip" aria-hidden="true">✦</span>}
+                </CardBody>
               </motion.button>
             );
           })}

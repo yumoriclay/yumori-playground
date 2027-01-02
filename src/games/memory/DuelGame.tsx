@@ -8,6 +8,7 @@ import Yumori, { type Expression } from '../../components/Yumori';
 import { ArtIcon } from '../../assets/art/art';
 import { todayKey } from '../../services/progress';
 import { CardBack, backOf } from './backs';
+import CardBody, { dealTime, useDeal, useLean } from './CardBody';
 import { deckById, makeDeck } from './logic';
 import { Brain, MOODS, SIZES, worth, type Mood } from './duelLogic';
 
@@ -96,7 +97,10 @@ function DuelBoard({ setup, starter, onExit, onAgain }: { setup: Setup; starter:
   const brain = useRef(new Brain(mood));
   const timers = useRef<number[]>([]);
   const later = useCallback((f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)); }, []);
-  useEffect(() => { const list = timers; const id = window.setTimeout(() => { busy.current = false; setBeat(1); }, 800); return () => { window.clearTimeout(id); list.current.forEach(window.clearTimeout); }; }, []);
+  useEffect(() => { const list = timers; const id = window.setTimeout(() => { busy.current = false; setBeat(1); }, dealTime(size * 2)); return () => { window.clearTimeout(id); list.current.forEach(window.clearTimeout); }; }, [size]);
+  const grid = useRef<HTMLDivElement>(null);
+  const lean = useLean();
+  useDeal(grid, sfx);
   const bot = solo && turn === 1;
 
   const finish = (s: [number, number]) => {
@@ -178,18 +182,15 @@ function DuelBoard({ setup, starter, onExit, onAgain }: { setup: Setup; starter:
       </div>
       <p className={`duel-says p${turn}`} aria-live="polite">{says}</p>
       <div className="memory-wrap adv-wrap">
-        <div className={`memory-grid adv-grid duel-grid ${bot ? 'wait' : ''}`} style={{ ['--cols' as string]: cols, ['--rows' as string]: (size * 2) / cols, ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
+        <div ref={grid} {...lean} className={`memory-grid adv-grid duel-grid ${bot ? 'wait' : ''}`} style={{ ['--cols' as string]: cols, ['--rows' as string]: (size * 2) / cols, ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
           {cards.map((c, i) => {
             const up = c.matched || open.includes(i);
             return (
-              <motion.button key={c.key} className={`mcard ${up ? 'up' : ''} ${c.matched ? `matched own${owner[i]}` : ''} ${c.golden && up ? 'golden' : ''} ${bad.includes(i) ? 'shake' : ''}`} aria-label={up ? c.art : t.memory.cardLabel(i + 1)}
-                onClick={() => { if (!bot && !busy.current && !won) flip(i); }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.02, type: 'spring', stiffness: 300, damping: 18 }}>
-                <span className="mcard-inner">
-                  <span className="mcard-face mcard-back"><CardBack id={backOf(progress)} /></span>
-                  <span className="mcard-face mcard-front"><ArtIcon id={c.art} size="78%" /></span>
-                </span>
+              <button key={c.key} className={`mcard ${up ? 'up' : ''} ${c.matched ? `matched own${owner[i]}` : ''} ${c.golden && up ? 'golden' : ''} ${bad.includes(i) ? 'shake' : ''}`} aria-label={up ? c.art : t.memory.cardLabel(i + 1)}
+                onClick={() => { if (!bot && !busy.current && !won) flip(i); }}>
+                <CardBody up={up} back={<CardBack id={backOf(progress)} />} front={<ArtIcon id={c.art} size="78%" />} />
                 <AnimatePresence>{c.matched && <motion.span className="duel-tag" initial={{ scale: 0 }} animate={{ scale: 1 }}>{solo && owner[i] === 1 ? <ArtIcon id="yumoriMini" size={20} /> : <ArtIcon id={players[owner[i] ?? 0].art} size={20} />}</motion.span>}</AnimatePresence>
-              </motion.button>
+              </button>
             );
           })}
         </div>

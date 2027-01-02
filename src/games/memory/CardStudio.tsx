@@ -6,6 +6,7 @@ import { openSpecial, SpecialTag } from '../../components/SpecialLock';
 import { ArtIcon } from '../../assets/art/art';
 import { BACKS, COMBO_GOAL, CardBack, GOLDEN_GOAL, backOf, ownsBack, type BackDef } from './backs';
 import { DECKS, deckById } from './logic';
+import CardBody, { useLean } from './CardBody';
 import './memory.css';
 
 export function BackThumb({ id, size = 48, deck = 'sweet' }: { id: string; size?: number; deck?: string }) {
@@ -21,6 +22,7 @@ export default function CardStudio() {
   const [buy, setBuy] = useState<BackDef | null>(null);
   const deck = deckById(progress.memory.deck);
   const back = backOf(progress);
+  const lean = useLean();
   const [up, setUp] = useState([true, false, true]);
   // the preview turns to the side that is being chosen
   useEffect(() => { setUp(tab === 'deck' ? [true, false, true] : [false, true, false]); }, [tab]);
@@ -47,13 +49,10 @@ export default function CardStudio() {
         <h2 className="section-title">{T.studio}</h2>
         <span className="cs-balance"><IconStar size={16} /> {balance}</span>
       </div>
-      <div className="cs-preview" style={{ ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
+      <div className="cs-preview" {...lean} style={{ ['--b1' as string]: deck.back[0], ['--b2' as string]: deck.back[1] }}>
         {[1, 2, 5].map((k, i) => (
           <button key={k} className={`mcard ${up[i] ? 'up' : ''}`} aria-label={T.flipPreview} onClick={() => { sfx('flip'); setUp((u) => u.map((x, j) => (j === i ? !x : x))); }}>
-            <span className="mcard-inner">
-              <span className="mcard-face mcard-back"><CardBack id={back} /></span>
-              <span className="mcard-face mcard-front"><ArtIcon id={deck.cards[k]} size="78%" /></span>
-            </span>
+            <CardBody up={up[i]} back={<CardBack id={back} />} front={<ArtIcon id={deck.cards[k]} size="78%" />} />
           </button>
         ))}
       </div>

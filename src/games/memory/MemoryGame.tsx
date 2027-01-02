@@ -12,6 +12,7 @@ import { IconRefresh } from '../../components/Icons';
 import Yumori from '../../components/Yumori';
 import { todayKey, type MemoryLevel } from '../../services/progress';
 import { CardBack, backOf } from './backs';
+import CardBody, { dealTime, useDeal, useLean } from './CardBody';
 import CardStudio from './CardStudio';
 import AdvMap from './AdvMap';
 import DuelGame, { type DuelKind } from './DuelGame';
@@ -105,12 +106,15 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
   const lock = useRef(false);
   const fbKey = useRef(0);
 
-  // brief peek at the start: all cards wave hello
-  const [peek, setPeek] = useState(true);
+  // nothing can be turned until every card has been dealt
+  const grid = useRef<HTMLDivElement>(null);
+  const lean = useLean();
+  useDeal(grid, sfx);
+  const [dealing, setDealing] = useState(true);
   useEffect(() => {
-    const id = window.setTimeout(() => setPeek(false), 900);
+    const id = window.setTimeout(() => setDealing(false), dealTime(cfg.pairs * 2));
     return () => window.clearTimeout(id);
-  }, []);
+  }, [cfg.pairs]);
 
   const matchedCount = deck.filter((c) => c.matched).length / 2;
 
@@ -149,7 +153,7 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
   );
 
   const flip = (i: number) => {
-    if (lock.current || peek || won) return;
+    if (lock.current || dealing || won) return;
     const c = deck[i];
     if (c.matched || open.includes(i)) return;
     if (!started) setStarted(true);
@@ -220,29 +224,18 @@ function Board({ level, daily, onExit, onRestart }: { level: MemoryLevel; daily:
       </GameHeader>
 
       <div className="memory-wrap">
-        <div className="memory-grid" style={{ ['--cols' as string]: cfg.cols, ['--rows' as string]: rows, ['--b1' as string]: deckDef.back[0], ['--b2' as string]: deckDef.back[1] }}>
+        <div ref={grid} {...lean} className="memory-grid" style={{ ['--cols' as string]: cfg.cols, ['--rows' as string]: rows, ['--b1' as string]: deckDef.back[0], ['--b2' as string]: deckDef.back[1] }}>
           {deck.map((c, i) => {
             const faceUp = c.matched || open.includes(i);
             return (
-              <motion.button
+              <button
                 key={c.key}
-                className={`mcard ${faceUp ? 'up' : ''} ${c.matched ? 'matched' : ''} ${c.golden && faceUp ? 'golden' : ''} ${shake.includes(i) ? 'shake' : ''} ${peek ? 'peek' : ''}`}
-                style={{ ['--d' as string]: `${i * 30}ms` }}
+                className={`mcard ${faceUp ? 'up' : ''} ${c.matched ? 'matched' : ''} ${c.golden && faceUp ? 'golden' : ''} ${shake.includes(i) ? 'shake' : ''}`}
                 onClick={() => flip(i)}
                 aria-label={faceUp ? c.art : t.memory.cardLabel(i + 1)}
-                initial={{ scale: 0, rotate: -12 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: i * 0.025, type: 'spring', stiffness: 300, damping: 18 }}
               >
-                <span className="mcard-inner">
-                  <span className="mcard-face mcard-back">
-                    <CardBack id={back} />
-                  </span>
-                  <span className="mcard-face mcard-front">
-                    <ArtIcon id={c.art} size="78%" />
-                  </span>
-                </span>
-              </motion.button>
+                <CardBody up={faceUp} back={<CardBack id={back} />} front={<ArtIcon id={c.art} size="78%" />} />
+              </button>
             );
           })}
         </div>
